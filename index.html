@@ -228,7 +228,11 @@ tplSelect.addEventListener('change', loadSelectedTemplate);
 
 function bind(state, data) {
   const root = shadow.querySelector('[data-state]');
-  if (root && state) root.setAttribute('data-state', state);
+  if (!root) {
+    console.warn('[Webtion] No [data-state] element found inside template!');
+  } else if (state) {
+    root.setAttribute('data-state', state);
+  }
   for (const [k, v] of Object.entries(data)) {
     const el = shadow.querySelector(`[data-bind="${k}"]`);
     if (!el) continue;
