@@ -187,7 +187,7 @@
       'CM':'cu','CL':'cu','CO':'cu','T4':'cu','HI':'do','TI':'cr','TE':'cr','HP':'pa','HO':'pa','HR':'hn','YS':'sv','YN':'ni','TG':'gt','V3':'bz','6Y':'jm','8P':'bb','9Y':'tt','J3':'gd','J6':'lc','J8':'vc','V2':'ag','P4':'aw','PJ':'cw','FY':'gf','PZ':'sr','8R':'gy','HH':'ht'
     };
 
-    // Country Name -> ISO fallback (used when prefix isn't in PREFIX_MAP)
+    // Country Name -> ISO fallback
     const COUNTRY_NAME_TO_ISO = {
       'united arab emirates':'ae','uae':'ae','thailand':'th','indonesia':'id','malaysia':'my','singapore':'sg',
       'philippines':'ph','vietnam':'vn','india':'in','japan':'jp','south korea':'kr','korea':'kr','china':'cn',
@@ -470,8 +470,8 @@
         const rows = Array.from(doc.querySelectorAll('table tr')).slice(1).filter(tr => tr.querySelectorAll('td').length >= 5);
         if (!rows.length) return;
 
-        // Parse top 5 talkers
-        const lhHtml = rows.slice(0, 5).map(tr => {
+        // Parse top 10 talkers
+        const lhHtml = rows.slice(0, 10).map(tr => {
           const td = Array.from(tr.querySelectorAll('td')).map(x => x.textContent.trim());
           const time = td[0] || '';
           const mode = td[1] || '';
@@ -520,6 +520,22 @@
           last_heard: lhHtml,
           flag_url: `https://flagcdn.com/w160/${iso}.png`
         });
+
+        // Highlight active mode badge & rotate BER/LOSS dial needles
+        if (currentRoot) {
+          currentRoot.querySelectorAll('[data-mode]').forEach(el => {
+            const m = el.getAttribute('data-mode');
+            el.classList.toggle('active', mode.toUpperCase().includes(m));
+          });
+          const berVal = parseFloat(ber) || 0;
+          const lossVal = parseFloat(loss) || 0;
+          const berDeg = -135 + Math.min(1, berVal / 10) * 270;
+          const lossDeg = -135 + Math.min(1, lossVal / 50) * 270;
+          const berNeedle = currentRoot.querySelector('[data-dial="ber"]');
+          const lossNeedle = currentRoot.querySelector('[data-dial="loss"]');
+          if (berNeedle) berNeedle.style.transform = `rotate(${berDeg}deg)`;
+          if (lossNeedle) lossNeedle.style.transform = `rotate(${lossDeg}deg)`;
+        }
 
         if (call !== activeCall && call !== '---') {
           activeCall = call;
