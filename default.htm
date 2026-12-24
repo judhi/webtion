@@ -1,0 +1,208 @@
+<style>
+  :host, * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  .nx-wrap {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: #070a0f;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #e6edf3;
+  }
+
+  .nx-screen {
+    width: 720px;
+    max-width: 100%;
+    aspect-ratio: 3 / 2;
+    background: linear-gradient(160deg, #0f1623 0%, #090d14 100%);
+    border: 2px solid #1e293b;
+    border-radius: 14px;
+    padding: 14px 18px;
+    display: grid;
+    grid-template-rows: auto 1fr auto auto;
+    gap: 10px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255,255,255,0.06);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .nx-screen[data-state="rx"] {
+    border-color: #10b981;
+    box-shadow: 0 0 32px rgba(16, 185, 129, 0.24), 0 20px 60px rgba(0,0,0,0.7);
+  }
+  .nx-screen[data-state="tx"] {
+    border-color: #ef4444;
+    box-shadow: 0 0 32px rgba(239, 68, 68, 0.30), 0 20px 60px rgba(0,0,0,0.7);
+  }
+
+  /* Header */
+  .nx-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #1e293b;
+    padding-bottom: 8px;
+    font-size: 0.85rem;
+  }
+  .nx-badges { display: flex; align-items: center; gap: 6px; }
+  .badge {
+    padding: 3px 9px;
+    border-radius: 5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+  }
+  .badge-state { background: #1e293b; color: #94a3b8; }
+  [data-state="rx"] .badge-state { background: #064e3b; color: #34d399; }
+  [data-state="tx"] .badge-state { background: #7f1d1d; color: #f87171; }
+  .badge-mode { background: #0c4a6e; color: #38bdf8; }
+  .badge-slot { background: #1e1b4b; color: #a5b4fc; }
+  .nx-meta {
+    display: flex;
+    gap: 14px;
+    color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .nx-freq { color: #e2e8f0; }
+
+  /* Hero */
+  .nx-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 2px 2px;
+  }
+  .nx-caller { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .nx-callsign {
+    font-size: clamp(2.4rem, 6vw, 3.7rem);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1.05;
+    color: #f8fafc;
+  }
+  [data-state="rx"] .nx-callsign { color: #6ee7b7; }
+  [data-state="tx"] .nx-callsign { color: #fca5a5; }
+  [data-state="idle"] .nx-callsign { color: #64748b; }
+  .nx-name {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nx-location { font-size: 0.85rem; color: #94a3b8; }
+
+  .nx-flag-box { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+  .nx-flag {
+    width: 100px;
+    height: 64px;
+    border-radius: 7px;
+    object-fit: cover;
+    border: 1px solid #334155;
+    background: #0f172a;
+  }
+  .nx-dmrid { font-size: 0.72rem; font-family: ui-monospace, monospace; color: #64748b; }
+
+  /* Target & Stats */
+  .nx-target-bar {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #1e293b;
+    border-radius: 9px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .nx-target { font-size: 1.15rem; font-weight: 700; color: #38bdf8; }
+  .nx-stats { display: flex; gap: 14px; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+  .stat { display: flex; flex-direction: column; align-items: flex-end; }
+  .stat-label { font-size: 0.6rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.08em; }
+  .stat-val { font-weight: 700; color: #e2e8f0; }
+
+  /* Last 5 Talkers */
+  .nx-lh { border-top: 1px solid #1e293b; padding-top: 6px; }
+  .nx-lh-title {
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #64748b;
+    margin-bottom: 4px;
+  }
+  .nx-lh-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.76rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .nx-lh-table td {
+    padding: 2.5px 6px;
+    border-bottom: 1px solid rgba(30, 41, 59, 0.45);
+  }
+  .nx-lh-table tr:last-child td { border-bottom: none; }
+  .nx-lh-call { font-weight: 700; color: #f1f5f9; }
+  .nx-lh-tg { color: #38bdf8; }
+  .nx-lh-src { color: #94a3b8; }
+  .nx-lh-right { text-align: right; color: #64748b; }
+</style>
+
+<div class="nx-wrap">
+  <div class="nx-screen" data-state="idle">
+    <div class="nx-header">
+      <div class="nx-badges">
+        <span class="badge badge-state" data-bind="status">IDLE</span>
+        <span class="badge badge-mode" data-bind="mode">DMR</span>
+        <span class="badge badge-slot" data-bind="slot">READY</span>
+      </div>
+      <div class="nx-meta">
+        <span class="nx-freq" data-bind="freq">-- MHz</span>
+        <span data-bind="clock">--:--:--</span>
+      </div>
+    </div>
+
+    <div class="nx-hero">
+      <div class="nx-caller">
+        <div class="nx-callsign" data-bind="callsign">---</div>
+        <div class="nx-name" data-bind="name">Listening…</div>
+        <div class="nx-location" data-bind="location">Pi-Star • Webtion</div>
+      </div>
+      <div class="nx-flag-box">
+        <img class="nx-flag" data-bind="flag_url" src="https://flagcdn.com/w160/ae.png" alt="Flag">
+        <div class="nx-dmrid" data-bind="dmr_id">---</div>
+      </div>
+    </div>
+
+    <div class="nx-target-bar">
+      <div class="nx-target" data-bind="target">No Active Traffic</div>
+      <div class="nx-stats">
+        <div class="stat">
+          <span class="stat-label">Duration</span>
+          <span class="stat-val" data-bind="duration">--:--</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">BER</span>
+          <span class="stat-val" data-bind="ber">--</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Loss</span>
+          <span class="stat-val" data-bind="loss">--</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="nx-lh">
+      <div class="nx-lh-title">Last 5 Talkers</div>
+      <table class="nx-lh-table">
+        <tbody data-bind="last_heard">
+          <tr><td colspan="5" class="nx-lh-src">Waiting for Pi-Star data…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
