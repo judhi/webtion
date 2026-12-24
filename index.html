@@ -451,8 +451,14 @@
     async function pollFreq() {
       try {
         const html = await fetchText('/mmdvmhost/repeaterinfo.php');
-        const m = html.match(/(\d{3}\.\d{3,4})\s*MHz/i);
-        if (m) activeFreq = `${m[1]} MHz`;
+        const txt = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        const m = txt.match(/(\d{2,3}\.\d{3,6})\s*MHz/i)
+               || txt.match(/(?:RX|TX|Freq(?:uency)?)\s*:?\s*(\d{2,3}\.\d{3,6})/i);
+        if (m) {
+          const f = parseFloat(m[1]).toFixed(3);
+          activeFreq = `${f} MHz`;
+          bind(null, { freq: activeFreq });
+        }
       } catch {}
     }
 
