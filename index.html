@@ -242,12 +242,28 @@ let cachedFreq = '-- MHz';
 
 async function pollRepeaterInfo() {
   const res = await safeFetch('/mmdvmhost/repeaterinfo.php');
-  if (!res.ok || !res.text) return;
+  if (!res.ok || !res.text) {
+    console.warn('[Webtion] repeaterinfo.php failed:', res.status);
+    return;
+  }
 
-  const match = res.text.match(/(\d{3}\.\d{3,6})\s*MHz/i);
+  // Strip HTML tags and normalize non-breaking spaces
+  const plain = res.text
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ');
+
+  // 1) Look for "123.456 MHz" (any decimal count)
+  // 2) Fallback: look for any 2m/70cm frequency pattern like "434.5000"
+  const match =
+    plain.match(/(\d{2,3}\.\d{3,6})\s*MHz/i) ||
+    plain.match(/\b((?:14[4-8]|4[2-5]\d)\.\d{3,6})\b/);
+
   if (match) {
     cachedFreq = parseFloat(match[1]).toFixed(3) + ' MHz';
     bind(null, { freq: cachedFreq });
+  } else {
+    console.warn('[Webtion] Frequency not matched in repeaterinfo.php:', plain.slice(0, 300));
   }
 }
 
