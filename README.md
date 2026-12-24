@@ -57,6 +57,8 @@ Make sure that your device is connected to the same WiFi SSID as your pi-star
 
 ## More screenshots
 
+![Webtion dark layout](images/webtion_panel.jpeg)
+
 ![Webtion light layout](images/webtion_light.jpeg)
 
 ![Webtion mobile layout](images/webtion_mobile.jpeg)
