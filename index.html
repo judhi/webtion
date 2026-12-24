@@ -238,11 +238,24 @@ async function safeFetch(url) {
   }
 }
 
+let cachedFreq = '-- MHz';
+
+async function pollRepeaterInfo() {
+  const res = await safeFetch('/mmdvmhost/repeaterinfo.php');
+  if (!res.ok || !res.text) return;
+
+  const match = res.text.match(/(\d{3}\.\d{3,6})\s*MHz/i);
+  if (match) {
+    cachedFreq = parseFloat(match[1]).toFixed(3) + ' MHz';
+    bind(null, { freq: cachedFreq });
+  }
+}
+
 let lastCall = '';
 async function pollPiStar() {
   const clock = new Date().toTimeString().slice(0, 8);
   let state = 'idle';
-  let payload = { clock };
+  let payload = { clock, freq: cachedFreq };
 
   try {
     const [lhRes, liveRes, txRes] = await Promise.all([
@@ -251,14 +264,12 @@ async function pollPiStar() {
       safeFetch('/mmdvmhost/localtx.php')
     ]);
 
-    // Check active TX
     if (txRes.ok && /<td/i.test(txRes.text)) {
       const txDoc = new DOMParser().parseFromString(txRes.text, 'text/html');
       const txRows = [...txDoc.querySelectorAll('tr')].filter(r => r.querySelectorAll('td').length >= 3);
       if (txRows.length > 0) state = 'tx';
     }
 
-    // Pick whichever Last Heard endpoint returned a table
     const best = [liveRes, lhRes].find(r => r.ok && /<table/i.test(r.text));
     if (!best) {
       statusMsg.textContent = `No table found (lh:${lhRes.status}, live:${liveRes.status})`;
@@ -337,7 +348,9 @@ async function pollPiStar() {
 
 refreshDropdown();
 loadSelectedTemplate().then(() => {
+  pollRepeaterInfo();
   pollPiStar();
+  setInterval(pollRepeaterInfo, 10000);
   setInterval(pollPiStar, 1500);
 });
 </script>
