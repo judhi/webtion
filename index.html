@@ -500,8 +500,8 @@
         const target = formatTg(top[3] || '');
         const src = top[4] || 'Net';
         const dur = top[5] || '--';
-        const loss = top[6] || '--';
-        const ber = top[7] || '--';
+        const loss = (top[6] && top[6] !== '') ? top[6] : '--';
+        const ber = (top[7] && top[7] !== '') ? top[7] : '--';
 
         const isTx = /tx/i.test(dur) || /listening/i.test(dur);
         const state = isTx ? 'tx' : 'idle';
@@ -521,20 +521,26 @@
           flag_url: `https://flagcdn.com/w160/${iso}.png`
         });
 
-        // Highlight active mode badge & rotate BER/LOSS dial needles
+        // Highlight active mode badge & rotate BER/LOSS dial needles via SVG transform
         if (currentRoot) {
           currentRoot.querySelectorAll('[data-mode]').forEach(el => {
             const m = el.getAttribute('data-mode');
             el.classList.toggle('active', mode.toUpperCase().includes(m));
           });
-          const berVal = parseFloat(ber) || 0;
-          const lossVal = parseFloat(loss) || 0;
-          const berDeg = -135 + Math.min(1, berVal / 10) * 270;
-          const lossDeg = -135 + Math.min(1, lossVal / 50) * 270;
+          const berNum = parseFloat((ber || '').replace(/[^0-9.]/g, '')) || 0;
+          const lossNum = parseFloat((loss || '').replace(/[^0-9.]/g, '')) || 0;
+          const berDeg = -135 + Math.min(1, berNum / 10) * 270;   // 0% to 10% scale
+          const lossDeg = -135 + Math.min(1, lossNum / 50) * 270; // 0% to 50% scale
           const berNeedle = currentRoot.querySelector('[data-dial="ber"]');
           const lossNeedle = currentRoot.querySelector('[data-dial="loss"]');
-          if (berNeedle) berNeedle.style.transform = `rotate(${berDeg}deg)`;
-          if (lossNeedle) lossNeedle.style.transform = `rotate(${lossDeg}deg)`;
+          if (berNeedle) {
+            berNeedle.style.transform = '';
+            berNeedle.setAttribute('transform', `rotate(${berDeg} 50 50)`);
+          }
+          if (lossNeedle) {
+            lossNeedle.style.transform = '';
+            lossNeedle.setAttribute('transform', `rotate(${lossDeg} 50 50)`);
+          }
         }
 
         if (call !== activeCall && call !== '---') {
