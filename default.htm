@@ -3,8 +3,8 @@
 
   .nx-wrap {
     width: 100vw;
-    height: 100vh;
-    background: radial-gradient(circle at 50% 22%, #1d4ed8 0%, #0d2b66 42%, #06132b 100%);
+    height: 100dvh;
+    background: radial-gradient(circle at 50% 20%, #1d4ed8 0%, #0d2b66 42%, #06132b 100%);
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     color: #f0f9ff;
     overflow: hidden;
@@ -14,20 +14,20 @@
     width: 100%;
     height: 100%;
     border: 3px solid rgba(56, 189, 248, 0.35);
-    padding: clamp(10px, 1.8vh, 18px) clamp(14px, 2.2vw, 28px);
+    padding: clamp(8px, 1.2vh, 14px) clamp(10px, 1.8vw, 22px);
     display: grid;
-    grid-template-rows: auto auto 1fr minmax(175px, 38vh);
-    gap: clamp(8px, 1.3vh, 14px);
+    grid-template-rows: auto auto auto 1fr;
+    gap: clamp(5px, 0.85vh, 10px);
     transition: border-color 0.25s ease, box-shadow 0.25s ease;
   }
 
   .nx-screen[data-state="rx"] {
     border-color: #34d399;
-    box-shadow: inset 0 0 40px rgba(52, 211, 153, 0.16);
+    box-shadow: inset 0 0 36px rgba(52, 211, 153, 0.16);
   }
   .nx-screen[data-state="tx"] {
     border-color: #f87171;
-    box-shadow: inset 0 0 40px rgba(248, 113, 113, 0.2);
+    box-shadow: inset 0 0 36px rgba(248, 113, 113, 0.2);
   }
 
   /* Header Bar with All Modes */
@@ -35,23 +35,23 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     border-bottom: 1px solid rgba(147, 197, 253, 0.22);
-    padding-bottom: 8px;
-    padding-right: 44px; /* clear floating gear icon */
+    padding-bottom: 6px;
+    padding-right: 42px; /* clear floating gear icon */
   }
   .nx-badges {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
   }
   .badge {
-    padding: 4px 10px;
-    border-radius: 6px;
+    padding: 3px 8px;
+    border-radius: 5px;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    font-size: clamp(0.65rem, 1.25vmin, 0.85rem);
+    letter-spacing: 0.05em;
+    font-size: clamp(0.6rem, 1.15vmin, 0.8rem);
     text-transform: uppercase;
     white-space: nowrap;
   }
@@ -68,20 +68,19 @@
     background: #0284c7;
     color: #ffffff;
     border-color: #38bdf8;
-    box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
   }
   .badge-slot {
     background: #0ea5e9;
     color: #ffffff;
-    box-shadow: 0 0 10px rgba(14, 165, 233, 0.35);
   }
 
   .nx-meta {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
     font-variant-numeric: tabular-nums;
-    font-size: clamp(0.78rem, 1.5vmin, 1.05rem);
+    font-size: clamp(0.72rem, 1.4vmin, 0.98rem);
     font-weight: 600;
     color: #cbd5e1;
     white-space: nowrap;
@@ -93,14 +92,14 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
   }
   .nx-tg-pill {
     background: rgba(7, 25, 62, 0.72);
     border: 1px solid rgba(96, 165, 250, 0.38);
-    border-radius: 8px;
-    padding: 5px 14px;
-    font-size: clamp(0.9rem, 2vmin, 1.3rem);
+    border-radius: 7px;
+    padding: 4px 12px;
+    font-size: clamp(0.82rem, 1.75vmin, 1.18rem);
     font-weight: 700;
     color: #e0f2fe;
     white-space: nowrap;
@@ -108,7 +107,7 @@
     text-overflow: ellipsis;
   }
   .nx-duration {
-    font-size: clamp(0.88rem, 1.9vmin, 1.25rem);
+    font-size: clamp(0.8rem, 1.65vmin, 1.12rem);
     font-weight: 700;
     color: #facc15;
     font-variant-numeric: tabular-nums;
@@ -118,20 +117,20 @@
   /* Hero Row: Caller | Globe | BER & LOSS Dials */
   .nx-hero {
     display: grid;
-    grid-template-columns: 1.2fr auto 1fr;
+    grid-template-columns: 1.25fr auto 1fr;
     align-items: center;
-    gap: clamp(10px, 2vw, 24px);
-    min-height: 0;
+    gap: clamp(8px, 1.6vw, 20px);
+    padding: 2px 0;
   }
 
   .nx-caller {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
     min-width: 0;
   }
   .nx-callsign {
-    font-size: clamp(2.4rem, 8.2vmin, 4.8rem);
+    font-size: clamp(2.1rem, 7.6vmin, 4.4rem);
     font-weight: 800;
     letter-spacing: 0.03em;
     line-height: 1;
@@ -143,7 +142,7 @@
   [data-state="rx"] .nx-callsign { color: #6ee7b7; }
   [data-state="tx"] .nx-callsign { color: #fca5a5; }
   .nx-name {
-    font-size: clamp(1.05rem, 2.7vmin, 1.7rem);
+    font-size: clamp(0.95rem, 2.3vmin, 1.5rem);
     font-weight: 600;
     color: #f8fafc;
     white-space: nowrap;
@@ -153,27 +152,27 @@
   .nx-loc-row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
   }
   .nx-location {
-    font-size: clamp(0.78rem, 1.7vmin, 1.05rem);
+    font-size: clamp(0.74rem, 1.55vmin, 0.98rem);
     color: #cbd5e1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .nx-flag {
-    width: clamp(46px, 7.5vmin, 74px);
-    height: clamp(30px, 4.9vmin, 48px);
-    border-radius: 5px;
+    width: clamp(38px, 6.2vmin, 64px);
+    height: clamp(25px, 4.1vmin, 42px);
+    border-radius: 4px;
     object-fit: cover;
     border: 1px solid rgba(147, 197, 253, 0.45);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
     flex-shrink: 0;
   }
   .nx-dmrid {
-    font-size: clamp(0.7rem, 1.3vmin, 0.88rem);
+    font-size: clamp(0.66rem, 1.2vmin, 0.84rem);
     font-family: ui-monospace, SFMono-Regular, monospace;
     color: #7dd3fc;
   }
@@ -181,8 +180,8 @@
   /* Dead-center Animated Globe */
   .nx-globe-panel {
     position: relative;
-    width: clamp(120px, 23vmin, 215px);
-    height: clamp(120px, 23vmin, 215px);
+    width: clamp(104px, 20vmin, 180px);
+    height: clamp(104px, 20vmin, 180px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -191,19 +190,19 @@
   canvas[data-globe] { width: 100%; height: 100%; display: block; }
   .nx-globe-hud {
     position: absolute;
-    bottom: -4px;
+    bottom: -2px;
     left: 50%;
     transform: translateX(-50%);
     background: rgba(6, 19, 43, 0.92);
     border: 1px solid rgba(96, 165, 250, 0.45);
     border-radius: 999px;
-    padding: 2px 10px;
-    font-size: clamp(0.6rem, 1.15vmin, 0.78rem);
+    padding: 1px 8px;
+    font-size: clamp(0.56rem, 1.05vmin, 0.74rem);
     font-family: ui-monospace, SFMono-Regular, monospace;
     color: #e0f2fe;
     white-space: nowrap;
     display: flex;
-    gap: 5px;
+    gap: 4px;
   }
   .nx-globe-hud .dist { color: #34d399; font-weight: 700; }
 
@@ -212,16 +211,16 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: clamp(12px, 2vw, 24px);
+    gap: clamp(8px, 1.6vw, 20px);
   }
   .dial-box {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
   }
   .dial-title {
-    font-size: clamp(0.7rem, 1.45vmin, 0.95rem);
+    font-size: clamp(0.64rem, 1.25vmin, 0.86rem);
     font-weight: 700;
     letter-spacing: 0.08em;
     color: #e0f2fe;
@@ -229,16 +228,16 @@
   }
   .dial {
     position: relative;
-    width: clamp(82px, 14.5vmin, 132px);
-    height: clamp(82px, 14.5vmin, 132px);
+    width: clamp(74px, 13vmin, 120px);
+    height: clamp(74px, 13vmin, 120px);
     border-radius: 50%;
     background: radial-gradient(circle at 50% 35%, #125f7a 0%, #093548 65%, #061c2e 100%);
     border: 2px solid rgba(56, 189, 248, 0.45);
-    box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.5), 0 6px 16px rgba(0, 0, 0, 0.35);
+    box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.5), 0 4px 14px rgba(0, 0, 0, 0.35);
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    padding-bottom: 18%;
+    padding-bottom: 16%;
   }
   .dial svg {
     position: absolute;
@@ -246,37 +245,33 @@
     width: 100%;
     height: 100%;
   }
-  .dial-needle {
-    transform-origin: 50% 50%;
-    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-  }
   .dial-val {
     position: relative;
     z-index: 2;
-    font-size: clamp(0.75rem, 1.5vmin, 1.05rem);
+    font-size: clamp(0.68rem, 1.3vmin, 0.96rem);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     color: #facc15;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
   }
 
   /* Last 10 Talkers Table */
   .nx-lh {
     background: rgba(6, 19, 43, 0.58);
     border: 1px solid rgba(96, 165, 250, 0.25);
-    border-radius: 10px;
-    padding: 8px 12px;
+    border-radius: 9px;
+    padding: 6px 10px;
     display: flex;
     flex-direction: column;
     min-height: 0;
   }
   .nx-lh-title {
-    font-size: clamp(0.62rem, 1.15vmin, 0.78rem);
+    font-size: clamp(0.58rem, 1.05vmin, 0.74rem);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     color: #93c5fd;
-    margin-bottom: 4px;
+    margin-bottom: 3px;
     flex-shrink: 0;
   }
   .nx-lh-scroll {
@@ -287,11 +282,11 @@
   .nx-lh-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: clamp(0.66rem, 1.35vmin, 0.88rem);
+    font-size: clamp(0.64rem, 1.25vmin, 0.86rem);
     font-variant-numeric: tabular-nums;
   }
   .nx-lh-table td {
-    padding: 3px 6px;
+    padding: 2.5px 5px;
     border-bottom: 1px solid rgba(147, 197, 253, 0.14);
     white-space: nowrap;
   }
@@ -300,6 +295,50 @@
   .nx-lh-tg { color: #7dd3fc; }
   .nx-lh-src { color: #bfdbfe; }
   .nx-lh-right { text-align: right; color: #93c5fd; }
+
+  /* Mobile Portrait Responsive Layout */
+  @media (max-width: 720px) {
+    .nx-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding-right: 40px;
+    }
+    .nx-meta {
+      width: 100%;
+      justify-content: space-between;
+    }
+    .nx-hero {
+      grid-template-columns: auto 1fr;
+      grid-template-areas:
+        "caller caller"
+        "globe dials";
+      gap: 6px 10px;
+    }
+    .nx-caller { grid-area: caller; }
+    .nx-callsign { font-size: clamp(2.2rem, 11vw, 3.2rem); }
+    .nx-globe-panel {
+      grid-area: globe;
+      width: 108px;
+      height: 108px;
+    }
+    .nx-dials {
+      grid-area: dials;
+      justify-content: space-around;
+      gap: 8px;
+    }
+    .dial {
+      width: 78px;
+      height: 78px;
+    }
+    /* Keep Last 10 Talkers clean on narrow screens */
+    .nx-lh-src { display: none; }
+    .nx-lh-tg {
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
 </style>
 
 <div class="nx-wrap">
@@ -328,10 +367,10 @@
     <div class="nx-hero">
       <div class="nx-caller">
         <div class="nx-callsign" data-bind="callsign">---</div>
+        <img class="nx-flag" data-bind="flag_url" src="https://flagcdn.com/w160/ae.png" alt="Flag">
         <div class="nx-name" data-bind="name">Listening…</div>
         <div class="nx-loc-row">
           <span class="nx-location" data-bind="location">Pi-Star • Webtion</span>
-          <img class="nx-flag" data-bind="flag_url" src="https://flagcdn.com/w160/ae.png" alt="Flag">
         </div>
         <div class="nx-dmrid" data-bind="dmr_id">---</div>
       </div>
@@ -346,13 +385,18 @@
       </div>
 
       <div class="nx-dials">
+        <!-- BER Dial: 0% to 10% scale. Red zone = >3% (non-acceptable) -->
         <div class="dial-box">
           <div class="dial-title">BER</div>
           <div class="dial">
             <svg viewBox="0 0 100 100">
-              <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="5" stroke-dasharray="198 264" stroke-linecap="round" transform="rotate(135 50 50)"/>
-              <circle cx="50" cy="50" r="42" fill="none" stroke="#ef4444" stroke-width="5" stroke-dasharray="48 264" stroke-linecap="round" transform="rotate(285 50 50)"/>
-              <g class="dial-needle" data-dial="ber" style="transform: rotate(-135deg);">
+              <!-- Full 270 deg track (135 deg -> 45 deg) -->
+              <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="6" stroke-dasharray="198 264" stroke-linecap="round" transform="rotate(135 50 50)"/>
+              <!-- Acceptable green zone: 0% - 3% (30% of 198 = 59) -->
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#10b981" stroke-width="6" stroke-dasharray="59 264" stroke-linecap="round" transform="rotate(135 50 50)"/>
+              <!-- Non-acceptable red zone: 3% - 10% (70% of 198 = 139, starts at 135 + 81 = 216 deg) -->
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#ef4444" stroke-width="6" stroke-dasharray="139 264" stroke-linecap="round" transform="rotate(216 50 50)"/>
+              <g class="dial-needle" data-dial="ber" transform="rotate(-135 50 50)">
                 <line x1="50" y1="50" x2="50" y2="14" stroke="#fb923c" stroke-width="3" stroke-linecap="round"/>
                 <circle cx="50" cy="50" r="4" fill="#e0f2fe"/>
               </g>
@@ -361,13 +405,18 @@
           </div>
         </div>
 
+        <!-- LOSS Dial: 0% to 50% scale. Red zone = >10% (non-acceptable) -->
         <div class="dial-box">
           <div class="dial-title">LOSS</div>
           <div class="dial">
             <svg viewBox="0 0 100 100">
-              <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="5" stroke-dasharray="198 264" stroke-linecap="round" transform="rotate(135 50 50)"/>
-              <circle cx="50" cy="50" r="42" fill="none" stroke="#ef4444" stroke-width="5" stroke-dasharray="48 264" stroke-linecap="round" transform="rotate(285 50 50)"/>
-              <g class="dial-needle" data-dial="loss" style="transform: rotate(-135deg);">
+              <!-- Full 270 deg track -->
+              <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="6" stroke-dasharray="198 264" stroke-linecap="round" transform="rotate(135 50 50)"/>
+              <!-- Acceptable green zone: 0% - 10% (20% of 198 = 40) -->
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#10b981" stroke-width="6" stroke-dasharray="40 264" stroke-linecap="round" transform="rotate(135 50 50)"/>
+              <!-- Non-acceptable red zone: 10% - 50% (80% of 198 = 158, starts at 135 + 54 = 189 deg) -->
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#ef4444" stroke-width="6" stroke-dasharray="158 264" stroke-linecap="round" transform="rotate(189 50 50)"/>
+              <g class="dial-needle" data-dial="loss" transform="rotate(-135 50 50)">
                 <line x1="50" y1="50" x2="50" y2="14" stroke="#fb923c" stroke-width="3" stroke-linecap="round"/>
                 <circle cx="50" cy="50" r="4" fill="#e0f2fe"/>
               </g>
