@@ -1,698 +1,642 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Webtion — MMDVM Web Display</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 100vw; height: 100vh; background: #070a0f; color: #e6edf3; overflow: hidden; font-family: system-ui, sans-serif; }
-  #stage { width: 100vw; height: 100vh; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Webtion — MMDVM Live Display</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #070a0f;
+      color: #e6edf3;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    #app { width: 100vw; height: 100vh; }
 
-  #gearBtn {
-    position: fixed; top: 12px; right: 12px; z-index: 1000;
-    width: 34px; height: 34px; border-radius: 50%;
-    border: 1px solid #334155; background: rgba(15,23,42,0.75);
-    color: #94a3b8; cursor: pointer; font-size: 16px;
-    display: flex; align-items: center; justify-content: center;
-    opacity: 0.4; transition: opacity 0.2s, border-color 0.2s;
-  }
-  #gearBtn:hover { opacity: 1; border-color: #38bdf8; color: #f8fafc; }
+    /* Floating Settings Gear */
+    #gear-btn {
+      position: fixed;
+      top: 12px; right: 14px;
+      z-index: 9999;
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.72);
+      color: #cbd5e1;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(6px);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    #gear-btn:hover { background: rgba(30, 41, 59, 0.92); transform: rotate(30deg); }
 
-  #drawer {
-    position: fixed; top: 54px; right: 12px; z-index: 1000;
-    width: 300px; background: #0f172a; border: 1px solid #334155;
-    border-radius: 10px; padding: 14px; display: none;
-    box-shadow: 0 12px 32px rgba(0,0,0,0.65); font-size: 13px;
-  }
-  #drawer.open { display: block; }
-  #drawer label { display: block; color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; margin: 10px 0 4px; }
-  #drawer label:first-child { margin-top: 0; }
-  #drawer select, #drawer input, #drawer button {
-    width: 100%; padding: 7px 9px; border-radius: 6px;
-    border: 1px solid #334155; background: #020617; color: #f1f5f9; font-size: 13px;
-  }
-  #drawer button { margin-top: 10px; background: #0284c7; border-color: #0284c7; cursor: pointer; font-weight: 600; }
-  #drawer button:hover { background: #0369a1; }
-  #drawer button.secondary { background: #1e293b; border-color: #334155; margin-top: 6px; }
-  #statusMsg { margin-top: 8px; font-size: 11px; color: #94a3b8; line-height: 1.4; }
-</style>
+    /* Settings Modal */
+    #settings-overlay {
+      position: fixed; inset: 0; z-index: 10000;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    #settings-overlay.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 420px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal h2 { font-size: 1.1rem; color: #f8fafc; display: flex; justify-content: space-between; align-items: center; }
+    .modal label { font-size: 0.78rem; color: #94a3b8; display: block; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .modal input, .modal select {
+      width: 100%; padding: 9px 11px;
+      border-radius: 8px; border: 1px solid #334155;
+      background: #020617; color: #f1f5f9;
+      font-size: 0.92rem;
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      flex: 1; padding: 9px 12px;
+      border-radius: 8px; border: none;
+      font-weight: 600; font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .btn-primary { background: #0284c7; color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-secondary { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
+    .btn-secondary:hover { background: #334155; }
+    #settings-status { font-size: 0.78rem; color: #38bdf8; min-height: 1.1em; }
+  </style>
 </head>
 <body>
+  <div id="app"></div>
 
-<div id="stage"></div>
+  <button id="gear-btn" title="Webtion Settings">⚙</button>
 
-<button id="gearBtn" title="Webtion Settings">⚙</button>
-<div id="drawer">
-  <label>Active Template</label>
-  <select id="tplSelect"></select>
+  <div id="settings-overlay">
+    <div class="modal">
+      <h2>
+        <span>Webtion Settings</span>
+        <button id="close-btn" class="btn-secondary" style="padding:2px 9px;border-radius:6px;cursor:pointer;">✕</button>
+      </h2>
+      <div>
+        <label for="tpl-select">Display Template</label>
+        <select id="tpl-select"></select>
+      </div>
+      <div>
+        <label for="base-url">GitHub Pages Template URL</label>
+        <input id="base-url" type="text" placeholder="https://judhi.github.io/webtion/">
+      </div>
+      <div>
+        <label for="home-grid">Home Maidenhead Grid</label>
+        <input id="home-grid" type="text" placeholder="LL75">
+      </div>
+      <div class="btn-row">
+        <button id="refresh-tpl-btn" class="btn btn-secondary">Refresh Templates from GitHub</button>
+        <button id="save-btn" class="btn btn-primary">Save & Apply</button>
+      </div>
+      <div id="settings-status"></div>
+    </div>
+  </div>
 
-  <label>Home Maidenhead Grid</label>
-  <input id="homeGridInput" type="text" value="LL75" maxlength="6" placeholder="e.g. LL75">
+  <script>
+  (() => {
+    const DEFAULT_BASE_URL = 'https://judhi.github.io/webtion/';
+    const DEFAULT_TPL = 'default.htm';
+    const DEFAULT_HOME_GRID = 'LL75';
+    const BUILTIN_TPLS = ['default.htm', 'light.htm', 'globe.htm', 'globe-blue.htm', 'mobile.htm'];
 
-  <label>GitHub Pages Base URL</label>
-  <input id="repoUrl" type="text" value="https://judhi.github.io/webtion/">
+    const LS_CFG = 'webtion_cfg_v1';
+    const LS_TPLS = 'webtion_tpls_v1';
+    const LS_OPS = 'webtion_ops_v1';
 
-  <button id="syncBtn">Refresh Templates from GitHub</button>
-  <button id="clearCacheBtn" class="secondary">Clear Callsign Lookup Cache</button>
-  <div id="statusMsg">Initializing…</div>
-</div>
+    let cfg = Object.assign({
+      baseUrl: DEFAULT_BASE_URL,
+      template: DEFAULT_TPL,
+      homeGrid: DEFAULT_HOME_GRID
+    }, JSON.parse(localStorage.getItem(LS_CFG) || '{}'));
 
-<script>
-const DEFAULT_REPO = 'https://judhi.github.io/webtion/';
-const DEFAULT_TPL = 'default.htm';
-const DEFAULT_HOME_GRID = 'LL75';
+    let cachedTpls = JSON.parse(localStorage.getItem(LS_TPLS) || '{}');
+    let opCache = JSON.parse(localStorage.getItem(LS_OPS) || '{}');
+    let currentRoot = null;
+    let activeCall = '';
+    let activeFreq = '-- MHz';
+    let lastPayload = {};
 
-const stage = document.getElementById('stage');
-const shadow = stage.attachShadow({ mode: 'open' });
-const tplSelect = document.getElementById('tplSelect');
-const repoInput = document.getElementById('repoUrl');
-const homeGridInput = document.getElementById('homeGridInput');
-const statusMsg = document.getElementById('statusMsg');
+    // Friendly Talkgroup names
+    const TG_NAMES = {
+      '91': 'TG 91 — World-wide',
+      '9': 'TG 9 — Local',
+      '9990': 'TG 9990 — Parrot',
+      '510': 'TG 510 — Indonesia',
+      '502': 'TG 502 — Malaysia',
+      '525': 'TG 525 — Singapore',
+      '424': 'TG 424 — UAE',
+      '4241': 'TG 4241 — UAE English',
+      '4242': 'TG 4242 — UAE Arabic',
+      '520': 'TG 520 — Thailand',
+      '515': 'TG 515 — Philippines',
+      '3100': 'TG 3100 — USA Nationwide',
+      '235': 'TG 235 — UK Nationwide',
+      '262': 'TG 262 — Germany',
+      '208': 'TG 208 — France',
+      '440': 'TG 440 — Japan',
+      '505': 'TG 505 — Australia'
+    };
 
-const STORAGE_REPO = 'webtion_repo_url';
-const STORAGE_ACTIVE = 'webtion_active_tpl';
-const STORAGE_TPLS = 'webtion_cached_tpls';
-const STORAGE_OPCACHE = 'webtion_operator_cache';
-const STORAGE_HOME_GRID = 'webtion_home_grid';
+    // Callsign Prefix -> ISO 2-letter Country Code
+    const PREFIX_MAP = {
+      'A6':'ae','A7':'qa','A4':'om','A9':'bh','9K':'kw','HZ':'sa','7Z':'sa','OD':'lb','JY':'jo','YI':'iq','EP':'ir','SU':'eg','4X':'il','4Z':'il','AP':'pk',
+      'YB':'id','YC':'id','YD':'id','YE':'id','YF':'id','YG':'id','YH':'id',
+      '9M':'my','9W':'my','9V':'sg','HS':'th','E2':'th','DU':'ph','DW':'ph','DX':'ph','4F':'ph','XV':'vn','3W':'vn','XU':'kh','XW':'la','XZ':'mm','V8':'bn',
+      'VU':'in','AT':'in','AU':'in','S2':'bd','4S':'lk','9N':'np',
+      'JA':'jp','JE':'jp','JF':'jp','JG':'jp','JH':'jp','JI':'jp','JJ':'jp','JK':'jp','JL':'jp','JM':'jp','JN':'jp','JO':'jp','JP':'jp','JQ':'jp','JR':'jp','JS':'jp','7J':'jp','7K':'jp','7L':'jp','7M':'jp','7N':'jp','8J':'jp',
+      'HL':'kr','DS':'kr','6K':'kr','D7':'kr','D9':'kr','BY':'cn','BA':'cn','BD':'cn','BG':'cn','BH':'cn','BI':'cn','BV':'tw','VR':'hk','XX':'mo',
+      'VK':'au','ZL':'nz',
+      'G':'gb','M':'gb','2E':'gb','2M':'gb','2W':'gb','2I':'gb','GM':'gb','GW':'gb','GI':'gb','EI':'ie','EJ':'ie',
+      'D':'de','DA':'de','DB':'de','DC':'de','DD':'de','DE':'de','DF':'de','DG':'de','DH':'de','DI':'de','DJ':'de','DK':'de','DL':'de','DM':'de','DN':'de','DO':'de','DP':'de','DQ':'de','DR':'de',
+      'F':'fr','TM':'fr','ON':'be','PA':'nl','PB':'nl','PC':'nl','PD':'nl','PE':'nl','PF':'nl','PG':'nl','PH':'nl','PI':'nl','HB':'ch','OE':'at',
+      'I':'it','IK':'it','IU':'it','IW':'it','IZ':'it','IS':'it',
+      'EA':'es','EB':'es','EC':'es','ED':'es','EE':'es','EF':'es','EG':'es','EH':'es','CT':'pt','CS':'pt',
+      'SM':'se','SA':'se','LA':'no','LB':'no','OZ':'dk','OH':'fi','SP':'pl','SN':'pl','SQ':'pl','OK':'cz','OL':'cz','OM':'sk','HA':'hu','HG':'hu','YO':'ro','LZ':'bg','SV':'gr',
+      '9A':'hr','S5':'si','E7':'ba','YU':'rs','Z3':'mk','TA':'tr','TB':'tr','TC':'tr','YM':'tr',
+      'R':'ru','UA':'ru','UB':'ru','UC':'ru','UD':'ru','UE':'ru','UF':'ru','UG':'ru','UH':'ru','UI':'ru',
+      'UR':'ua','US':'ua','UT':'ua','UU':'ua','UV':'ua','UW':'ua','UX':'ua','UY':'ua','UZ':'ua',
+      'W':'us','K':'us','N':'us','AA':'us','AB':'us','AC':'us','AD':'us','AE':'us','AF':'us','AG':'us','AH':'us','AI':'us','AJ':'us','AK':'us','AL':'us',
+      'VA':'ca','VE':'ca','VO':'ca','VY':'ca','XE':'mx','XF':'mx',
+      'PY':'br','PP':'br','PQ':'br','PR':'br','PS':'br','PT':'br','PU':'br','LU':'ar','CE':'cl','YV':'ve','HK':'co','OA':'pe','HC':'ec','ZP':'py','CX':'uy',
+      'ZS':'za','ZR':'za','ZU':'za','5Z':'ke','5H':'tz','CN':'ma','7X':'dz','3V':'tn'
+    };
 
-const getBaseUrl = () => {
-  let u = (repoInput.value.trim() || DEFAULT_REPO);
-  return u.endsWith('/') ? u : u + '/';
-};
+    // Country Name -> ISO fallback (used when prefix isn't in PREFIX_MAP)
+    const COUNTRY_NAME_TO_ISO = {
+      'united arab emirates':'ae','uae':'ae','thailand':'th','indonesia':'id','malaysia':'my','singapore':'sg',
+      'philippines':'ph','vietnam':'vn','india':'in','japan':'jp','south korea':'kr','korea':'kr','china':'cn',
+      'taiwan':'tw','hong kong':'hk','australia':'au','new zealand':'nz','united kingdom':'gb','uk':'gb','england':'gb','scotland':'gb','wales':'gb',
+      'germany':'de','france':'fr','belgium':'be','netherlands':'nl','switzerland':'ch','austria':'at','italy':'it',
+      'spain':'es','portugal':'pt','sweden':'se','norway':'no','denmark':'dk','finland':'fi','poland':'pl',
+      'czech republic':'cz','czechia':'cz','slovakia':'sk','hungary':'hu','romania':'ro','bulgaria':'bg','greece':'gr',
+      'russia':'ru','russian federation':'ru','ukraine':'ua','turkey':'tr','turkiye':'tr','ireland':'ie','croatia':'hr','slovenia':'si','serbia':'rs',
+      'united states':'us','usa':'us','canada':'ca','mexico':'mx','brazil':'br','argentina':'ar','chile':'cl','colombia':'co','peru':'pe','venezuela':'ve','ecuador':'ec','uruguay':'uy','paraguay':'py',
+      'south africa':'za','saudi arabia':'sa','qatar':'qa','oman':'om','bahrain':'bh','kuwait':'kw','jordan':'jo','lebanon':'lb','iraq':'iq','iran':'ir','egypt':'eg','israel':'il','pakistan':'pk','bangladesh':'bd','sri lanka':'lk','nepal':'np','morocco':'ma','algeria':'dz','tunisia':'tn','kenya':'ke','tanzania':'tz'
+    };
 
-repoInput.value = localStorage.getItem(STORAGE_REPO) || DEFAULT_REPO;
-homeGridInput.value = localStorage.getItem(STORAGE_HOME_GRID) || DEFAULT_HOME_GRID;
-let cachedTpls = JSON.parse(localStorage.getItem(STORAGE_TPLS) || '{}');
-let opCache = JSON.parse(localStorage.getItem(STORAGE_OPCACHE) || '{}');
+    // Country Center Coordinates (lat, lon) for Globe fallback
+    const COUNTRY_COORDS = {
+      ae:[24.4,54.4], id:[-2.5,118], my:[4.2,101.9], sg:[1.35,103.8], th:[15.8,100.9], ph:[12.8,121.7], vn:[14.0,108.2],
+      in:[20.5,78.9], jp:[36.2,138.2], kr:[35.9,127.7], cn:[35.8,104.1], tw:[23.7,120.9], hk:[22.3,114.1],
+      au:[-25.2,133.7], nz:[-40.9,174.8], gb:[55.3,-3.4], ie:[53.4,-8.2], de:[51.1,10.4], fr:[46.2,2.2],
+      be:[50.5,4.4], nl:[52.1,5.3], ch:[46.8,8.2], at:[47.5,14.5], it:[41.8,12.5], es:[40.4,-3.7], pt:[39.4,-8.2],
+      se:[60.1,18.6], no:[60.4,8.4], dk:[56.2,9.5], fi:[61.9,25.7], pl:[51.9,19.1], cz:[49.8,15.4], sk:[48.6,19.7],
+      hu:[47.1,19.5], ro:[45.9,24.9], bg:[42.7,25.4], gr:[39.0,21.8], ru:[61.5,105.3], ua:[48.3,31.1], tr:[38.9,35.2],
+      us:[39.8,-98.5], ca:[56.1,-106.3], mx:[23.6,-102.5], br:[-14.2,-51.9], ar:[-38.4,-63.6], cl:[-35.6,-71.5],
+      za:[-30.5,22.9], sa:[23.8,45.0], qa:[25.3,51.1], om:[21.5,55.9], bh:[26.0,50.5], kw:[29.3,47.4],
+      pk:[30.3,69.3], eg:[26.8,30.8], il:[31.0,34.8], ir:[32.4,53.6], iq:[33.2,43.6], lb:[33.8,35.8], jo:[30.5,36.2]
+    };
 
-const TG_NAMES = {
-  '91':   'World-wide',
-  '92':   'Europe',
-  '93':   'North America',
-  '95':   'Australia / NZ',
-  '98':   'TAC / Local',
-  '424':  'UAE',
-  '510':  'Indonesia',
-  '5101': 'Indonesia Call',
-  '502':  'Malaysia',
-  '525':  'Singapore',
-  '505':  'Australia',
-  '235':  'United Kingdom',
-  '262':  'Germany',
-  '3100': 'USA Nationwide',
-  '9990': 'Parrot / Echo Test'
-};
-
-function formatTarget(rawTarget) {
-  if (!rawTarget) return '---';
-  const m = rawTarget.match(/\b(\d{2,7})\b/);
-  return (m && TG_NAMES[m[1]]) ? `${rawTarget} — ${TG_NAMES[m[1]]}` : rawTarget;
-}
-
-const PREFIX_MAP = {
-  'A6':'ae','A7':'qa','A4':'om','A9':'bh','HZ':'sa','9K':'kw',
-  'YD':'id','YC':'id','YB':'id','YE':'id','YF':'id',
-  '9M':'my','9V':'sg','DU':'ph','HS':'th','XV':'vn','VU':'in',
-  'JA':'jp','JH':'jp','JR':'jp','JE':'jp','JF':'jp','JG':'jp','JJ':'jp','JK':'jp','JL':'jp','JM':'jp','JN':'jp','JO':'jp','JP':'jp','JQ':'jp',
-  'HL':'kr','DS':'kr','BG':'cn','BH':'cn','BI':'cn','BD':'cn','BY':'cn','BV':'tw','VR':'hk',
-  'VK':'au','ZL':'nz',
-  'G':'gb','M':'gb','2E':'gb','GW':'gb','GM':'gb','GI':'gb',
-  'DL':'de','DK':'de','DF':'de','DG':'de','DJ':'de','DO':'de',
-  'F':'fr','ON':'be','PA':'nl','PD':'nl','PE':'nl','PH':'nl','PI':'nl','HB':'ch','OE':'at',
-  'I':'it','IZ':'it','IK':'it','IU':'it','EA':'es','EB':'es','EC':'es','CT':'pt',
-  'SM':'se','SA':'se','LA':'no','OZ':'dk','OH':'fi','SP':'pl','OK':'cz','OM':'sk','HA':'hu','YO':'ro','LZ':'bg','SV':'gr',
-  'W':'us','K':'us','N':'us','AA':'us','AB':'us','AC':'us','AD':'us','AE':'us','AF':'us','AG':'us','AI':'us','AJ':'us','AK':'us',
-  'VE':'ca','VA':'ca','VY':'ca','XE':'mx','PY':'br','LU':'ar','CE':'cl','ZS':'za'
-};
-
-// Fallback [lat, lon] centers by ISO country code when no Maidenhead grid is returned
-const COUNTRY_COORDS = {
-  ae:[25.2,55.3], qa:[25.3,51.5], om:[23.6,58.4], bh:[26.2,50.6], sa:[24.7,46.7], kw:[29.3,47.9],
-  id:[-6.9,107.6], my:[3.1,101.7], sg:[1.35,103.8], ph:[14.6,121.0], th:[13.7,100.5], vn:[21.0,105.8], in:[28.6,77.2],
-  jp:[35.7,139.7], kr:[37.6,127.0], cn:[31.2,121.5], tw:[25.0,121.5], hk:[22.3,114.2],
-  au:[-33.9,151.2], nz:[-36.8,174.8],
-  gb:[51.5,-0.1], de:[50.1,8.7], fr:[48.9,2.3], be:[50.8,4.3], nl:[52.4,4.9], ch:[47.4,8.5], at:[48.2,16.4],
-  it:[41.9,12.5], es:[40.4,-3.7], pt:[38.7,-9.1],
-  se:[59.3,18.1], no:[59.9,10.7], dk:[55.7,12.6], fi:[60.2,24.9], pl:[52.2,21.0], cz:[50.1,14.4], sk:[48.1,17.1], hu:[47.5,19.0], ro:[44.4,26.1], bg:[42.7,23.3], gr:[37.9,23.7],
-  us:[39.8,-98.6], ca:[45.4,-75.7], mx:[19.4,-99.1], br:[-15.8,-47.9], ar:[-34.6,-58.4], cl:[-33.4,-70.7], za:[-26.2,28.0]
-};
-
-function callToIso(call) {
-  if (!call) return 'un';
-  const clean = call.toUpperCase().replace(/[^A-Z0-9/]/g, '').split('/')[0];
-  for (let len = 3; len >= 1; len--) {
-    const p = clean.slice(0, len);
-    if (PREFIX_MAP[p]) return PREFIX_MAP[p];
-  }
-  return 'un';
-}
-
-function isoToEmoji(iso) {
-  if (!iso || iso === 'un') return '🏳️';
-  return [...iso.toUpperCase()].map(c => String.fromCodePoint(127397 + c.charCodeAt(0))).join('');
-}
-
-// Maidenhead grid (4 or 6 chars) -> { lat, lon }
-function gridToLatLon(grid) {
-  if (!grid || grid.length < 4) return null;
-  const g = grid.toUpperCase().trim();
-  if (!/^[A-R]{2}[0-9]{2}([A-X]{2})?/.test(g)) return null;
-  let lon = (g.charCodeAt(0) - 65) * 20 - 180;
-  let lat = (g.charCodeAt(1) - 65) * 10 - 90;
-  lon += parseInt(g[2], 10) * 2;
-  lat += parseInt(g[3], 10) * 1;
-  if (g.length >= 6) {
-    lon += (g.charCodeAt(4) - 65) * (2 / 24) + (1 / 24);
-    lat += (g.charCodeAt(5) - 65) * (1 / 24) + (0.5 / 24);
-  } else {
-    lon += 1;
-    lat += 0.5;
-  }
-  return { lat, lon };
-}
-
-function haversineKm(a, b) {
-  const R = 6371;
-  const toRad = d => d * Math.PI / 180;
-  const dLat = toRad(b.lat - a.lat);
-  const dLon = toRad(b.lon - a.lon);
-  const s = Math.sin(dLat/2)**2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon/2)**2;
-  return Math.round(2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s)));
-}
-
-// ==================== CANVAS 2D ORTHOGRAPHIC GLOBE ====================
-// Simplified continent outlines [[lon, lat], ...]
-const LANDMASSES = [
-  [[-168,65],[-160,70],[-130,70],[-95,70],[-75,62],[-55,52],[-65,45],[-75,35],[-81,25],[-90,29],[-97,26],[-95,18],[-83,10],[-78,8],[-88,14],[-105,20],[-112,30],[-124,42],[-130,55],[-150,60],[-168,65]], // N America
-  [[-78,10],[-62,10],[-50,0],[-35,-6],[-38,-15],[-48,-26],[-58,-38],[-68,-54],[-75,-45],[-72,-18],[-81,-4],[-78,10]], // S America
-  [[-50,60],[-40,65],[-20,72],[-18,80],[-45,82],[-65,76],[-50,60]], // Greenland
-  [[-10,36],[0,38],[10,44],[20,40],[28,42],[30,46],[20,55],[10,55],[5,61],[18,69],[30,70],[50,68],[60,60],[50,48],[40,42],[28,36],[12,38],[0,36],[-10,36]], // Europe
-  [[-16,15],[-5,35],[10,37],[32,31],[43,12],[51,11],[40,-5],[35,-24],[25,-34],[18,-34],[12,-18],[8,4],[-8,5],[-16,15]], // Africa
-  [[28,41],[40,42],[52,40],[60,55],[75,68],[110,73],[155,70],[178,66],[160,55],[140,54],[130,40],[122,30],[110,20],[103,2],[97,16],[80,8],[70,22],[60,25],[48,30],[36,36],[28,41]], // Asia
-  [[96,5],[105,-6],[120,-8],[135,-4],[140,2],[120,10],[105,6],[96,5]], // Maritime SE Asia / ID
-  [[130,31],[136,34],[142,40],[145,45],[140,42],[131,34],[130,31]], // Japan
-  [[114,-22],[128,-14],[142,-11],[153,-26],[150,-38],[136,-35],[115,-34],[114,-22]], // Australia
-  [[172,-35],[178,-38],[174,-42],[168,-46],[172,-35]] // NZ
-];
-
-let globeState = {
-  rotLon: 55, rotLat: 25,
-  targetLon: 55, targetLat: 25,
-  active: false,
-  talker: null,
-  label: ''
-};
-
-function latLonToVec(lat, lon) {
-  const phi = lat * Math.PI / 180;
-  const lam = lon * Math.PI / 180;
-  return [Math.cos(phi) * Math.cos(lam), Math.cos(phi) * Math.sin(lam), Math.sin(phi)];
-}
-
-function projectPoint(lat, lon, rotLat, rotLon, cx, cy, r) {
-  const phi = lat * Math.PI / 180;
-  const lam = lon * Math.PI / 180;
-  const phi0 = rotLat * Math.PI / 180;
-  const lam0 = rotLon * Math.PI / 180;
-  const cosC = Math.sin(phi0) * Math.sin(phi) + Math.cos(phi0) * Math.cos(phi) * Math.cos(lam - lam0);
-  const x = cx + r * Math.cos(phi) * Math.sin(lam - lam0);
-  const y = cy - r * (Math.cos(phi0) * Math.sin(phi) - Math.sin(phi0) * Math.cos(phi) * Math.cos(lam - lam0));
-  return { x, y, visible: cosC >= 0, cosC };
-}
-
-function slerpVec(a, b, t) {
-  const dot = Math.max(-1, Math.min(1, a[0]*b[0] + a[1]*b[1] + a[2]*b[2]));
-  const omega = Math.acos(dot);
-  if (omega < 0.001) return a;
-  const s = Math.sin(omega);
-  const k1 = Math.sin((1 - t) * omega) / s;
-  const k2 = Math.sin(t * omega) / s;
-  return [a[0]*k1 + b[0]*k2, a[1]*k1 + b[1]*k2, a[2]*k1 + b[2]*k2];
-}
-
-function renderGlobeFrame(ts) {
-  requestAnimationFrame(renderGlobeFrame);
-  const canvas = shadow.querySelector('canvas[data-globe]');
-  if (!canvas) return;
-
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  if (rect.width < 10 || rect.height < 10) return;
-  const w = Math.round(rect.width * dpr);
-  const h = Math.round(rect.height * dpr);
-  if (canvas.width !== w || canvas.height !== h) {
-    canvas.width = w;
-    canvas.height = h;
-  }
-
-  const ctx = canvas.getContext('2d');
-  ctx.save();
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, rect.width, rect.height);
-
-  const cx = rect.width / 2;
-  const cy = rect.height / 2;
-  const r = Math.min(cx, cy) * 0.88;
-
-  // Smooth rotation toward target (or slow idle spin)
-  if (globeState.active && globeState.talker) {
-    let dLon = ((globeState.targetLon - globeState.rotLon + 540) % 360) - 180;
-    globeState.rotLon += dLon * 0.06;
-    globeState.rotLat += (globeState.targetLat - globeState.rotLat) * 0.06;
-  } else {
-    globeState.rotLon = (globeState.rotLon + 0.12) % 360;
-    globeState.rotLat += (20 - globeState.rotLat) * 0.02;
-  }
-
-  // Outer atmosphere glow
-  const glow = ctx.createRadialGradient(cx, cy, r * 0.85, cx, cy, r * 1.12);
-  glow.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
-  glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 1.12, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Ocean sphere
-  const ocean = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
-  ocean.addColorStop(0, '#132a45');
-  ocean.addColorStop(1, '#060c17');
-  ctx.fillStyle = ocean;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  // Graticule lines
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
-  ctx.lineWidth = 0.8;
-  for (let lat = -60; lat <= 60; lat += 30) {
-    ctx.beginPath();
-    let started = false;
-    for (let lon = -180; lon <= 180; lon += 5) {
-      const p = projectPoint(lat, lon, globeState.rotLat, globeState.rotLon, cx, cy, r);
-      if (p.visible) { started ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); started = true; }
-      else started = false;
+    function callToIso(call) {
+      if (!call) return 'un';
+      const clean = call.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (/^\d+$/.test(clean)) return 'un';
+      for (const len of [3, 2, 1]) {
+        const p = clean.slice(0, len);
+        if (PREFIX_MAP[p]) return PREFIX_MAP[p];
+      }
+      return 'un';
     }
-    ctx.stroke();
-  }
-  for (let lon = -180; lon < 180; lon += 30) {
-    ctx.beginPath();
-    let started = false;
-    for (let lat = -85; lat <= 85; lat += 5) {
-      const p = projectPoint(lat, lon, globeState.rotLat, globeState.rotLon, cx, cy, r);
-      if (p.visible) { started ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); started = true; }
-      else started = false;
+
+    function countryToIso(locationStr) {
+      if (!locationStr) return 'un';
+      const parts = locationStr.toLowerCase().split(',');
+      const country = parts[parts.length - 1].trim();
+      return COUNTRY_NAME_TO_ISO[country] || 'un';
     }
-    ctx.stroke();
-  }
 
-  // Continents
-  ctx.fillStyle = 'rgba(30, 58, 95, 0.82)';
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-  ctx.lineWidth = 1;
-  for (const poly of LANDMASSES) {
-    ctx.beginPath();
-    let started = false;
-    for (const [lon, lat] of poly) {
-      const p = projectPoint(lat, lon, globeState.rotLat, globeState.rotLon, cx, cy, r);
-      if (p.visible) { started ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); started = true; }
-      else started = false;
+    function gridToLatLon(grid) {
+      if (!grid || grid.length < 4) return null;
+      const g = grid.toUpperCase();
+      const lon = (g.charCodeAt(0) - 65) * 20 - 180 + parseInt(g[2], 10) * 2 + (g.length >= 6 ? (g.charCodeAt(4) - 65 + 0.5) * (2/24) : 1);
+      const lat = (g.charCodeAt(1) - 65) * 10 - 90 + parseInt(g[3], 10) * 1 + (g.length >= 6 ? (g.charCodeAt(5) - 65 + 0.5) * (1/24) : 0.5);
+      if (isNaN(lat) || isNaN(lon)) return null;
+      return [lat, lon];
     }
-    if (started) { ctx.fill(); ctx.stroke(); }
-  }
 
-  // Home marker (default LL75)
-  const home = gridToLatLon(homeGridInput.value || DEFAULT_HOME_GRID) || { lat: 25.5, lon: 55.0 };
-  const hp = projectPoint(home.lat, home.lon, globeState.rotLat, globeState.rotLon, cx, cy, r);
-  if (hp.visible) {
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath();
-    ctx.arc(hp.x, hp.y, 4, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Great-circle arc + pulsing talker beacon
-  if (globeState.talker) {
-    const tCoord = globeState.talker;
-    const v1 = latLonToVec(home.lat, home.lon);
-    const v2 = latLonToVec(tCoord.lat, tCoord.lon);
-
-    ctx.strokeStyle = '#34d399';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    let arcStarted = false;
-    for (let i = 0; i <= 40; i++) {
-      const t = i / 40;
-      const v = slerpVec(v1, v2, t);
-      const lat = Math.asin(v[2]) * 180 / Math.PI;
-      const lon = Math.atan2(v[1], v[0]) * 180 / Math.PI;
-      const lift = 1 + 0.16 * Math.sin(Math.PI * t);
-      const p = projectPoint(lat, lon, globeState.rotLat, globeState.rotLon, cx, cy, r * lift);
-      if (p.visible) { arcStarted ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); arcStarted = true; }
-      else arcStarted = false;
+    function haversineKm(a, b) {
+      if (!a || !b) return null;
+      const R = 6371, rad = Math.PI / 180;
+      const dLat = (b[0] - a[0]) * rad, dLon = (b[1] - a[1]) * rad;
+      const s = Math.sin(dLat/2)**2 + Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin(dLon/2)**2;
+      return Math.round(2 * R * Math.asin(Math.sqrt(s)));
     }
-    ctx.stroke();
-    ctx.setLineDash([]);
 
-    const tp = projectPoint(tCoord.lat, tCoord.lon, globeState.rotLat, globeState.rotLon, cx, cy, r);
-    if (tp.visible) {
-      const pulse = (ts % 1400) / 1400;
-      ctx.strokeStyle = `rgba(52, 211, 153, ${1 - pulse})`;
-      ctx.lineWidth = 2;
+    // Simplified Canvas 2D Orthographic Globe
+    const globe = {
+      canvas: null, ctx: null,
+      lat: 24.4, lon: 54.4,
+      targetLat: 24.4, targetLon: 54.4,
+      home: gridToLatLon(cfg.homeGrid) || [25.2, 55.3],
+      dest: null,
+      t: 0
+    };
+
+    const CONTINENTS = [
+      [[10,-15],[35,-5],[36,10],[32,32],[12,43],[-34,18],[-20,12],[5,0]], // Africa
+      [[36,-9],[44,-9],[51,2],[55,10],[60,5],[70,25],[60,40],[45,40],[38,24]], // Europe
+      [[42,28],[68,40],[70,130],[55,140],[35,130],[22,120],[8,105],[10,77],[25,60],[36,36]], // Asia
+      [[-12,130],[-18,145],[-36,150],[-34,115],[-20,114]], // Australia
+      [[70,-165],[70,-60],[48,-55],[25,-80],[15,-85],[30,-115],[50,-130]], // N America
+      [[10,-75],[5,-50],[-10,-35],[-34,-55],[-55,-70],[-18,-72]] // S America
+    ];
+
+    function proj(lat, lon, cLat, cLon, r, cx, cy) {
+      const rad = Math.PI / 180;
+      const p = lat * rad, l = lon * rad, p0 = cLat * rad, l0 = cLon * rad;
+      const cosC = Math.sin(p0)*Math.sin(p) + Math.cos(p0)*Math.cos(p)*Math.cos(l - l0);
+      return {
+        x: cx + r * Math.cos(p) * Math.sin(l - l0),
+        y: cy - r * (Math.cos(p0)*Math.sin(p) - Math.sin(p0)*Math.cos(p)*Math.cos(l - l0)),
+        vis: cosC >= 0
+      };
+    }
+
+    function drawGlobe() {
+      if (!globe.canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = globe.canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      if (globe.canvas.width !== Math.round(rect.width * dpr)) {
+        globe.canvas.width = Math.round(rect.width * dpr);
+        globe.canvas.height = Math.round(rect.height * dpr);
+      }
+      const ctx = globe.canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      globe.lat += (globe.targetLat - globe.lat) * 0.08;
+      globe.lon += (globe.targetLon - globe.lon) * 0.08;
+      globe.t += 0.04;
+
+      const cx = rect.width / 2, cy = rect.height / 2, r = Math.min(cx, cy) - 4;
+
+      // Sphere background
+      const grad = ctx.createRadialGradient(cx - r*0.3, cy - r*0.3, r*0.1, cx, cy, r);
+      grad.addColorStop(0, '#1e3a5f');
+      grad.addColorStop(1, '#09111f');
       ctx.beginPath();
-      ctx.arc(tp.x, tp.y, 5 + pulse * 18, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
       ctx.stroke();
 
-      ctx.fillStyle = '#34d399';
-      ctx.beginPath();
-      ctx.arc(tp.x, tp.y, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  ctx.restore();
-}
-requestAnimationFrame(renderGlobeFrame);
-
-// ==================== OPERATOR LOOKUP ====================
-async function lookupOperator(call, knownDmrId) {
-  if (!call && !knownDmrId) return null;
-  const key = (call || '').toUpperCase().split('/')[0];
-  if (key && opCache[key] && opCache[key].id) return opCache[key];
-
-  let info = null;
-  try {
-    const queryUrl = knownDmrId
-      ? `https://radioid.net/api/dmr/user/?id=${encodeURIComponent(knownDmrId)}`
-      : `https://radioid.net/api/dmr/user/?callsign=${encodeURIComponent(key)}`;
-    const res = await fetch(queryUrl);
-    if (res.ok) {
-      const json = await res.json();
-      if (json && json.results && json.results.length > 0) {
-        const r = json.results[0];
-        info = {
-          name: [r.fname, r.surname].filter(Boolean).join(' ').trim() || key,
-          location: [r.city, r.state, r.country].filter(Boolean).join(', '),
-          id: r.id ? `DMR ID: ${r.id}` : (knownDmrId ? `DMR ID: ${knownDmrId}` : ''),
-          grid: ''
-        };
+      // Graticule
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 0.8;
+      for (let lat = -60; lat <= 60; lat += 30) {
+        ctx.beginPath(); let started = false;
+        for (let lon = -180; lon <= 180; lon += 10) {
+          const p = proj(lat, lon, globe.lat, globe.lon, r, cx, cy);
+          if (p.vis) { started ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); started = true; } else started = false;
+        }
+        ctx.stroke();
       }
-    }
-  } catch (e) {}
 
-  if (key && (!info || !info.grid)) {
-    try {
-      const res = await fetch(`https://api.hamdb.org/v1/${encodeURIComponent(key)}/json/webtion`);
-      if (res.ok) {
-        const json = await res.json();
-        const c = json && json.hamdb && json.hamdb.callsign;
-        if (c && c.call && c.call !== 'NOT_FOUND') {
-          info = {
-            name: (info && info.name) || [c.fname, c.name].filter(Boolean).join(' ').trim() || key,
-            location: (info && info.location) || [c.addr2, c.state, c.country].filter(Boolean).join(', '),
-            id: (info && info.id) || (knownDmrId ? `DMR ID: ${knownDmrId}` : ''),
-            grid: c.grid || ''
-          };
+      // Continents
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+      ctx.lineWidth = 1;
+      for (const poly of CONTINENTS) {
+        ctx.beginPath(); let started = false;
+        for (const [lat, lon] of poly) {
+          const p = proj(lat, lon, globe.lat, globe.lon, r, cx, cy);
+          if (p.vis) { started ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); started = true; }
+        }
+        if (started) { ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      }
+
+      // Great-circle arc
+      if (globe.home && globe.dest) {
+        ctx.beginPath(); ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 1.8;
+        let started = false;
+        for (let i = 0; i <= 24; i++) {
+          const f = i / 24;
+          const lat = globe.home[0] + (globe.dest[0] - globe.home[0]) * f;
+          const lon = globe.home[1] + (globe.dest[1] - globe.home[1]) * f;
+          const p = proj(lat, lon, globe.lat, globe.lon, r, cx, cy);
+          if (p.vis) { started ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); started = true; } else started = false;
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+
+      // Pulsing destination beacon
+      const pt = globe.dest || globe.home;
+      if (pt) {
+        const p = proj(pt[0], pt[1], globe.lat, globe.lon, r, cx, cy);
+        if (p.vis) {
+          const pulse = 5 + Math.sin(globe.t * 2) * 3;
+          ctx.beginPath(); ctx.arc(p.x, p.y, pulse, 0, Math.PI*2);
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI*2);
+          ctx.fillStyle = '#34d399'; ctx.fill();
         }
       }
-    } catch (e) {}
-  }
-
-  if (info && key) {
-    opCache[key] = info;
-    localStorage.setItem(STORAGE_OPCACHE, JSON.stringify(opCache));
-  }
-  return info;
-}
-
-function updateGlobeTarget(call, grid) {
-  const home = gridToLatLon(homeGridInput.value || DEFAULT_HOME_GRID) || { lat: 25.5, lon: 55.0 };
-  const iso = callToIso(call);
-  let coord = gridToLatLon(grid);
-  let label = grid ? grid.toUpperCase() : iso.toUpperCase();
-  if (!coord && COUNTRY_COORDS[iso]) {
-    coord = { lat: COUNTRY_COORDS[iso][0], lon: COUNTRY_COORDS[iso][1] };
-  }
-  if (coord) {
-    globeState.talker = coord;
-    globeState.targetLon = coord.lon;
-    globeState.targetLat = coord.lat;
-    globeState.active = true;
-    const dist = haversineKm(home, coord);
-    bind(null, { grid: label, distance: `${dist.toLocaleString()} km` });
-  } else {
-    globeState.talker = null;
-    globeState.active = false;
-    bind(null, { grid: label, distance: '-- km' });
-  }
-}
-
-// ==================== TEMPLATE LOADER ====================
-function applyTemplate(html) {
-  shadow.innerHTML = html.replace(/<script[\s\S]*?<\/script>/gi, '');
-}
-
-function refreshDropdown() {
-  tplSelect.innerHTML = '';
-  const names = new Set([DEFAULT_TPL, 'globe.htm', ...Object.keys(cachedTpls)]);
-  for (const name of names) {
-    const opt = document.createElement('option');
-    opt.value = name;
-    opt.textContent = cachedTpls[name] ? `${name} (cached)` : `${name} (remote)`;
-    tplSelect.appendChild(opt);
-  }
-  const active = localStorage.getItem(STORAGE_ACTIVE) || DEFAULT_TPL;
-  if ([...tplSelect.options].some(o => o.value === active)) tplSelect.value = active;
-}
-
-async function fetchAndCacheTemplate(fileName) {
-  const res = await fetch(getBaseUrl() + fileName + '?t=' + Date.now());
-  if (!res.ok) throw new Error(`HTTP ${res.status} loading ${fileName}`);
-  const html = await res.text();
-  const changed = cachedTpls[fileName] !== html;
-  cachedTpls[fileName] = html;
-  localStorage.setItem(STORAGE_TPLS, JSON.stringify(cachedTpls));
-  return { html, changed };
-}
-
-async function loadSelectedTemplate() {
-  const fileName = tplSelect.value || localStorage.getItem(STORAGE_ACTIVE) || DEFAULT_TPL;
-  localStorage.setItem(STORAGE_ACTIVE, fileName);
-  const hasCache = Boolean(cachedTpls[fileName]);
-  if (hasCache) applyTemplate(cachedTpls[fileName]);
-  try {
-    const { html, changed } = await fetchAndCacheTemplate(fileName);
-    if (!hasCache || changed) {
-      applyTemplate(html);
-      refreshDropdown();
-    }
-  } catch (e) {
-    if (!hasCache) shadow.innerHTML = `<div style="padding:24px;color:#f87171">Failed to fetch ${getBaseUrl() + fileName}</div>`;
-  }
-}
-
-document.getElementById('syncBtn').addEventListener('click', async () => {
-  localStorage.setItem(STORAGE_REPO, getBaseUrl());
-  localStorage.setItem(STORAGE_HOME_GRID, homeGridInput.value.trim().toUpperCase() || DEFAULT_HOME_GRID);
-  statusMsg.textContent = 'Checking GitHub Pages…';
-  try {
-    await fetchAndCacheTemplate(DEFAULT_TPL);
-    let count = 1;
-    try {
-      const mRes = await fetch(getBaseUrl() + 'manifest.json?t=' + Date.now());
-      if (mRes.ok) {
-        const manifest = await mRes.json();
-        for (const item of (manifest.templates || [])) {
-          const file = typeof item === 'string' ? item : item.file;
-          if (!file || file === DEFAULT_TPL) continue;
-          await fetchAndCacheTemplate(file);
-          count++;
+      // Home dot
+      if (globe.home && globe.dest) {
+        const ph = proj(globe.home[0], globe.home[1], globe.lat, globe.lon, r, cx, cy);
+        if (ph.vis) {
+          ctx.beginPath(); ctx.arc(ph.x, ph.y, 3, 0, Math.PI*2);
+          ctx.fillStyle = '#38bdf8'; ctx.fill();
         }
       }
-    } catch (e) {}
-    refreshDropdown();
-    await loadSelectedTemplate();
-    statusMsg.textContent = `Synced ${count} template(s).`;
-  } catch (e) {
-    statusMsg.textContent = 'Sync failed: ' + e.message;
-  }
-});
-
-document.getElementById('clearCacheBtn').addEventListener('click', () => {
-  opCache = {};
-  localStorage.removeItem(STORAGE_OPCACHE);
-  lastCall = '';
-  statusMsg.textContent = 'Callsign lookup cache cleared.';
-});
-
-homeGridInput.addEventListener('change', () => {
-  localStorage.setItem(STORAGE_HOME_GRID, homeGridInput.value.trim().toUpperCase() || DEFAULT_HOME_GRID);
-});
-
-document.getElementById('gearBtn').addEventListener('click', () => {
-  document.getElementById('drawer').classList.toggle('open');
-});
-tplSelect.addEventListener('change', loadSelectedTemplate);
-
-function bind(state, data) {
-  const root = shadow.querySelector('[data-state]');
-  if (root && state) root.setAttribute('data-state', state);
-  for (const [k, v] of Object.entries(data)) {
-    const el = shadow.querySelector(`[data-bind="${k}"]`);
-    if (!el) continue;
-    if (el.tagName === 'IMG') el.src = v;
-    else if (k === 'last_heard') el.innerHTML = v;
-    else el.textContent = v;
-  }
-}
-
-async function safeFetch(url) {
-  try {
-    const res = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
-    return { url, ok: res.ok, status: res.status, text: res.ok ? await res.text() : '' };
-  } catch (e) {
-    return { url, ok: false, status: e.message, text: '' };
-  }
-}
-
-let cachedFreq = '-- MHz';
-async function pollRepeaterInfo() {
-  const res = await safeFetch('/mmdvmhost/repeaterinfo.php');
-  if (!res.ok || !res.text) return;
-  const plain = res.text.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ');
-  const match = plain.match(/(\d{2,3}\.\d{3,6})\s*MHz/i) || plain.match(/\b((?:14[4-8]|4[2-5]\d)\.\d{3,6})\b/);
-  if (match) {
-    cachedFreq = parseFloat(match[1]).toFixed(3) + ' MHz';
-    bind(null, { freq: cachedFreq });
-  }
-}
-
-let lastCall = '';
-async function pollPiStar() {
-  const clock = new Date().toTimeString().slice(0, 8);
-  let state = 'idle';
-  let payload = { clock, freq: cachedFreq };
-
-  try {
-    const [lhRes, liveRes, txRes] = await Promise.all([
-      safeFetch('/mmdvmhost/lh.php'),
-      safeFetch('/mmdvmhost/live_caller_table.php'),
-      safeFetch('/mmdvmhost/localtx.php')
-    ]);
-
-    if (txRes.ok && /<td/i.test(txRes.text)) {
-      const txDoc = new DOMParser().parseFromString(txRes.text, 'text/html');
-      if ([...txDoc.querySelectorAll('tr')].filter(r => r.querySelectorAll('td').length >= 3).length > 0) state = 'tx';
     }
+    function animateGlobe() { drawGlobe(); requestAnimationFrame(animateGlobe); }
+    requestAnimationFrame(animateGlobe);
 
-    const best = [liveRes, lhRes].find(r => r.ok && /<table/i.test(r.text));
-    if (!best) { bind(state, payload); return; }
+    // Operator lookup (RadioID + HamDB)
+    async function lookupOperator(call, dmrId) {
+      const cleanCall = (call || '').toUpperCase().split('/')[0].split(' ')[0].trim();
+      const key = cleanCall || dmrId;
+      if (!key) return null;
+      if (opCache[key]) return opCache[key];
 
-    const doc = new DOMParser().parseFromString(best.text, 'text/html');
-    const rows = [...doc.querySelectorAll('tr')].filter(tr => tr.querySelectorAll('td').length >= 3);
-
-    if (rows.length > 0) {
-      const lhRows = [];
-      rows.slice(0, 5).forEach((tr, idx) => {
-        const tdEls = [...tr.querySelectorAll('td')];
-        const cols = tdEls.map(td => td.innerText.trim().replace(/\s+/g, ' '));
-        const time = cols[0] || '';
-        const mode = cols[1] || '';
-        const rawCall = cols[2] || '';
-        const callHtml = tdEls[2] ? tdEls[2].innerHTML : '';
-        const call = rawCall.split(' ')[0].replace(/[^A-Za-z0-9/-]/g, '');
-        const extra = rawCall.slice(call.length).trim();
-        const target = cols[3] || '';
-        const src = cols[4] || '';
-        const dur = cols[5] || '';
-        const loss = cols[6] || '';
-        const ber = cols[7] || '';
-        const iso = callToIso(call);
-
-        const idMatch =
-          callHtml.match(/(?:id=|\/dmr\/)(\d{6,7})/i) ||
-          rawCall.match(/\b(\d{6,7})\b/) ||
-          (call.match(/^\d{6,7}$/) ? [null, call] : null);
-        const dmrIdFromCell = idMatch ? idMatch[1] : '';
-
-        if (idx === 0) {
-          if (state !== 'tx' && (!dur || /tx|live|\.\.\./i.test(dur))) state = 'rx';
-          payload.mode = mode.replace(/Slot \d+/i, '').trim() || mode || '---';
-          payload.slot = /Slot 1/i.test(mode) ? 'TS1' : (/Slot 2/i.test(mode) ? 'TS2' : 'ACTIVE');
-          payload.status = state === 'tx' ? 'TX' : (state === 'rx' ? 'RX' : 'IDLE');
-          payload.callsign = call || '---';
-          payload.target = formatTarget(target);
-          payload.duration = dur || 'LIVE';
-          payload.loss = loss || '--';
-          payload.ber = ber || '--';
-          payload.flag_url = `https://flagcdn.com/w160/${iso}.png`;
-
-          const key = call.toUpperCase().split('/')[0];
-          const cached = opCache[key];
-          if (call && key !== lastCall) {
-            lastCall = key;
-            if (cached && cached.id) {
-              payload.name = cached.name;
-              payload.location = cached.location;
-              payload.dmr_id = cached.id;
-              updateGlobeTarget(call, cached.grid);
-            } else {
-              payload.name = extra || 'Looking up…';
-              payload.location = '';
-              payload.dmr_id = dmrIdFromCell ? `DMR ID: ${dmrIdFromCell}` : 'DMR ID: …';
-              updateGlobeTarget(call, '');
-              lookupOperator(call, dmrIdFromCell).then(info => {
-                if (info && lastCall === key) {
-                  bind(null, {
-                    name: info.name,
-                    location: info.location,
-                    dmr_id: info.id || (dmrIdFromCell ? `DMR ID: ${dmrIdFromCell}` : '---')
-                  });
-                  updateGlobeTarget(call, info.grid);
-                } else if (lastCall === key) {
-                  bind(null, {
-                    name: extra || call,
-                    dmr_id: dmrIdFromCell ? `DMR ID: ${dmrIdFromCell}` : '---'
-                  });
-                }
-              });
-            }
-          } else if (cached && cached.id) {
-            payload.dmr_id = cached.id;
+      const info = { name: '', location: '', id: dmrId || '', grid: '' };
+      try {
+        const url = /^\d+$/.test(cleanCall)
+          ? `https://radioid.net/api/dmr/user/?id=${encodeURIComponent(cleanCall)}`
+          : `https://radioid.net/api/dmr/user/?callsign=${encodeURIComponent(cleanCall)}`;
+        const r = await fetch(url);
+        if (r.ok) {
+          const d = await r.json();
+          if (d.results && d.results[0]) {
+            const u = d.results[0];
+            info.name = [u.fname, u.surname].filter(Boolean).join(' ').trim();
+            info.location = [u.city, u.state, u.country].filter(Boolean).join(', ');
+            info.id = u.id ? `DMR ID: ${u.id}` : info.id;
           }
         }
+      } catch {}
 
-        lhRows.push(
-          `<tr>
-            <td class="nx-lh-call">${isoToEmoji(iso)} ${call}</td>
-            <td class="nx-lh-tg">${formatTarget(target)}</td>
-            <td class="nx-lh-src">${mode} • ${src}</td>
-            <td class="nx-lh-right">${dur || 'LIVE'}</td>
-            <td class="nx-lh-right">${time.slice(-8)}</td>
-          </tr>`
-        );
-      });
-      payload.last_heard = lhRows.join('');
-      statusMsg.textContent = `OK (${best.url}) • ${rows.length} row(s) • ${clock}`;
+      if (cleanCall && !/^\d+$/.test(cleanCall)) {
+        try {
+          const r = await fetch(`https://api.hamdb.org/v1/${encodeURIComponent(cleanCall)}/json/webtion`);
+          if (r.ok) {
+            const d = await r.json();
+            const c = d.hamdb && d.hamdb.callsign;
+            if (c && c.call && c.call !== 'NOT_FOUND') {
+              if (!info.name) info.name = [c.fname, c.name].filter(Boolean).join(' ').trim();
+              if (!info.location) info.location = [c.addr2, c.state, c.country].filter(Boolean).join(', ');
+              if (c.grid) info.grid = c.grid;
+            }
+          }
+        } catch {}
+      }
+
+      if (info.name || info.location || info.grid) {
+        opCache[key] = info;
+        localStorage.setItem(LS_OPS, JSON.stringify(opCache));
+      }
+      return info;
     }
-  } catch (e) {
-    statusMsg.textContent = `Poll error: ${e.message}`;
-  }
-  bind(state, payload);
-}
 
-refreshDropdown();
-loadSelectedTemplate().then(() => {
-  pollRepeaterInfo();
-  pollPiStar();
-  setInterval(pollRepeaterInfo, 10000);
-  setInterval(pollPiStar, 1500);
-});
-</script>
+    function bind(state, data) {
+      if (!currentRoot) return;
+      Object.assign(lastPayload, data);
+      if (state) {
+        const scr = currentRoot.querySelector('.nx-screen');
+        if (scr) scr.setAttribute('data-state', state);
+      }
+      for (const [k, v] of Object.entries(data)) {
+        const el = currentRoot.querySelector(`[data-bind="${k}"]`);
+        if (!el) continue;
+        if (el.tagName === 'IMG') el.src = v;
+        else if (k === 'last_heard') el.innerHTML = v;
+        else el.textContent = v;
+      }
+    }
+
+    function formatTg(raw) {
+      if (!raw) return 'No Active Traffic';
+      const m = raw.match(/TG\s*(\d+)/i);
+      if (m && TG_NAMES[m[1]]) return TG_NAMES[m[1]];
+      return raw.replace(/TG\s*(\d+)/i, (_, n) => TG_NAMES[n] || `TG ${n}`);
+    }
+
+    async function fetchText(path) {
+      const r = await fetch(path + (path.includes('?') ? '&' : '?') + '_=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.text();
+    }
+
+    async function pollFreq() {
+      try {
+        const html = await fetchText('/mmdvmhost/repeaterinfo.php');
+        const m = html.match(/(\d{3}\.\d{3,4})\s*MHz/i);
+        if (m) activeFreq = `${m[1]} MHz`;
+      } catch {}
+    }
+
+    async function pollPiStar() {
+      bind(null, { clock: new Date().toTimeString().slice(0, 8), freq: activeFreq });
+      try {
+        const html = await fetchText('/mmdvmhost/lh.php');
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const rows = Array.from(doc.querySelectorAll('table tr')).slice(1).filter(tr => tr.querySelectorAll('td').length >= 5);
+        if (!rows.length) return;
+
+        // Parse top 5 talkers
+        const lhHtml = rows.slice(0, 5).map(tr => {
+          const td = Array.from(tr.querySelectorAll('td')).map(x => x.textContent.trim());
+          const time = td[0] || '';
+          const mode = td[1] || '';
+          const call = (td[2] || '').split(' ')[0];
+          const target = formatTg(td[3] || '');
+          const src = td[4] || '';
+          const dur = td[5] || '';
+          const iso = callToIso(call);
+          const flag = `<img src="https://flagcdn.com/w20/${iso}.png" alt="" style="width:16px;height:11px;vertical-align:-1px;margin-right:5px;border-radius:2px;">`;
+          return `<tr>
+            <td class="nx-lh-call">${flag}${call}</td>
+            <td class="nx-lh-tg">${target}</td>
+            <td class="nx-lh-src">${mode} • ${src}</td>
+            <td class="nx-lh-right">${dur}</td>
+            <td class="nx-lh-right">${time.split(' ')[0] || ''}</td>
+          </tr>`;
+        }).join('');
+
+        // Top row = current/latest station
+        const top = Array.from(rows[0].querySelectorAll('td')).map(x => x.textContent.trim());
+        const mode = top[1] || 'DMR';
+        const rawCall = top[2] || '---';
+        const call = rawCall.split(' ')[0].trim();
+        const dmrIdMatch = rawCall.match(/\b(\d{6,8})\b/);
+        const dmrIdFromCell = dmrIdMatch ? dmrIdMatch[1] : '';
+        const target = formatTg(top[3] || '');
+        const src = top[4] || 'Net';
+        const dur = top[5] || '--';
+        const loss = top[6] || '--';
+        const ber = top[7] || '--';
+
+        const isTx = /tx/i.test(dur) || /listening/i.test(dur);
+        const state = isTx ? 'tx' : 'idle';
+        const statusText = isTx ? 'TX' : 'IDLE';
+        const iso = callToIso(call);
+
+        bind(state, {
+          status: statusText,
+          mode,
+          slot: isTx ? 'ACTIVE' : 'STANDBY',
+          callsign: call,
+          target,
+          duration: dur,
+          ber,
+          loss,
+          last_heard: lhHtml,
+          flag_url: `https://flagcdn.com/w160/${iso}.png`
+        });
+
+        if (call !== activeCall && call !== '---') {
+          activeCall = call;
+          const dest = COUNTRY_COORDS[iso] || null;
+          if (dest) {
+            globe.dest = dest;
+            globe.targetLat = dest[0]; globe.targetLon = dest[1];
+            const dist = haversineKm(globe.home, dest);
+            bind(null, { distance: dist != null ? `${dist.toLocaleString()} km` : '-- km', grid: cfg.homeGrid });
+          }
+          lookupOperator(call, dmrIdFromCell).then(info => {
+            if (!info || call !== activeCall) return;
+            const fallbackIso = iso === 'un' ? countryToIso(info.location) : iso;
+            const updates = {
+              name: info.name || 'Operator',
+              location: info.location || 'Pi-Star • Webtion',
+              dmr_id: info.id || (dmrIdFromCell ? `DMR ID: ${dmrIdFromCell}` : '---'),
+              flag_url: `https://flagcdn.com/w160/${fallbackIso}.png`
+            };
+            const gridPt = gridToLatLon(info.grid) || COUNTRY_COORDS[fallbackIso] || null;
+            if (gridPt) {
+              globe.dest = gridPt;
+              globe.targetLat = gridPt[0]; globe.targetLon = gridPt[1];
+              const dist = haversineKm(globe.home, gridPt);
+              updates.grid = info.grid || fallbackIso.toUpperCase();
+              updates.distance = dist != null ? `${dist.toLocaleString()} km` : '-- km';
+            }
+            bind(null, updates);
+          });
+        }
+      } catch {}
+    }
+
+    // Template loading & Shadow DOM injection
+    const FALLBACK_HTML = `<style>:host{display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;background:#070a0f;color:#e2e8f0;font-family:sans-serif;}</style><div>Loading template… Click ⚙ → Refresh Templates from GitHub.</div>`;
+
+    function applyTemplate(html) {
+      const host = document.getElementById('app');
+      const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
+      root.innerHTML = html || FALLBACK_HTML;
+      currentRoot = root;
+      globe.canvas = root.querySelector('canvas[data-globe]');
+      bind(null, lastPayload);
+    }
+
+    async function loadTemplate(name) {
+      if (cachedTpls[name]) {
+        applyTemplate(cachedTpls[name]);
+        return;
+      }
+      try {
+        const url = cfg.baseUrl.replace(/\/+$/, '/') + name;
+        const r = await fetch(url + '?_=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const html = await r.text();
+        cachedTpls[name] = html;
+        localStorage.setItem(LS_TPLS, JSON.stringify(cachedTpls));
+        applyTemplate(html);
+      } catch (e) {
+        applyTemplate(FALLBACK_HTML);
+      }
+    }
+
+    function refreshDropdown(extraNames = []) {
+      const sel = document.getElementById('tpl-select');
+      const names = new Set([...BUILTIN_TPLS, ...extraNames, ...Object.keys(cachedTpls)]);
+      sel.innerHTML = '';
+      for (const n of names) {
+        const opt = document.createElement('option');
+        opt.value = n;
+        opt.textContent = cachedTpls[n] ? `${n} (cached)` : `${n} (remote)`;
+        if (n === cfg.template) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
+
+    async function refreshFromGitHub() {
+      const st = document.getElementById('settings-status');
+      st.textContent = 'Syncing from GitHub Pages…';
+      const base = document.getElementById('base-url').value.trim().replace(/\/+$/, '/') || DEFAULT_BASE_URL;
+      cfg.baseUrl = base;
+      let list = [...BUILTIN_TPLS];
+      try {
+        const mr = await fetch(base + 'manifest.json?_=' + Date.now(), { cache: 'no-store' });
+        if (mr.ok) {
+          const mj = await mr.json();
+          if (Array.isArray(mj.templates)) {
+            list = Array.from(new Set([...list, ...mj.templates.map(t => typeof t === 'string' ? t : t.file).filter(Boolean)]));
+          }
+        }
+      } catch {}
+      let ok = 0;
+      for (const file of list) {
+        try {
+          const r = await fetch(base + file + '?_=' + Date.now(), { cache: 'no-store' });
+          if (r.ok) {
+            cachedTpls[file] = await r.text();
+            ok++;
+          }
+        } catch {}
+      }
+      localStorage.setItem(LS_TPLS, JSON.stringify(cachedTpls));
+      refreshDropdown(list);
+      st.textContent = `Cached ${ok} template(s) from GitHub.`;
+    }
+
+    // Settings UI wiring
+    const overlay = document.getElementById('settings-overlay');
+    document.getElementById('gear-btn').onclick = () => {
+      document.getElementById('base-url').value = cfg.baseUrl;
+      document.getElementById('home-grid').value = cfg.homeGrid;
+      document.getElementById('settings-status').textContent = '';
+      refreshDropdown();
+      overlay.classList.add('open');
+    };
+    document.getElementById('close-btn').onclick = () => overlay.classList.remove('open');
+    document.getElementById('refresh-tpl-btn').onclick = refreshFromGitHub;
+    document.getElementById('save-btn').onclick = () => {
+      cfg.baseUrl = document.getElementById('base-url').value.trim().replace(/\/+$/, '/') || DEFAULT_BASE_URL;
+      cfg.homeGrid = (document.getElementById('home-grid').value.trim().toUpperCase()) || DEFAULT_HOME_GRID;
+      cfg.template = document.getElementById('tpl-select').value || DEFAULT_TPL;
+      globe.home = gridToLatLon(cfg.homeGrid) || globe.home;
+      localStorage.setItem(LS_CFG, JSON.stringify(cfg));
+      overlay.classList.remove('open');
+      loadTemplate(cfg.template);
+    };
+
+    // Init
+    refreshDropdown();
+    loadTemplate(cfg.template);
+    pollFreq();
+    pollPiStar();
+    setInterval(pollPiStar, 1500);
+    setInterval(pollFreq, 30000);
+  })();
+  </script>
 </body>
 </html>
