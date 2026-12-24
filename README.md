@@ -4,7 +4,7 @@
 
 Use your phone/tablet/computer/smart TV as MMDVM display. Just connect them to the same WiFi as your MMDVM and browse to http://pi-star/webtion and you will see something like this
 
-![Webtion System Architecture](webtion_panel.jpeg)
+![Webtion Panel](webtion_panel.jpeg)
 
 ## Quick Install on Pi-Star
 
@@ -40,6 +40,9 @@ rpi-rw && \
 sudo curl -fsSL https://judhi.github.io/webtion/index.html -o /var/www/dashboard/webtion/index.html && \
 rpi-ro
 ```
+Make sure that your device is connected to the same WiFi SSID as your pi-star
+
+![Webtion connectivity](webtion_diagram.jpeg)
 
 ## Features
 
