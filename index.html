@@ -490,20 +490,29 @@
           </tr>`;
         }).join('');
 
-        // Top row = current/latest station
-        const top = Array.from(rows[0].querySelectorAll('td')).map(x => x.textContent.trim());
+       // Top row = current/latest station
+        const topCells = Array.from(rows[0].querySelectorAll('td'));
+        const top = topCells.map(x => x.textContent.trim());
         const mode = top[1] || 'DMR';
-        const rawCall = top[2] || '---';
-        const call = rawCall.split(' ')[0].trim();
-        const dmrIdMatch = rawCall.match(/\b(\d{6,8})\b/);
+        // Use the first link text if available (avoids "(GPS)" suffix)
+        const callLink = topCells[2] ? topCells[2].querySelector('a') : null;
+        const rawCall = (callLink ? callLink.textContent : top[2] || '---').trim();
+        const call = rawCall.split(/\s+/)[0].trim();
+        const dmrIdMatch = (top[2] || '').match(/\b(\d{6,8})\b/);
         const dmrIdFromCell = dmrIdMatch ? dmrIdMatch[1] : '';
-        const target = formatTg(top[3] || '');
+        const target = formatTg((top[3] || '').replace(/\u00a0/g, ' '));
         const src = top[4] || 'Net';
         const dur = top[5] || '--';
-        const loss = (top[6] && top[6] !== '') ? top[6] : '--';
-        const ber = (top[7] && top[7] !== '') ? top[7] : '--';
 
-        const isTx = /tx/i.test(dur) || /listening/i.test(dur);
+        const isMergedTx = topCells[5] && parseInt(topCells[5].getAttribute('colspan') || '1', 10) >= 3;
+        const isTx = isMergedTx || /tx/i.test(dur) || /listening/i.test(dur);
+
+        // During live TX (colspan="3"), Loss and BER cells don't exist yet
+        const lossRaw = !isMergedTx && top[6] ? top[6].trim() : '';
+        const berRaw  = !isMergedTx && top[7] ? top[7].trim() : '';
+        const loss = lossRaw !== '' ? lossRaw : (isTx ? 'Live' : '--');
+        const ber  = berRaw  !== '' ? berRaw  : (isTx ? 'Live' : '--');
+
         const state = isTx ? 'tx' : 'idle';
         const statusText = isTx ? 'TX' : 'IDLE';
         const iso = callToIso(call);
