@@ -129,6 +129,21 @@
     gap: 2px;
     min-width: 0;
   }
+  .nx-call-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .nx-flag {
+    width: clamp(44px, 7vmin, 72px);
+    height: clamp(30px, 4.7vmin, 48px);
+    border-radius: 5px;
+    object-fit: cover;
+    border: 1px solid rgba(147, 197, 253, 0.45);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+    flex-shrink: 0;
+  }
   .nx-callsign {
     font-size: clamp(2.1rem, 7.6vmin, 4.4rem);
     font-weight: 800;
@@ -149,27 +164,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .nx-loc-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
   .nx-location {
     font-size: clamp(0.74rem, 1.55vmin, 0.98rem);
     color: #cbd5e1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-  .nx-flag {
-    width: clamp(38px, 6.2vmin, 64px);
-    height: clamp(25px, 4.1vmin, 42px);
-    border-radius: 4px;
-    object-fit: cover;
-    border: 1px solid rgba(147, 197, 253, 0.45);
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
-    flex-shrink: 0;
   }
   .nx-dmrid {
     font-size: clamp(0.66rem, 1.2vmin, 0.84rem);
@@ -366,12 +366,12 @@
 
     <div class="nx-hero">
       <div class="nx-caller">
-        <div class="nx-callsign" data-bind="callsign">---</div>
-        <img class="nx-flag" data-bind="flag_url" src="https://flagcdn.com/w160/ae.png" alt="Flag">
-        <div class="nx-name" data-bind="name">Listening…</div>
-        <div class="nx-loc-row">
-          <span class="nx-location" data-bind="location">Pi-Star • Webtion</span>
+        <div class="nx-call-row">
+          <img class="nx-flag" data-bind="flag_url" src="https://flagcdn.com/w160/ae.png" alt="Flag">
+          <div class="nx-callsign" data-bind="callsign">---</div>
         </div>
+        <div class="nx-name" data-bind="name">Listening…</div>
+        <div class="nx-location" data-bind="location">Pi-Star • Webtion</div>
         <div class="nx-dmrid" data-bind="dmr_id">---</div>
       </div>
 
@@ -390,11 +390,8 @@
           <div class="dial-title">BER</div>
           <div class="dial">
             <svg viewBox="0 0 100 100">
-              <!-- Full 270 deg track (135 deg -> 45 deg) -->
               <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="6" stroke-dasharray="198 264" stroke-linecap="round" transform="rotate(135 50 50)"/>
-              <!-- Acceptable green zone: 0% - 3% (30% of 198 = 59) -->
               <circle cx="50" cy="50" r="42" fill="none" stroke="#10b981" stroke-width="6" stroke-dasharray="59 264" stroke-linecap="round" transform="rotate(135 50 50)"/>
-              <!-- Non-acceptable red zone: 3% - 10% (70% of 198 = 139, starts at 135 + 81 = 216 deg) -->
               <circle cx="50" cy="50" r="42" fill="none" stroke="#ef4444" stroke-width="6" stroke-dasharray="139 264" stroke-linecap="round" transform="rotate(216 50 50)"/>
               <g class="dial-needle" data-dial="ber" transform="rotate(-135 50 50)">
                 <line x1="50" y1="50" x2="50" y2="14" stroke="#fb923c" stroke-width="3" stroke-linecap="round"/>
@@ -410,11 +407,8 @@
           <div class="dial-title">LOSS</div>
           <div class="dial">
             <svg viewBox="0 0 100 100">
-              <!-- Full 270 deg track -->
               <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="6" stroke-dasharray="198 264" stroke-linecap="round" transform="rotate(135 50 50)"/>
-              <!-- Acceptable green zone: 0% - 10% (20% of 198 = 40) -->
               <circle cx="50" cy="50" r="42" fill="none" stroke="#10b981" stroke-width="6" stroke-dasharray="40 264" stroke-linecap="round" transform="rotate(135 50 50)"/>
-              <!-- Non-acceptable red zone: 10% - 50% (80% of 198 = 158, starts at 135 + 54 = 189 deg) -->
               <circle cx="50" cy="50" r="42" fill="none" stroke="#ef4444" stroke-width="6" stroke-dasharray="158 264" stroke-linecap="round" transform="rotate(189 50 50)"/>
               <g class="dial-needle" data-dial="loss" transform="rotate(-135 50 50)">
                 <line x1="50" y1="50" x2="50" y2="14" stroke="#fb923c" stroke-width="3" stroke-linecap="round"/>
