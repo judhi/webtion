@@ -153,26 +153,38 @@
 
     // Callsign Prefix -> ISO 2-letter Country Code
     const PREFIX_MAP = {
-      'A6':'ae','A7':'qa','A4':'om','A9':'bh','9K':'kw','HZ':'sa','7Z':'sa','OD':'lb','JY':'jo','YI':'iq','EP':'ir','SU':'eg','4X':'il','4Z':'il','AP':'pk',
-      'YB':'id','YC':'id','YD':'id','YE':'id','YF':'id','YG':'id','YH':'id',
-      '9M':'my','9W':'my','9V':'sg','HS':'th','E2':'th','DU':'ph','DW':'ph','DX':'ph','4F':'ph','XV':'vn','3W':'vn','XU':'kh','XW':'la','XZ':'mm','V8':'bn',
-      'VU':'in','AT':'in','AU':'in','S2':'bd','4S':'lk','9N':'np',
-      'JA':'jp','JE':'jp','JF':'jp','JG':'jp','JH':'jp','JI':'jp','JJ':'jp','JK':'jp','JL':'jp','JM':'jp','JN':'jp','JO':'jp','JP':'jp','JQ':'jp','JR':'jp','JS':'jp','7J':'jp','7K':'jp','7L':'jp','7M':'jp','7N':'jp','8J':'jp',
-      'HL':'kr','DS':'kr','6K':'kr','D7':'kr','D9':'kr','BY':'cn','BA':'cn','BD':'cn','BG':'cn','BH':'cn','BI':'cn','BV':'tw','VR':'hk','XX':'mo',
-      'VK':'au','ZL':'nz',
-      'G':'gb','M':'gb','2E':'gb','2M':'gb','2W':'gb','2I':'gb','GM':'gb','GW':'gb','GI':'gb','EI':'ie','EJ':'ie',
+      // Middle East & Africa
+      'A6':'ae','A7':'qa','A4':'om','A9':'bh','9K':'kw','HZ':'sa','7Z':'sa','OD':'lb','JY':'jo','YI':'iq','EP':'ir','SU':'eg','4X':'il','4Z':'il','AP':'pk','5B':'cy','C4':'cy','P3':'cy',
+      'ZS':'za','ZR':'za','ZU':'za','5Z':'ke','5H':'tz','CN':'ma','7X':'dz','3V':'tn','ST':'sd','ET':'et','5N':'ng','9G':'gh','EL':'lr','9L':'sl','D2':'ao','A2':'bw','V5':'na','Z2':'zw','9J':'zm','7Q':'mw','C9':'mz','5R':'mg','3B':'mu','S7':'sc','TZ':'ml','TR':'ga',
+      // Asia & Oceania
+      'YB':'id','YC':'id','YD':'id','YE':'id','YF':'id','YG':'id','YH':'id','PK':'id',
+      '9M':'my','9W':'my','9V':'sg','HS':'th','E2':'th','DU':'ph','DW':'ph','DX':'ph','DY':'ph','DZ':'ph','4F':'ph','4G':'ph','4H':'ph','4I':'ph','XV':'vn','3W':'vn','XU':'kh','XW':'la','XZ':'mm','V8':'bn',
+      'VU':'in','VT':'in','AT':'in','AU':'in','AV':'in','AW':'in','8T':'in','S2':'bd','4S':'lk','9N':'np','A5':'bt','8Q':'mv','EX':'kg','EY':'tj','EZ':'tm','UK':'uz','UN':'kz','UO':'kz','UP':'kz','UQ':'kz','JT':'mn',
+      'JA':'jp','JE':'jp','JF':'jp','JG':'jp','JH':'jp','JI':'jp','JJ':'jp','JK':'jp','JL':'jp','JM':'jp','JN':'jp','JO':'jp','JP':'jp','JQ':'jp','JR':'jp','JS':'jp','7J':'jp','7K':'jp','7L':'jp','7M':'jp','7N':'jp','8J':'jp','8N':'jp',
+      'HL':'kr','DS':'kr','DT':'kr','6K':'kr','6L':'kr','6M':'kr','6N':'kr','D7':'kr','D8':'kr','D9':'kr','BY':'cn','BA':'cn','BD':'cn','BG':'cn','BH':'cn','BI':'cn','BV':'tw','BM':'tw','BN':'tw','BO':'tw','BP':'tw','BQ':'tw','BU':'tw','BX':'tw','VR':'hk','XX':'mo',
+      'VK':'au','AX':'au','ZL':'nz','ZM':'nz','P2':'pg','3D':'fj','YJ':'vu','H4':'sb','FK':'nc','FO':'pf','5W':'ws','T8':'pw','V6':'fm','V7':'mh',
+      // Europe
+      'G':'gb','M':'gb','2E':'gb','2M':'gb','2W':'gb','2I':'gb','2J':'gb','2U':'gb','2D':'gb','GB':'gb','GM':'gb','GW':'gb','GI':'gb','GD':'gb','GJ':'gb','GU':'gb','EI':'ie','EJ':'ie',
       'D':'de','DA':'de','DB':'de','DC':'de','DD':'de','DE':'de','DF':'de','DG':'de','DH':'de','DI':'de','DJ':'de','DK':'de','DL':'de','DM':'de','DN':'de','DO':'de','DP':'de','DQ':'de','DR':'de',
-      'F':'fr','TM':'fr','ON':'be','PA':'nl','PB':'nl','PC':'nl','PD':'nl','PE':'nl','PF':'nl','PG':'nl','PH':'nl','PI':'nl','HB':'ch','OE':'at',
-      'I':'it','IK':'it','IU':'it','IW':'it','IZ':'it','IS':'it',
-      'EA':'es','EB':'es','EC':'es','ED':'es','EE':'es','EF':'es','EG':'es','EH':'es','CT':'pt','CS':'pt',
-      'SM':'se','SA':'se','LA':'no','LB':'no','OZ':'dk','OH':'fi','SP':'pl','SN':'pl','SQ':'pl','OK':'cz','OL':'cz','OM':'sk','HA':'hu','HG':'hu','YO':'ro','LZ':'bg','SV':'gr',
-      '9A':'hr','S5':'si','E7':'ba','YU':'rs','Z3':'mk','TA':'tr','TB':'tr','TC':'tr','YM':'tr',
-      'R':'ru','UA':'ru','UB':'ru','UC':'ru','UD':'ru','UE':'ru','UF':'ru','UG':'ru','UH':'ru','UI':'ru',
-      'UR':'ua','US':'ua','UT':'ua','UU':'ua','UV':'ua','UW':'ua','UX':'ua','UY':'ua','UZ':'ua',
-      'W':'us','K':'us','N':'us','AA':'us','AB':'us','AC':'us','AD':'us','AE':'us','AF':'us','AG':'us','AH':'us','AI':'us','AJ':'us','AK':'us','AL':'us',
-      'VA':'ca','VE':'ca','VO':'ca','VY':'ca','XE':'mx','XF':'mx',
-      'PY':'br','PP':'br','PQ':'br','PR':'br','PS':'br','PT':'br','PU':'br','LU':'ar','CE':'cl','YV':'ve','HK':'co','OA':'pe','HC':'ec','ZP':'py','CX':'uy',
-      'ZS':'za','ZR':'za','ZU':'za','5Z':'ke','5H':'tz','CN':'ma','7X':'dz','3V':'tn'
+      'F':'fr','TM':'fr','TK':'fr','ON':'be','OO':'be','OP':'be','OQ':'be','OR':'be','OS':'be','OT':'be','LX':'lu','PA':'nl','PB':'nl','PC':'nl','PD':'nl','PE':'nl','PF':'nl','PG':'nl','PH':'nl','PI':'nl','HB':'ch','HE':'ch','OE':'at',
+      'I':'it','IK':'it','IU':'it','IW':'it','IZ':'it','IS':'it','IN':'it','IV':'it','IC':'it','IA':'it','IB':'it','II':'it','IO':'it','IP':'it','IQ':'it','IR':'it','IT':'it','IY':'it','9H':'mt','T7':'sm','HV':'va',
+      'EA':'es','EB':'es','EC':'es','ED':'es','EE':'es','EF':'es','EG':'es','EH':'es','AM':'es','AN':'es','AO':'es','C3':'ad',
+      'CT':'pt','CS':'pt','CQ':'pt','CR':'pt','CU':'pt',
+      'SM':'se','SA':'se','SB':'se','SC':'se','SD':'se','SE':'se','SF':'se','SG':'se','SH':'se','SI':'se','SJ':'se','SK':'se','SL':'se','LA':'no','LB':'no','LC':'no','LD':'no','LE':'no','LF':'no','LG':'no','LH':'no','LI':'no','LJ':'no','LK':'no','LL':'no','LM':'no','LN':'no','OZ':'dk','OU':'dk','OV':'dk','OW':'dk','OX':'dk','XP':'dk','OH':'fi','OF':'fi','OG':'fi','OI':'fi','TF':'is','OY':'fo',
+      'SP':'pl','SN':'pl','SQ':'pl','SR':'pl','SO':'pl','HF':'pl','3Z':'pl','OK':'cz','OL':'cz','OM':'sk','HA':'hu','HG':'hu','YO':'ro','YP':'ro','YQ':'ro','YR':'ro','LZ':'bg','SV':'gr','SW':'gr','SX':'gr','SY':'gr','SZ':'gr','J4':'gr',
+      '9A':'hr','S5':'si','E7':'ba','YU':'rs','YT':'rs','4O':'me','Z3':'mk','ZA':'al','Z6':'xk','TA':'tr','TB':'tr','TC':'tr','YM':'tr',
+      'R':'ru','UA':'ru','UB':'ru','UC':'ru','UD':'ru','UE':'ru','UF':'ru','UG':'ru','UH':'ru','UI':'ru','RA':'ru','RB':'ru','RC':'ru','RD':'ru','RE':'ru','RF':'ru','RG':'ru','RH':'ru','RI':'ru','RJ':'ru','RK':'ru','RL':'ru','RM':'ru','RN':'ru','RO':'ru','RP':'ru','RQ':'ru','RR':'ru','RS':'ru','RT':'ru','RU':'ru','RV':'ru','RW':'ru','RX':'ru','RY':'ru','RZ':'ru',
+      'UR':'ua','US':'ua','UT':'ua','UU':'ua','UV':'ua','UW':'ua','UX':'ua','UY':'ua','UZ':'ua','EM':'ua','EN':'ua','EO':'ua','EW':'by','EU':'by','EV':'by','ER':'md',
+      'ES':'ee','YL':'lv','LY':'lt','4J':'az','4K':'az','EK':'am','4L':'ge',
+      // Americas
+      'W':'us','K':'us','N':'us','AA':'us','AB':'us','AC':'us','AD':'us','AE':'us','AF':'us','AG':'us','AH':'us','AI':'us','AJ':'us','AK':'us','AL':'us','KH':'us','KP':'us','KL':'us','NH':'us','NP':'us','WH':'us','WP':'us','WL':'us',
+      'VA':'ca','VB':'ca','VC':'ca','VD':'ca','VE':'ca','VF':'ca','VG':'ca','VO':'ca','VX':'ca','VY':'ca','XJ':'ca','XK':'ca','XL':'ca','XM':'ca','XN':'ca','XO':'ca',
+      'XE':'mx','XF':'mx','4A':'mx','4B':'mx','4C':'mx','6D':'mx','6E':'mx','6F':'mx','6G':'mx','6H':'mx','6I':'mx','6J':'mx',
+      'PY':'br','PP':'br','PQ':'br','PR':'br','PS':'br','PT':'br','PU':'br','PV':'br','PW':'br','PX':'br','ZV':'br','ZW':'br','ZX':'br','ZY':'br','ZZ':'br',
+      'LU':'ar','LO':'ar','LP':'ar','LQ':'ar','LR':'ar','LS':'ar','LT':'ar','LV':'ar','LW':'ar','L2':'ar','L3':'ar','L4':'ar','L5':'ar','L6':'ar','L7':'ar','L8':'ar','L9':'ar','AY':'ar','AZ':'ar',
+      'CE':'cl','CA':'cl','CB':'cl','CC':'cl','CD':'cl','XQ':'cl','XR':'cl','3G':'cl',
+      'YV':'ve','YW':'ve','YX':'ve','YY':'ve','4M':'ve','HK':'co','HJ':'co','5J':'co','5K':'co','OA':'pe','OB':'pe','OC':'pe','4T':'pe','HC':'ec','HD':'ec','ZP':'py','CX':'uy','CV':'uy','CW':'uy','CP':'bo',
+      'CM':'cu','CL':'cu','CO':'cu','T4':'cu','HI':'do','TI':'cr','TE':'cr','HP':'pa','HO':'pa','HR':'hn','YS':'sv','YN':'ni','TG':'gt','V3':'bz','6Y':'jm','8P':'bb','9Y':'tt','J3':'gd','J6':'lc','J8':'vc','V2':'ag','P4':'aw','PJ':'cw','FY':'gf','PZ':'sr','8R':'gy','HH':'ht'
     };
 
     // Country Name -> ISO fallback (used when prefix isn't in PREFIX_MAP)
