@@ -55,6 +55,12 @@ Make sure that your device is connected to the same WiFi SSID as your pi-star
 - **Friendly Talkgroup Labels:** Built-in dictionary to display readable names alongside common TG numbers.
 - **Pluggable GitHub Templates:** Loads `.htm` layout templates from GitHub Pages inside an isolated Shadow DOM and caches them locally for offline resilience.
 
+## More screenoshots
+
+![Webtion light layout](images/webtion_light.jpeg)
+
+![Webtion mobile layout](images/webtion_mobile.jpeg)
+
 ## Change log:
 v1.00 24-Dec-2026 built in Dubai by vibe-coding on Gemini Helium
 
