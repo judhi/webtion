@@ -211,7 +211,7 @@ document.getElementById('syncBtn').addEventListener('click', async () => {
           count++;
         }
       }
-    } catch (e) { /* manifest.json is optional if only default.htm exists */ }
+    } catch (e) { /* manifest.json is optional */ }
 
     refreshDropdown();
     await loadSelectedTemplate();
@@ -239,84 +239,105 @@ function bind(state, data) {
 }
 
 let lastCall = '';
+
+async function fetchFirstOk(urls) {
+  for (const url of urls) {
+    try {
+      const res = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
+      if (res.ok) {
+        const text = await res.text();
+        if (text && text.includes('<table')) return { url, html: text };
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
 async function pollPiStar() {
   const now = new Date();
   const clock = now.toTimeString().slice(0, 8);
   let state = 'idle';
   let payload = { clock };
 
+  // 1. Check active local TX
   try {
-    const txRes = await fetch('/mmdvmhost/localtx.php');
+    const txRes = await fetch('/mmdvmhost/localtx.php?t=' + Date.now(), { cache: 'no-store' });
     if (txRes.ok) {
       const txHtml = await txRes.text();
-      if (txHtml.toLowerCase().includes('tx') && txHtml.length > 80) state = 'tx';
+      const txDoc = new DOMParser().parseFromString(txHtml, 'text/html');
+      const txRows = [...txDoc.querySelectorAll('tr')].filter(r => r.querySelectorAll('td').length >= 4);
+      if (txRows.length > 0) state = 'tx';
     }
   } catch (e) {}
 
-  try {
-    const res = await fetch('/mmdvmhost/live_caller_table.php');
-    if (res.ok) {
-      const html = await res.text();
-      const doc = new DOMParser().parseFromString(html, 'text/html');
-      const rows = [...doc.querySelectorAll('table tr')].slice(1);
-      if (rows.length > 0) {
-        const lhRows = [];
-        rows.slice(0, 5).forEach((tr, idx) => {
-          const cols = [...tr.querySelectorAll('td')].map(td => td.innerText.trim().replace(/\s+/g, ' '));
-          if (cols.length < 4) return;
-          const time = cols[0] || '';
-          const mode = cols[1] || '';
-          const call = (cols[2] || '').split(' ')[0];
-          const target = cols[3] || '';
-          const src = cols[4] || '';
-          const dur = cols[5] || '';
-          const loss = cols[6] || '';
-          const ber = cols[7] || '';
-          const iso = callToIso(call);
+  // 2. Fetch Last Heard (standard Pi-Star lh.php first, then live_caller_table.php)
+  const lhResult = await fetchFirstOk([
+    '/mmdvmhost/lh.php',
+    '/mmdvmhost/live_caller_table.php'
+  ]);
 
-          if (idx === 0) {
-            if (dur === '' || dur.toLowerCase().includes('tx')) state = 'rx';
-            payload.mode = mode.replace(/Slot \d+/i, '').trim() || mode;
-            payload.slot = /Slot 1/i.test(mode) ? 'TS1' : (/Slot 2/i.test(mode) ? 'TS2' : 'ACTIVE');
-            payload.status = state === 'tx' ? 'TX' : (state === 'rx' ? 'RX' : 'IDLE');
-            payload.callsign = call || '---';
-            payload.target = target || '---';
-            payload.duration = dur || '--:--';
-            payload.loss = loss || '--';
-            payload.ber = ber || '--';
-            payload.flag_url = `https://flagcdn.com/w160/${iso}.png`;
+  if (lhResult) {
+    const doc = new DOMParser().parseFromString(lhResult.html, 'text/html');
+    const rows = [...doc.querySelectorAll('table tr')].filter(tr => tr.querySelectorAll('td').length >= 4);
 
-            if (call && call !== lastCall) {
-              lastCall = call;
-              const cached = radioIdCache[call];
-              if (cached) {
-                payload.name = cached.name;
-                payload.location = cached.location;
-                payload.dmr_id = cached.id;
-              } else {
-                lookupOperator(call).then(info => {
-                  if (info && lastCall === call) {
-                    bind(null, { name: info.name, location: info.location, dmr_id: info.id });
-                  }
-                });
-              }
+    if (rows.length > 0) {
+      const lhRows = [];
+      rows.slice(0, 5).forEach((tr, idx) => {
+        const cols = [...tr.querySelectorAll('td')].map(td => td.innerText.trim().replace(/\s+/g, ' '));
+        const time = cols[0] || '';
+        const mode = cols[1] || '';
+        const call = (cols[2] || '').split(' ')[0].replace(/[^A-Za-z0-9/-]/g, '');
+        const target = cols[3] || '';
+        const src = cols[4] || '';
+        const dur = cols[5] || '';
+        const loss = cols[6] || '';
+        const ber = cols[7] || '';
+        const iso = callToIso(call);
+
+        if (idx === 0) {
+          if (state !== 'tx' && (!dur || dur.toUpperCase().includes('TX') || dur === '...')) {
+            state = 'rx';
+          }
+          payload.mode = mode.replace(/Slot \d+/i, '').trim() || mode;
+          payload.slot = /Slot 1/i.test(mode) ? 'TS1' : (/Slot 2/i.test(mode) ? 'TS2' : 'ACTIVE');
+          payload.status = state === 'tx' ? 'TX' : (state === 'rx' ? 'RX' : 'IDLE');
+          payload.callsign = call || '---';
+          payload.target = target || '---';
+          payload.duration = dur || 'LIVE';
+          payload.loss = loss || '--';
+          payload.ber = ber || '--';
+          payload.flag_url = `https://flagcdn.com/w160/${iso}.png`;
+
+          if (call && call !== lastCall) {
+            lastCall = call;
+            const cached = radioIdCache[call];
+            if (cached) {
+              payload.name = cached.name;
+              payload.location = cached.location;
+              payload.dmr_id = cached.id;
+            } else {
+              lookupOperator(call).then(info => {
+                if (info && lastCall === call) {
+                  bind(null, { name: info.name, location: info.location, dmr_id: info.id });
+                }
+              });
             }
           }
+        }
 
-          lhRows.push(
-            `<tr>
-              <td class="nx-lh-call">${isoToEmoji(iso)} ${call}</td>
-              <td class="nx-lh-tg">${target}</td>
-              <td class="nx-lh-src">${mode} • ${src}</td>
-              <td class="nx-lh-right">${dur}</td>
-              <td class="nx-lh-right">${time.slice(-8)}</td>
-            </tr>`
-          );
-        });
-        payload.last_heard = lhRows.join('');
-      }
+        lhRows.push(
+          `<tr>
+            <td class="nx-lh-call">${isoToEmoji(iso)} ${call}</td>
+            <td class="nx-lh-tg">${target}</td>
+            <td class="nx-lh-src">${mode} • ${src}</td>
+            <td class="nx-lh-right">${dur || 'LIVE'}</td>
+            <td class="nx-lh-right">${time.slice(-8)}</td>
+          </tr>`
+        );
+      });
+      payload.last_heard = lhRows.join('');
     }
-  } catch (e) {}
+  }
 
   bind(state, payload);
 }
