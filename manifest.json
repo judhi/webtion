@@ -3,6 +3,7 @@
     { "file": "default.htm", "name": "Default Full-Screen (Dark)" },
     { "file": "light.htm", "name": "Default Full-Screen (Light)" },
     { "file": "globe.htm", "name": "Animated Globe (Desktop)" },
+    { "file": "globe-blue.htm", "name": "Animated Globe (Blue)" },
     { "file": "mobile.htm", "name": "Animated Globe (Mobile)" }
   ]
 }
