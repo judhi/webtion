@@ -2,39 +2,32 @@
   :host, * { box-sizing: border-box; margin: 0; padding: 0; }
 
   .nx-wrap {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    background: #070a0f;
+    width: 100vw;
+    height: 100vh;
+    background: linear-gradient(160deg, #0f1623 0%, #090d14 100%);
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     color: #e6edf3;
+    overflow: hidden;
   }
 
   .nx-screen {
-    width: 720px;
-    max-width: 100%;
-    aspect-ratio: 3 / 2;
-    background: linear-gradient(160deg, #0f1623 0%, #090d14 100%);
-    border: 2px solid #1e293b;
-    border-radius: 14px;
-    padding: 14px 18px;
+    width: 100%;
+    height: 100%;
+    border: 3px solid #1e293b;
+    padding: clamp(14px, 2.5vh, 28px) clamp(18px, 3vw, 40px);
     display: grid;
     grid-template-rows: auto 1fr auto auto;
-    gap: 10px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255,255,255,0.06);
+    gap: clamp(10px, 1.8vh, 20px);
     transition: border-color 0.25s ease, box-shadow 0.25s ease;
   }
 
   .nx-screen[data-state="rx"] {
     border-color: #10b981;
-    box-shadow: 0 0 32px rgba(16, 185, 129, 0.24), 0 20px 60px rgba(0,0,0,0.7);
+    box-shadow: inset 0 0 40px rgba(16, 185, 129, 0.16);
   }
   .nx-screen[data-state="tx"] {
     border-color: #ef4444;
-    box-shadow: 0 0 32px rgba(239, 68, 68, 0.30), 0 20px 60px rgba(0,0,0,0.7);
+    box-shadow: inset 0 0 40px rgba(239, 68, 68, 0.20);
   }
 
   /* Header */
@@ -43,16 +36,16 @@
     align-items: center;
     justify-content: space-between;
     border-bottom: 1px solid #1e293b;
-    padding-bottom: 8px;
-    font-size: 0.85rem;
+    padding-bottom: clamp(8px, 1.4vh, 16px);
+    font-size: clamp(0.85rem, 1.8vmin, 1.25rem);
   }
-  .nx-badges { display: flex; align-items: center; gap: 6px; }
+  .nx-badges { display: flex; align-items: center; gap: clamp(6px, 1vw, 12px); }
   .badge {
-    padding: 3px 9px;
-    border-radius: 5px;
+    padding: 0.28em 0.75em;
+    border-radius: 6px;
     font-weight: 700;
     letter-spacing: 0.08em;
-    font-size: 0.74rem;
+    font-size: clamp(0.72rem, 1.5vmin, 1.05rem);
     text-transform: uppercase;
   }
   .badge-state { background: #1e293b; color: #94a3b8; }
@@ -62,7 +55,7 @@
   .badge-slot { background: #1e1b4b; color: #a5b4fc; }
   .nx-meta {
     display: flex;
-    gap: 14px;
+    gap: clamp(12px, 2vw, 28px);
     color: #94a3b8;
     font-variant-numeric: tabular-nums;
     font-weight: 600;
@@ -74,75 +67,112 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
-    padding: 2px 2px;
+    gap: clamp(14px, 3vw, 40px);
+    min-height: 0;
   }
-  .nx-caller { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .nx-caller { display: flex; flex-direction: column; gap: clamp(4px, 0.8vh, 10px); min-width: 0; }
   .nx-callsign {
-    font-size: clamp(2.4rem, 6vw, 3.7rem);
+    font-size: clamp(3rem, 12vmin, 7.5rem);
     font-weight: 800;
     letter-spacing: 0.04em;
-    line-height: 1.05;
+    line-height: 1;
     color: #f8fafc;
   }
   [data-state="rx"] .nx-callsign { color: #6ee7b7; }
   [data-state="tx"] .nx-callsign { color: #fca5a5; }
   [data-state="idle"] .nx-callsign { color: #64748b; }
   .nx-name {
-    font-size: 1.1rem;
+    font-size: clamp(1.15rem, 3.6vmin, 2.4rem);
     font-weight: 600;
     color: #cbd5e1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .nx-location { font-size: 0.85rem; color: #94a3b8; }
+  .nx-location {
+    font-size: clamp(0.85rem, 2.2vmin, 1.4rem);
+    color: #94a3b8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
-  .nx-flag-box { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+  .nx-flag-box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: clamp(6px, 1vh, 12px);
+    flex-shrink: 0;
+  }
   .nx-flag {
-    width: 100px;
-    height: 64px;
-    border-radius: 7px;
+    width: clamp(96px, 18vmin, 210px);
+    height: clamp(62px, 11.6vmin, 136px);
+    border-radius: 10px;
     object-fit: cover;
     border: 1px solid #334155;
     background: #0f172a;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   }
-  .nx-dmrid { font-size: 0.72rem; font-family: ui-monospace, monospace; color: #64748b; }
+  .nx-dmrid {
+    font-size: clamp(0.78rem, 1.8vmin, 1.25rem);
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-weight: 700;
+    color: #38bdf8;
+    letter-spacing: 0.04em;
+  }
 
   /* Target & Stats */
   .nx-target-bar {
     background: rgba(15, 23, 42, 0.85);
     border: 1px solid #1e293b;
-    border-radius: 9px;
-    padding: 8px 12px;
+    border-radius: 12px;
+    padding: clamp(10px, 1.6vh, 18px) clamp(14px, 2vw, 24px);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 14px;
   }
-  .nx-target { font-size: 1.15rem; font-weight: 700; color: #38bdf8; }
-  .nx-stats { display: flex; gap: 14px; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+  .nx-target {
+    font-size: clamp(1.15rem, 3.2vmin, 2.1rem);
+    font-weight: 700;
+    color: #38bdf8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nx-stats {
+    display: flex;
+    gap: clamp(14px, 2.5vw, 32px);
+    font-size: clamp(0.85rem, 2vmin, 1.35rem);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
   .stat { display: flex; flex-direction: column; align-items: flex-end; }
-  .stat-label { font-size: 0.6rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.08em; }
+  .stat-label {
+    font-size: clamp(0.62rem, 1.2vmin, 0.85rem);
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
   .stat-val { font-weight: 700; color: #e2e8f0; }
 
   /* Last 5 Talkers */
-  .nx-lh { border-top: 1px solid #1e293b; padding-top: 6px; }
+  .nx-lh { border-top: 1px solid #1e293b; padding-top: clamp(8px, 1.2vh, 14px); }
   .nx-lh-title {
-    font-size: 0.64rem;
+    font-size: clamp(0.64rem, 1.3vmin, 0.9rem);
     text-transform: uppercase;
     letter-spacing: 0.1em;
     color: #64748b;
-    margin-bottom: 4px;
+    margin-bottom: clamp(4px, 0.8vh, 10px);
   }
   .nx-lh-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.76rem;
+    font-size: clamp(0.75rem, 1.75vmin, 1.15rem);
     font-variant-numeric: tabular-nums;
   }
   .nx-lh-table td {
-    padding: 2.5px 6px;
+    padding: clamp(3px, 0.55vh, 7px) clamp(6px, 1vw, 12px);
     border-bottom: 1px solid rgba(30, 41, 59, 0.45);
   }
   .nx-lh-table tr:last-child td { border-bottom: none; }
