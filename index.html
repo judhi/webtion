@@ -15,7 +15,7 @@
     border: 1px solid #334155; background: rgba(15,23,42,0.75);
     color: #94a3b8; cursor: pointer; font-size: 16px;
     display: flex; align-items: center; justify-content: center;
-    opacity: 0.35; transition: opacity 0.2s, border-color 0.2s;
+    opacity: 0.4; transition: opacity 0.2s, border-color 0.2s;
   }
   #gearBtn:hover { opacity: 1; border-color: #38bdf8; color: #f8fafc; }
 
@@ -77,7 +77,6 @@ repoInput.value = localStorage.getItem(STORAGE_REPO) || DEFAULT_REPO;
 let cachedTpls = JSON.parse(localStorage.getItem(STORAGE_TPLS) || '{}');
 let radioIdCache = JSON.parse(localStorage.getItem(STORAGE_RADIOID) || '{}');
 
-// Callsign prefix -> ISO 2-letter code for flags
 const PREFIX_MAP = {
   'A6':'ae','A7':'qa','A4':'om','A9':'bh','HZ':'sa','9K':'kw',
   'YD':'id','YC':'id','YB':'id','YE':'id','YF':'id',
@@ -149,7 +148,6 @@ function refreshDropdown() {
   if ([...tplSelect.options].some(o => o.value === active)) tplSelect.value = active;
 }
 
-// Fetch a single template from GitHub Pages and cache it
 async function fetchAndCacheTemplate(fileName) {
   const url = getBaseUrl() + fileName + '?t=' + Date.now();
   const res = await fetch(url);
@@ -161,7 +159,6 @@ async function fetchAndCacheTemplate(fileName) {
   return { html, changed };
 }
 
-// Cache-first load, then silent background check for updates
 async function loadSelectedTemplate() {
   const fileName = tplSelect.value || localStorage.getItem(STORAGE_ACTIVE) || DEFAULT_TPL;
   localStorage.setItem(STORAGE_ACTIVE, fileName);
@@ -169,9 +166,7 @@ async function loadSelectedTemplate() {
   const hasCache = Boolean(cachedTpls[fileName]);
   if (hasCache) {
     applyTemplate(cachedTpls[fileName]);
-    statusMsg.textContent = `Loaded ${fileName} from browser cache.`;
-  } else {
-    statusMsg.textContent = `Downloading ${fileName} from GitHub…`;
+    statusMsg.textContent = `Loaded ${fileName} from cache.`;
   }
 
   try {
@@ -179,19 +174,15 @@ async function loadSelectedTemplate() {
     if (!hasCache || changed) {
       applyTemplate(html);
       refreshDropdown();
-      statusMsg.textContent = `Updated & cached ${fileName} from GitHub.`;
+      statusMsg.textContent = `Updated & cached ${fileName}.`;
     }
   } catch (e) {
     if (!hasCache) {
-      statusMsg.textContent = `Could not load ${fileName}: ${e.message}`;
-      shadow.innerHTML = `<div style="padding:24px;color:#f87171;font-family:system-ui">Failed to fetch ${getBaseUrl() + fileName}. Check internet access and try again.</div>`;
-    } else {
-      statusMsg.textContent = `Offline — using cached ${fileName}.`;
+      shadow.innerHTML = `<div style="padding:24px;color:#f87171;font-family:system-ui">Failed to fetch ${getBaseUrl() + fileName}</div>`;
     }
   }
 }
 
-// Sync active template + any extra templates listed in manifest.json
 document.getElementById('syncBtn').addEventListener('click', async () => {
   const base = getBaseUrl();
   localStorage.setItem(STORAGE_REPO, base);
@@ -211,11 +202,10 @@ document.getElementById('syncBtn').addEventListener('click', async () => {
           count++;
         }
       }
-    } catch (e) { /* manifest.json is optional */ }
-
+    } catch (e) {}
     refreshDropdown();
     await loadSelectedTemplate();
-    statusMsg.textContent = `Synced ${count} template(s) into browser cache.`;
+    statusMsg.textContent = `Synced ${count} template(s).`;
   } catch (e) {
     statusMsg.textContent = 'Sync failed: ' + e.message;
   }
@@ -228,11 +218,7 @@ tplSelect.addEventListener('change', loadSelectedTemplate);
 
 function bind(state, data) {
   const root = shadow.querySelector('[data-state]');
-  if (!root) {
-    console.warn('[Webtion] No [data-state] element found inside template!');
-  } else if (state) {
-    root.setAttribute('data-state', state);
-  }
+  if (root && state) root.setAttribute('data-state', state);
   for (const [k, v] of Object.entries(data)) {
     const el = shadow.querySelector(`[data-bind="${k}"]`);
     if (!el) continue;
@@ -242,74 +228,71 @@ function bind(state, data) {
   }
 }
 
-let lastCall = '';
-
-async function fetchFirstOk(urls) {
-  for (const url of urls) {
-    try {
-      const res = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
-      if (res.ok) {
-        const text = await res.text();
-        if (text && text.includes('<table')) return { url, html: text };
-      }
-    } catch (e) {}
+async function safeFetch(url) {
+  try {
+    const res = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
+    const text = res.ok ? await res.text() : '';
+    return { url, ok: res.ok, status: res.status, text };
+  } catch (e) {
+    return { url, ok: false, status: e.message, text: '' };
   }
-  return null;
 }
 
+let lastCall = '';
 async function pollPiStar() {
-  const now = new Date();
-  const clock = now.toTimeString().slice(0, 8);
+  const clock = new Date().toTimeString().slice(0, 8);
   let state = 'idle';
   let payload = { clock };
 
-  // 1. Check active local TX
   try {
-    const txRes = await fetch('/mmdvmhost/localtx.php?t=' + Date.now(), { cache: 'no-store' });
-    if (txRes.ok) {
-      const txHtml = await txRes.text();
-      const txDoc = new DOMParser().parseFromString(txHtml, 'text/html');
-      const txRows = [...txDoc.querySelectorAll('tr')].filter(r => r.querySelectorAll('td').length >= 4);
+    const [lhRes, liveRes, txRes] = await Promise.all([
+      safeFetch('/mmdvmhost/lh.php'),
+      safeFetch('/mmdvmhost/live_caller_table.php'),
+      safeFetch('/mmdvmhost/localtx.php')
+    ]);
+
+    // Check active TX
+    if (txRes.ok && /<td/i.test(txRes.text)) {
+      const txDoc = new DOMParser().parseFromString(txRes.text, 'text/html');
+      const txRows = [...txDoc.querySelectorAll('tr')].filter(r => r.querySelectorAll('td').length >= 3);
       if (txRows.length > 0) state = 'tx';
     }
-  } catch (e) {}
 
-  // 2. Fetch Last Heard (standard Pi-Star lh.php first, then live_caller_table.php)
-  const lhResult = await fetchFirstOk([
-    '/mmdvmhost/lh.php',
-    '/mmdvmhost/live_caller_table.php'
-  ]);
+    // Pick whichever Last Heard endpoint returned a table
+    const best = [liveRes, lhRes].find(r => r.ok && /<table/i.test(r.text));
+    if (!best) {
+      statusMsg.textContent = `No table found (lh:${lhRes.status}, live:${liveRes.status})`;
+      bind(state, payload);
+      return;
+    }
 
-  if (lhResult) {
-    const doc = new DOMParser().parseFromString(lhResult.html, 'text/html');
-    const rows = [...doc.querySelectorAll('table tr')].filter(tr => tr.querySelectorAll('td').length >= 4);
+    const doc = new DOMParser().parseFromString(best.text, 'text/html');
+    const rows = [...doc.querySelectorAll('tr')].filter(tr => tr.querySelectorAll('td').length >= 3);
 
     if (rows.length > 0) {
       const lhRows = [];
       rows.slice(0, 5).forEach((tr, idx) => {
         const cols = [...tr.querySelectorAll('td')].map(td => td.innerText.trim().replace(/\s+/g, ' '));
-        const time = cols[0] || '';
-        const mode = cols[1] || '';
-        const call = (cols[2] || '').split(' ')[0].replace(/[^A-Za-z0-9/-]/g, '');
+        const time   = cols[0] || '';
+        const mode   = cols[1] || '';
+        const call   = (cols[2] || '').split(' ')[0].replace(/[^A-Za-z0-9/-]/g, '');
         const target = cols[3] || '';
-        const src = cols[4] || '';
-        const dur = cols[5] || '';
-        const loss = cols[6] || '';
-        const ber = cols[7] || '';
-        const iso = callToIso(call);
+        const src    = cols[4] || '';
+        const dur    = cols[5] || '';
+        const loss   = cols[6] || '';
+        const ber    = cols[7] || '';
+        const iso    = callToIso(call);
 
         if (idx === 0) {
-          if (state !== 'tx' && (!dur || dur.toUpperCase().includes('TX') || dur === '...')) {
-            state = 'rx';
-          }
-          payload.mode = mode.replace(/Slot \d+/i, '').trim() || mode;
-          payload.slot = /Slot 1/i.test(mode) ? 'TS1' : (/Slot 2/i.test(mode) ? 'TS2' : 'ACTIVE');
-          payload.status = state === 'tx' ? 'TX' : (state === 'rx' ? 'RX' : 'IDLE');
+          if (state !== 'tx' && (!dur || /tx|live|\.\.\./i.test(dur))) state = 'rx';
+          payload.mode     = mode.replace(/Slot \d+/i, '').trim() || mode || '---';
+          payload.slot     = /Slot 1/i.test(mode) ? 'TS1' : (/Slot 2/i.test(mode) ? 'TS2' : 'ACTIVE');
+          payload.status   = state === 'tx' ? 'TX' : (state === 'rx' ? 'RX' : 'IDLE');
           payload.callsign = call || '---';
-          payload.target = target || '---';
+          payload.target   = target || '---';
           payload.duration = dur || 'LIVE';
-          payload.loss = loss || '--';
-          payload.ber = ber || '--';
+          payload.loss     = loss || '--';
+          payload.ber      = ber || '--';
           payload.flag_url = `https://flagcdn.com/w160/${iso}.png`;
 
           if (call && call !== lastCall) {
@@ -320,6 +303,7 @@ async function pollPiStar() {
               payload.location = cached.location;
               payload.dmr_id = cached.id;
             } else {
+              payload.name = call;
               lookupOperator(call).then(info => {
                 if (info && lastCall === call) {
                   bind(null, { name: info.name, location: info.location, dmr_id: info.id });
@@ -340,7 +324,12 @@ async function pollPiStar() {
         );
       });
       payload.last_heard = lhRows.join('');
+      statusMsg.textContent = `OK (${best.url}) • ${rows.length} row(s) • ${clock}`;
+    } else {
+      statusMsg.textContent = `${best.url} returned 0 data rows.`;
     }
+  } catch (e) {
+    statusMsg.textContent = `Poll error: ${e.message}`;
   }
 
   bind(state, payload);
