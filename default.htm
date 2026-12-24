@@ -4,7 +4,7 @@
   .nx-wrap {
     width: 100vw;
     height: 100vh;
-    background: radial-gradient(circle at 50% 30%, #1d4ed8 0%, #0f2957 48%, #07152e 100%);
+    background: radial-gradient(circle at 50% 22%, #1d4ed8 0%, #0d2b66 42%, #06132b 100%);
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     color: #f0f9ff;
     overflow: hidden;
@@ -13,217 +13,287 @@
   .nx-screen {
     width: 100%;
     height: 100%;
-    border: 3px solid rgba(96, 165, 250, 0.35);
-    padding: clamp(14px, 2.4vh, 26px) clamp(18px, 2.8vw, 36px);
+    border: 3px solid rgba(56, 189, 248, 0.35);
+    padding: clamp(10px, 1.8vh, 18px) clamp(14px, 2.2vw, 28px);
     display: grid;
-    grid-template-rows: auto 1fr auto auto;
-    gap: clamp(10px, 1.8vh, 18px);
+    grid-template-rows: auto auto 1fr minmax(175px, 38vh);
+    gap: clamp(8px, 1.3vh, 14px);
     transition: border-color 0.25s ease, box-shadow 0.25s ease;
   }
 
   .nx-screen[data-state="rx"] {
     border-color: #34d399;
-    box-shadow: inset 0 0 42px rgba(52, 211, 153, 0.18);
+    box-shadow: inset 0 0 40px rgba(52, 211, 153, 0.16);
   }
   .nx-screen[data-state="tx"] {
     border-color: #f87171;
-    box-shadow: inset 0 0 42px rgba(248, 113, 113, 0.22);
+    box-shadow: inset 0 0 40px rgba(248, 113, 113, 0.2);
   }
 
-  /* Header */
+  /* Header Bar with All Modes */
   .nx-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid rgba(147, 197, 253, 0.25);
-    padding-bottom: clamp(8px, 1.3vh, 14px);
-    font-size: clamp(0.85rem, 1.7vmin, 1.2rem);
+    gap: 10px;
+    border-bottom: 1px solid rgba(147, 197, 253, 0.22);
+    padding-bottom: 8px;
+    padding-right: 44px; /* clear floating gear icon */
   }
-  .nx-badges { display: flex; align-items: center; gap: clamp(6px, 0.9vw, 12px); }
+  .nx-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
   .badge {
-    padding: 0.26em 0.7em;
+    padding: 4px 10px;
     border-radius: 6px;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    font-size: clamp(0.72rem, 1.45vmin, 1rem);
+    letter-spacing: 0.06em;
+    font-size: clamp(0.65rem, 1.25vmin, 0.85rem);
     text-transform: uppercase;
+    white-space: nowrap;
   }
-  .badge-state { background: rgba(15, 23, 42, 0.45); color: #bfdbfe; }
-  [data-state="rx"] .badge-state { background: rgba(6, 78, 59, 0.85); color: #6ee7b7; }
-  [data-state="tx"] .badge-state { background: rgba(127, 29, 29, 0.85); color: #fca5a5; }
-  .badge-mode { background: rgba(3, 105, 161, 0.65); color: #e0f2fe; }
-  .badge-slot { background: rgba(30, 58, 138, 0.75); color: #bfdbfe; }
+  .badge-state { background: rgba(15, 23, 42, 0.65); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
+  [data-state="rx"] .badge-state { background: #065f46; color: #6ee7b7; border-color: #34d399; }
+  [data-state="tx"] .badge-state { background: #991b1b; color: #fecaca; border-color: #f87171; }
+
+  .badge-mode {
+    background: rgba(12, 74, 110, 0.55);
+    color: #bae6fd;
+    border: 1px solid rgba(56, 189, 248, 0.25);
+  }
+  .badge-mode.active {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #38bdf8;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+  }
+  .badge-slot {
+    background: #0ea5e9;
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(14, 165, 233, 0.35);
+  }
 
   .nx-meta {
     display: flex;
-    gap: clamp(12px, 2vw, 24px);
-    color: #bfdbfe;
+    align-items: center;
+    gap: 16px;
     font-variant-numeric: tabular-nums;
+    font-size: clamp(0.78rem, 1.5vmin, 1.05rem);
     font-weight: 600;
-    padding-right: 40px; /* Keeps clock clear of the floating gear icon */
+    color: #cbd5e1;
+    white-space: nowrap;
   }
-  .nx-freq { color: #ffffff; }
+  .nx-freq { color: #ffffff; font-weight: 700; }
 
-  /* Hero Row: Callsign | Globe (Dead Center) | Flag */
+  /* Sub-header: Talkgroup Pill + Duration */
+  .nx-subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .nx-tg-pill {
+    background: rgba(7, 25, 62, 0.72);
+    border: 1px solid rgba(96, 165, 250, 0.38);
+    border-radius: 8px;
+    padding: 5px 14px;
+    font-size: clamp(0.9rem, 2vmin, 1.3rem);
+    font-weight: 700;
+    color: #e0f2fe;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nx-duration {
+    font-size: clamp(0.88rem, 1.9vmin, 1.25rem);
+    font-weight: 700;
+    color: #facc15;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Hero Row: Caller | Globe | BER & LOSS Dials */
   .nx-hero {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: 1.2fr auto 1fr;
     align-items: center;
-    gap: clamp(14px, 2.5vw, 32px);
+    gap: clamp(10px, 2vw, 24px);
     min-height: 0;
   }
 
   .nx-caller {
     display: flex;
     flex-direction: column;
-    gap: clamp(4px, 0.7vh, 8px);
+    gap: 3px;
     min-width: 0;
   }
   .nx-callsign {
-    font-size: clamp(2.4rem, 9.2vmin, 5.8rem);
+    font-size: clamp(2.4rem, 8.2vmin, 4.8rem);
     font-weight: 800;
     letter-spacing: 0.03em;
-    line-height: 1.02;
-    color: #ffffff;
+    line-height: 1;
+    color: #93c5fd;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   [data-state="rx"] .nx-callsign { color: #6ee7b7; }
   [data-state="tx"] .nx-callsign { color: #fca5a5; }
-  [data-state="idle"] .nx-callsign { color: #93c5fd; }
-
   .nx-name {
-    font-size: clamp(1.05rem, 3.2vmin, 2.1rem);
+    font-size: clamp(1.05rem, 2.7vmin, 1.7rem);
     font-weight: 600;
-    color: #e0f2fe;
+    color: #f8fafc;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .nx-loc-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
   }
   .nx-location {
-    font-size: clamp(0.82rem, 2vmin, 1.25rem);
-    color: #bfdbfe;
+    font-size: clamp(0.78rem, 1.7vmin, 1.05rem);
+    color: #cbd5e1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .nx-flag {
+    width: clamp(46px, 7.5vmin, 74px);
+    height: clamp(30px, 4.9vmin, 48px);
+    border-radius: 5px;
+    object-fit: cover;
+    border: 1px solid rgba(147, 197, 253, 0.45);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    flex-shrink: 0;
+  }
+  .nx-dmrid {
+    font-size: clamp(0.7rem, 1.3vmin, 0.88rem);
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    color: #7dd3fc;
+  }
 
-  /* Globe centered between Callsign and Flag */
+  /* Dead-center Animated Globe */
   .nx-globe-panel {
     position: relative;
-    width: clamp(130px, 26vmin, 250px);
-    height: clamp(130px, 26vmin, 250px);
+    width: clamp(120px, 23vmin, 215px);
+    height: clamp(120px, 23vmin, 215px);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
   }
-  canvas[data-globe] {
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
+  canvas[data-globe] { width: 100%; height: 100%; display: block; }
   .nx-globe-hud {
     position: absolute;
-    bottom: -6px;
+    bottom: -4px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(7, 21, 46, 0.88);
+    background: rgba(6, 19, 43, 0.92);
     border: 1px solid rgba(96, 165, 250, 0.45);
     border-radius: 999px;
     padding: 2px 10px;
-    font-size: clamp(0.62rem, 1.25vmin, 0.85rem);
+    font-size: clamp(0.6rem, 1.15vmin, 0.78rem);
     font-family: ui-monospace, SFMono-Regular, monospace;
     color: #e0f2fe;
     white-space: nowrap;
     display: flex;
-    gap: 6px;
+    gap: 5px;
   }
   .nx-globe-hud .dist { color: #34d399; font-weight: 700; }
 
-  /* Flag */
-  .nx-flag-box {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
-    flex-shrink: 0;
-  }
-  .nx-flag {
-    width: clamp(84px, 15vmin, 172px);
-    height: clamp(54px, 9.8vmin, 112px);
-    border-radius: 9px;
-    object-fit: cover;
-    border: 1px solid rgba(147, 197, 253, 0.45);
-    background: #0f2957;
-    box-shadow: 0 8px 20px rgba(7, 21, 46, 0.55);
-  }
-  .nx-dmrid {
-    font-size: clamp(0.74rem, 1.65vmin, 1.1rem);
-    font-family: ui-monospace, SFMono-Regular, monospace;
-    font-weight: 700;
-    color: #7dd3fc;
-  }
-
-  /* Target & Stats */
-  .nx-target-bar {
-    background: rgba(7, 21, 46, 0.55);
-    border: 1px solid rgba(147, 197, 253, 0.28);
-    border-radius: 12px;
-    padding: clamp(10px, 1.4vh, 16px) clamp(12px, 1.8vw, 20px);
+  /* BER & LOSS Analog Dials */
+  .nx-dials {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .nx-target {
-    font-size: clamp(1rem, 2.7vmin, 1.8rem);
-    font-weight: 700;
-    color: #7dd3fc;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .nx-stats {
-    display: flex;
+    justify-content: flex-end;
     gap: clamp(12px, 2vw, 24px);
-    font-size: clamp(0.8rem, 1.8vmin, 1.2rem);
-    font-variant-numeric: tabular-nums;
-    flex-shrink: 0;
   }
-  .stat { display: flex; flex-direction: column; align-items: flex-end; }
-  .stat-label {
-    font-size: clamp(0.58rem, 1.1vmin, 0.78rem);
-    color: #93c5fd;
-    text-transform: uppercase;
+  .dial-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .dial-title {
+    font-size: clamp(0.7rem, 1.45vmin, 0.95rem);
+    font-weight: 700;
     letter-spacing: 0.08em;
+    color: #e0f2fe;
+    text-transform: uppercase;
   }
-  .stat-val { font-weight: 700; color: #f8fafc; }
-
-  /* Last 5 Talkers */
-  .nx-lh {
-    border-top: 1px solid rgba(147, 197, 253, 0.25);
-    padding-top: clamp(6px, 1vh, 12px);
+  .dial {
+    position: relative;
+    width: clamp(82px, 14.5vmin, 132px);
+    height: clamp(82px, 14.5vmin, 132px);
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, #125f7a 0%, #093548 65%, #061c2e 100%);
+    border: 2px solid rgba(56, 189, 248, 0.45);
+    box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.5), 0 6px 16px rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 18%;
+  }
+  .dial svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .dial-needle {
+    transform-origin: 50% 50%;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .dial-val {
     position: relative;
     z-index: 2;
+    font-size: clamp(0.75rem, 1.5vmin, 1.05rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #facc15;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  }
+
+  /* Last 10 Talkers Table */
+  .nx-lh {
+    background: rgba(6, 19, 43, 0.58);
+    border: 1px solid rgba(96, 165, 250, 0.25);
+    border-radius: 10px;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
   }
   .nx-lh-title {
-    font-size: clamp(0.62rem, 1.2vmin, 0.84rem);
+    font-size: clamp(0.62rem, 1.15vmin, 0.78rem);
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     color: #93c5fd;
     margin-bottom: 4px;
+    flex-shrink: 0;
+  }
+  .nx-lh-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
   }
   .nx-lh-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: clamp(0.72rem, 1.6vmin, 1.05rem);
+    font-size: clamp(0.66rem, 1.35vmin, 0.88rem);
     font-variant-numeric: tabular-nums;
   }
   .nx-lh-table td {
-    padding: clamp(2.5px, 0.45vh, 6px) clamp(6px, 0.9vw, 10px);
-    border-bottom: 1px solid rgba(147, 197, 253, 0.16);
+    padding: 3px 6px;
+    border-bottom: 1px solid rgba(147, 197, 253, 0.14);
+    white-space: nowrap;
   }
   .nx-lh-table tr:last-child td { border-bottom: none; }
   .nx-lh-call { font-weight: 700; color: #ffffff; }
@@ -237,8 +307,12 @@
     <div class="nx-header">
       <div class="nx-badges">
         <span class="badge badge-state" data-bind="status">IDLE</span>
-        <span class="badge badge-mode" data-bind="mode">DMR</span>
-        <span class="badge badge-slot" data-bind="slot">READY</span>
+        <span class="badge badge-mode" data-mode="DMR">DMR</span>
+        <span class="badge badge-mode" data-mode="D-STAR">D-STAR</span>
+        <span class="badge badge-mode" data-mode="YSF">YSF</span>
+        <span class="badge badge-mode" data-mode="NXDN">NXDN</span>
+        <span class="badge badge-mode" data-mode="P25">P25</span>
+        <span class="badge badge-slot" data-bind="slot">STANDBY</span>
       </div>
       <div class="nx-meta">
         <span class="nx-freq" data-bind="freq">-- MHz</span>
@@ -246,11 +320,20 @@
       </div>
     </div>
 
+    <div class="nx-subbar">
+      <div class="nx-tg-pill" data-bind="target">No Active Traffic</div>
+      <div class="nx-duration">Duration: <span data-bind="duration">--</span></div>
+    </div>
+
     <div class="nx-hero">
       <div class="nx-caller">
         <div class="nx-callsign" data-bind="callsign">---</div>
         <div class="nx-name" data-bind="name">Listening…</div>
-        <div class="nx-location" data-bind="location">Pi-Star • Webtion</div>
+        <div class="nx-loc-row">
+          <span class="nx-location" data-bind="location">Pi-Star • Webtion</span>
+          <img class="nx-flag" data-bind="flag_url" src="https://flagcdn.com/w160/ae.png" alt="Flag">
+        </div>
+        <div class="nx-dmrid" data-bind="dmr_id">---</div>
       </div>
 
       <div class="nx-globe-panel">
@@ -262,37 +345,48 @@
         </div>
       </div>
 
-      <div class="nx-flag-box">
-        <img class="nx-flag" data-bind="flag_url" src="https://flagcdn.com/w160/ae.png" alt="Flag">
-        <div class="nx-dmrid" data-bind="dmr_id">---</div>
-      </div>
-    </div>
+      <div class="nx-dials">
+        <div class="dial-box">
+          <div class="dial-title">BER</div>
+          <div class="dial">
+            <svg viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="5" stroke-dasharray="198 264" stroke-linecap="round" transform="rotate(135 50 50)"/>
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#ef4444" stroke-width="5" stroke-dasharray="48 264" stroke-linecap="round" transform="rotate(285 50 50)"/>
+              <g class="dial-needle" data-dial="ber" style="transform: rotate(-135deg);">
+                <line x1="50" y1="50" x2="50" y2="14" stroke="#fb923c" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="50" cy="50" r="4" fill="#e0f2fe"/>
+              </g>
+            </svg>
+            <div class="dial-val" data-bind="ber">--</div>
+          </div>
+        </div>
 
-    <div class="nx-target-bar">
-      <div class="nx-target" data-bind="target">No Active Traffic</div>
-      <div class="nx-stats">
-        <div class="stat">
-          <span class="stat-label">Duration</span>
-          <span class="stat-val" data-bind="duration">--:--</span>
-        </div>
-        <div class="stat">
-          <span class="stat-label">BER</span>
-          <span class="stat-val" data-bind="ber">--</span>
-        </div>
-        <div class="stat">
-          <span class="stat-label">Loss</span>
-          <span class="stat-val" data-bind="loss">--</span>
+        <div class="dial-box">
+          <div class="dial-title">LOSS</div>
+          <div class="dial">
+            <svg viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="5" stroke-dasharray="198 264" stroke-linecap="round" transform="rotate(135 50 50)"/>
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#ef4444" stroke-width="5" stroke-dasharray="48 264" stroke-linecap="round" transform="rotate(285 50 50)"/>
+              <g class="dial-needle" data-dial="loss" style="transform: rotate(-135deg);">
+                <line x1="50" y1="50" x2="50" y2="14" stroke="#fb923c" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="50" cy="50" r="4" fill="#e0f2fe"/>
+              </g>
+            </svg>
+            <div class="dial-val" data-bind="loss">--</div>
+          </div>
         </div>
       </div>
     </div>
 
     <div class="nx-lh">
-      <div class="nx-lh-title">Last 5 Talkers</div>
-      <table class="nx-lh-table">
-        <tbody data-bind="last_heard">
-          <tr><td colspan="5" class="nx-lh-src">Waiting for Pi-Star data…</td></tr>
-        </tbody>
-      </table>
+      <div class="nx-lh-title">Last 10 Talkers</div>
+      <div class="nx-lh-scroll">
+        <table class="nx-lh-table">
+          <tbody data-bind="last_heard">
+            <tr><td colspan="5" class="nx-lh-src">Waiting for Pi-Star data…</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </div>
