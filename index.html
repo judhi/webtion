@@ -34,6 +34,7 @@
   }
   #drawer button { margin-top: 10px; background: #0284c7; border-color: #0284c7; cursor: pointer; font-weight: 600; }
   #drawer button:hover { background: #0369a1; }
+  #drawer button.secondary { background: #1e293b; border-color: #334155; margin-top: 6px; }
   #statusMsg { margin-top: 8px; font-size: 11px; color: #94a3b8; line-height: 1.4; }
 </style>
 </head>
@@ -50,6 +51,7 @@
   <input id="repoUrl" type="text" value="https://judhi.github.io/webtion/">
 
   <button id="syncBtn">Refresh Templates from GitHub</button>
+  <button id="clearCacheBtn" class="secondary">Clear Callsign Lookup Cache</button>
   <div id="statusMsg">Initializing…</div>
 </div>
 
@@ -66,7 +68,7 @@ const statusMsg = document.getElementById('statusMsg');
 const STORAGE_REPO = 'webtion_repo_url';
 const STORAGE_ACTIVE = 'webtion_active_tpl';
 const STORAGE_TPLS = 'webtion_cached_tpls';
-const STORAGE_RADIOID = 'webtion_radioid_cache';
+const STORAGE_OPCACHE = 'webtion_operator_cache';
 
 const getBaseUrl = () => {
   let u = (repoInput.value.trim() || DEFAULT_REPO);
@@ -75,7 +77,35 @@ const getBaseUrl = () => {
 
 repoInput.value = localStorage.getItem(STORAGE_REPO) || DEFAULT_REPO;
 let cachedTpls = JSON.parse(localStorage.getItem(STORAGE_TPLS) || '{}');
-let radioIdCache = JSON.parse(localStorage.getItem(STORAGE_RADIOID) || '{}');
+let opCache = JSON.parse(localStorage.getItem(STORAGE_OPCACHE) || '{}');
+
+// Friendly TG / Reflector names (add your favorites here)
+const TG_NAMES = {
+  '91':   'World-wide',
+  '92':   'Europe',
+  '93':   'North America',
+  '95':   'Australia / NZ',
+  '98':   'TAC / Local',
+  '424':  'UAE',
+  '510':  'Indonesia',
+  '5101': 'Indonesia Call',
+  '502':  'Malaysia',
+  '525':  'Singapore',
+  '505':  'Australia',
+  '235':  'United Kingdom',
+  '262':  'Germany',
+  '3100': 'USA Nationwide',
+  '9990': 'Parrot / Echo Test'
+};
+
+function formatTarget(rawTarget) {
+  if (!rawTarget) return '---';
+  const m = rawTarget.match(/\b(\d{2,7})\b/);
+  if (m && TG_NAMES[m[1]]) {
+    return `${rawTarget} — ${TG_NAMES[m[1]]}`;
+  }
+  return rawTarget;
+}
 
 const PREFIX_MAP = {
   'A6':'ae','A7':'qa','A4':'om','A9':'bh','HZ':'sa','9K':'kw',
@@ -108,25 +138,50 @@ function isoToEmoji(iso) {
   return [...iso.toUpperCase()].map(c => String.fromCodePoint(127397 + c.charCodeAt(0))).join('');
 }
 
+// Lookup operator name, location & ID (RadioID first, HamDB fallback)
 async function lookupOperator(call) {
   if (!call || call === '---') return null;
-  if (radioIdCache[call]) return radioIdCache[call];
+  const key = call.toUpperCase().split('/')[0];
+  if (opCache[key]) return opCache[key];
+
+  // 1) Try RadioID API (best for DMR)
   try {
-    const res = await fetch(`https://radioid.net/api/dmr/user/?callsign=${encodeURIComponent(call)}`);
-    if (!res.ok) return null;
-    const json = await res.json();
-    if (json && json.results && json.results.length > 0) {
-      const r = json.results[0];
-      const info = {
-        name: [r.fname, r.surname].filter(Boolean).join(' ') || call,
-        location: [r.city, r.country].filter(Boolean).join(', ') || r.country || '',
-        id: r.id ? `ID: ${r.id}` : ''
-      };
-      radioIdCache[call] = info;
-      localStorage.setItem(STORAGE_RADIOID, JSON.stringify(radioIdCache));
-      return info;
+    const res = await fetch(`https://radioid.net/api/dmr/user/?callsign=${encodeURIComponent(key)}`);
+    if (res.ok) {
+      const json = await res.json();
+      if (json && json.results && json.results.length > 0) {
+        const r = json.results[0];
+        const info = {
+          name: [r.fname, r.surname].filter(Boolean).join(' ').trim() || key,
+          location: [r.city, r.state, r.country].filter(Boolean).join(', '),
+          id: r.id ? `ID: ${r.id}` : ''
+        };
+        opCache[key] = info;
+        localStorage.setItem(STORAGE_OPCACHE, JSON.stringify(opCache));
+        return info;
+      }
     }
   } catch (e) {}
+
+  // 2) Fallback: HamDB API (great for D-STAR / YSF / non-DMR stations)
+  try {
+    const res = await fetch(`https://api.hamdb.org/v1/${encodeURIComponent(key)}/json/webtion`);
+    if (res.ok) {
+      const json = await res.json();
+      const c = json && json.hamdb && json.hamdb.callsign;
+      if (c && c.call && c.call !== 'NOT_FOUND') {
+        const info = {
+          name: [c.fname, c.name].filter(Boolean).join(' ').trim() || key,
+          location: [c.addr2, c.state, c.country].filter(Boolean).join(', '),
+          id: c.grid ? `Grid: ${c.grid}` : ''
+        };
+        opCache[key] = info;
+        localStorage.setItem(STORAGE_OPCACHE, JSON.stringify(opCache));
+        return info;
+      }
+    }
+  } catch (e) {}
+
   return null;
 }
 
@@ -211,6 +266,13 @@ document.getElementById('syncBtn').addEventListener('click', async () => {
   }
 });
 
+document.getElementById('clearCacheBtn').addEventListener('click', () => {
+  opCache = {};
+  localStorage.removeItem(STORAGE_OPCACHE);
+  lastCall = '';
+  statusMsg.textContent = 'Callsign lookup cache cleared.';
+});
+
 document.getElementById('gearBtn').addEventListener('click', () => {
   document.getElementById('drawer').classList.toggle('open');
 });
@@ -242,19 +304,13 @@ let cachedFreq = '-- MHz';
 
 async function pollRepeaterInfo() {
   const res = await safeFetch('/mmdvmhost/repeaterinfo.php');
-  if (!res.ok || !res.text) {
-    console.warn('[Webtion] repeaterinfo.php failed:', res.status);
-    return;
-  }
+  if (!res.ok || !res.text) return;
 
-  // Strip HTML tags and normalize non-breaking spaces
   const plain = res.text
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
     .replace(/\s+/g, ' ');
 
-  // 1) Look for "123.456 MHz" (any decimal count)
-  // 2) Fallback: look for any 2m/70cm frequency pattern like "434.5000"
   const match =
     plain.match(/(\d{2,3}\.\d{3,6})\s*MHz/i) ||
     plain.match(/\b((?:14[4-8]|4[2-5]\d)\.\d{3,6})\b/);
@@ -262,8 +318,6 @@ async function pollRepeaterInfo() {
   if (match) {
     cachedFreq = parseFloat(match[1]).toFixed(3) + ' MHz';
     bind(null, { freq: cachedFreq });
-  } else {
-    console.warn('[Webtion] Frequency not matched in repeaterinfo.php:', plain.slice(0, 300));
   }
 }
 
@@ -302,7 +356,9 @@ async function pollPiStar() {
         const cols = [...tr.querySelectorAll('td')].map(td => td.innerText.trim().replace(/\s+/g, ' '));
         const time   = cols[0] || '';
         const mode   = cols[1] || '';
-        const call   = (cols[2] || '').split(' ')[0].replace(/[^A-Za-z0-9/-]/g, '');
+        const rawCall = cols[2] || '';
+        const call   = rawCall.split(' ')[0].replace(/[^A-Za-z0-9/-]/g, '');
+        const extra  = rawCall.slice(call.length).trim();
         const target = cols[3] || '';
         const src    = cols[4] || '';
         const dur    = cols[5] || '';
@@ -316,24 +372,28 @@ async function pollPiStar() {
           payload.slot     = /Slot 1/i.test(mode) ? 'TS1' : (/Slot 2/i.test(mode) ? 'TS2' : 'ACTIVE');
           payload.status   = state === 'tx' ? 'TX' : (state === 'rx' ? 'RX' : 'IDLE');
           payload.callsign = call || '---';
-          payload.target   = target || '---';
+          payload.target   = formatTarget(target);
           payload.duration = dur || 'LIVE';
           payload.loss     = loss || '--';
           payload.ber      = ber || '--';
           payload.flag_url = `https://flagcdn.com/w160/${iso}.png`;
 
-          if (call && call !== lastCall) {
-            lastCall = call;
-            const cached = radioIdCache[call];
+          const key = call.toUpperCase().split('/')[0];
+          if (call && key !== lastCall) {
+            lastCall = key;
+            const cached = opCache[key];
             if (cached) {
               payload.name = cached.name;
               payload.location = cached.location;
               payload.dmr_id = cached.id;
             } else {
-              payload.name = call;
+              payload.name = extra || 'Looking up…';
+              payload.location = '';
               lookupOperator(call).then(info => {
-                if (info && lastCall === call) {
+                if (info && lastCall === key) {
                   bind(null, { name: info.name, location: info.location, dmr_id: info.id });
+                } else if (lastCall === key) {
+                  bind(null, { name: extra || call });
                 }
               });
             }
@@ -343,7 +403,7 @@ async function pollPiStar() {
         lhRows.push(
           `<tr>
             <td class="nx-lh-call">${isoToEmoji(iso)} ${call}</td>
-            <td class="nx-lh-tg">${target}</td>
+            <td class="nx-lh-tg">${formatTarget(target)}</td>
             <td class="nx-lh-src">${mode} • ${src}</td>
             <td class="nx-lh-right">${dur || 'LIVE'}</td>
             <td class="nx-lh-right">${time.slice(-8)}</td>
