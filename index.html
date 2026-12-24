@@ -481,8 +481,10 @@
           const dur = td[5] || '';
           const iso = callToIso(call);
           const flag = `<img src="https://flagcdn.com/w20/${iso}.png" alt="" style="width:16px;height:11px;vertical-align:-1px;margin-right:5px;border-radius:2px;">`;
+          const cleanCall = call.split('/')[0].trim();
+          const qrzUrl = `https://www.qrz.com/db/${encodeURIComponent(cleanCall)}`;
           return `<tr>
-            <td class="nx-lh-call">${flag}${call}</td>
+            <td class="nx-lh-call">${flag}<a class="nx-lh-link" href="${qrzUrl}" target="_blank" rel="noopener noreferrer">${call}</a></td>
             <td class="nx-lh-tg">${target}</td>
             <td class="nx-lh-src">${mode} • ${src}</td>
             <td class="nx-lh-right">${dur}</td>
