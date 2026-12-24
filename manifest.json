@@ -1,0 +1,7 @@
+{
+  "templates": [
+    { "file": "default.htm", "name": "Default Full-Screen" },
+    { "file": "globe.htm", "name": "Animated Globe (Desktop)" },
+    { "file": "mobile.htm", "name": "Animated Globe (Mobile)" }
+  ]
+}
