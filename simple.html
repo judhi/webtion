@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webtion Raw Traffic Test</title>
+<style>
+  body {
+    background: #0b0f14;
+    color: #e6edf3;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 16px;
+    font-size: 13px;
+  }
+  h2 { color: #38bdf8; margin-bottom: 8px; font-size: 16px; }
+  .box {
+    background: #111827;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+  }
+  .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 6px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    color: #e6edf3;
+  }
+  th, td {
+    border: 1px solid #334155;
+    padding: 5px 8px;
+    text-align: left;
+  }
+  th { background: #1e293b; color: #38bdf8; }
+  a { color: #6ee7b7; }
+  .ok { color: #34d399; }
+  .err { color: #f87171; }
+</style>
+</head>
+<body>
+
+  <h2>Webtion Raw Pi-Star Monitor</h2>
+  <div class="box">
+    <div class="label">Endpoint Status (updates every 2s)</div>
+    <div id="status">Checking endpoints…</div>
+  </div>
+
+  <div class="box">
+    <div class="label">Local TX (<code>/mmdvmhost/localtx.php</code>)</div>
+    <div id="localtx">Waiting…</div>
+  </div>
+
+  <div class="box">
+    <div class="label">Last Heard (<span id="lhSource">auto</span>)</div>
+    <div id="lh">Waiting…</div>
+  </div>
+
+<script>
+const statusEl = document.getElementById('status');
+const txEl = document.getElementById('localtx');
+const lhEl = document.getElementById('lh');
+const lhSourceEl = document.getElementById('lhSource');
+
+async function testFetch(url) {
+  try {
+    const res = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
+    const text = await res.text();
+    return { url, ok: res.ok, status: res.status, text };
+  } catch (e) {
+    return { url, ok: false, status: 'ERR: ' + e.message, text: '' };
+  }
+}
+
+async function poll() {
+  const now = new Date().toTimeString().slice(0, 8);
+  const results = await Promise.all([
+    testFetch('/mmdvmhost/lh.php'),
+    testFetch('/mmdvmhost/live_caller_table.php'),
+    testFetch('/mmdvmhost/localtx.php')
+  ]);
+
+  const [lhRes, liveRes, txRes] = results;
+
+  statusEl.innerHTML = results.map(r => {
+    const cls = r.ok ? 'ok' : 'err';
+    const len = r.text ? r.text.length + ' bytes' : 'empty';
+    return `<div class="${cls}">${r.url} → HTTP ${r.status} (${len})</div>`;
+  }).join('') + `<div style="color:#64748b;margin-top:4px;">Last poll: ${now}</div>`;
+
+  // Show Local TX raw output
+  if (txRes.ok && txRes.text.trim()) {
+    txEl.innerHTML = txRes.text;
+  } else {
+    txEl.textContent = txRes.ok ? '(empty response)' : 'HTTP ' + txRes.status;
+  }
+
+  // Show whichever Last Heard endpoint actually has a table
+  const best = [liveRes, lhRes].find(r => r.ok && r.text.includes('<table'));
+  if (best) {
+    lhSourceEl.textContent = best.url;
+    lhEl.innerHTML = best.text;
+  } else {
+    lhSourceEl.textContent = 'none found';
+    lhEl.innerHTML = `<span class="err">No HTML table returned from either endpoint.</span>`;
+  }
+}
+
+poll();
+setInterval(poll, 2000);
+</script>
+</body>
+</html>
