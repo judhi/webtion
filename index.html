@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webtion — MMDVM Web Display</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #070a0f; color: #e6edf3; overflow: hidden; font-family: system-ui, sans-serif; }
+  #stage { width: 100%; height: 100%; }
+
+  #gearBtn {
+    position: fixed; top: 12px; right: 12px; z-index: 1000;
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid #334155; background: rgba(15,23,42,0.75);
+    color: #94a3b8; cursor: pointer; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0.35; transition: opacity 0.2s, border-color 0.2s;
+  }
+  #gearBtn:hover { opacity: 1; border-color: #38bdf8; color: #f8fafc; }
+
+  #drawer {
+    position: fixed; top: 54px; right: 12px; z-index: 1000;
+    width: 300px; background: #0f172a; border: 1px solid #334155;
+    border-radius: 10px; padding: 14px; display: none;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.65); font-size: 13px;
+  }
+  #drawer.open { display: block; }
+  #drawer label { display: block; color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; margin: 10px 0 4px; }
+  #drawer label:first-child { margin-top: 0; }
+  #drawer select, #drawer input, #drawer button {
+    width: 100%; padding: 7px 9px; border-radius: 6px;
+    border: 1px solid #334155; background: #020617; color: #f1f5f9; font-size: 13px;
+  }
+  #drawer button { margin-top: 10px; background: #0284c7; border-color: #0284c7; cursor: pointer; font-weight: 600; }
+  #drawer button:hover { background: #0369a1; }
+  #statusMsg { margin-top: 8px; font-size: 11px; color: #94a3b8; line-height: 1.4; }
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+
+<button id="gearBtn" title="Webtion Settings">⚙</button>
+<div id="drawer">
+  <label>Active Template</label>
+  <select id="tplSelect"></select>
+
+  <label>GitHub Pages Base URL</label>
+  <input id="repoUrl" type="text" value="https://judhi.github.io/webtion/">
+
+  <button id="syncBtn">Refresh Templates from GitHub</button>
+  <div id="statusMsg">Initializing…</div>
+</div>
+
+<script>
+const DEFAULT_REPO = 'https://judhi.github.io/webtion/';
+const DEFAULT_TPL = 'default.htm';
+
+const stage = document.getElementById('stage');
+const shadow = stage.attachShadow({ mode: 'open' });
+const tplSelect = document.getElementById('tplSelect');
+const repoInput = document.getElementById('repoUrl');
+const statusMsg = document.getElementById('statusMsg');
+
+const STORAGE_REPO = 'webtion_repo_url';
+const STORAGE_ACTIVE = 'webtion_active_tpl';
+const STORAGE_TPLS = 'webtion_cached_tpls';
+const STORAGE_RADIOID = 'webtion_radioid_cache';
+
+const getBaseUrl = () => {
+  let u = (repoInput.value.trim() || DEFAULT_REPO);
+  return u.endsWith('/') ? u : u + '/';
+};
+
+repoInput.value = localStorage.getItem(STORAGE_REPO) || DEFAULT_REPO;
+let cachedTpls = JSON.parse(localStorage.getItem(STORAGE_TPLS) || '{}');
+let radioIdCache = JSON.parse(localStorage.getItem(STORAGE_RADIOID) || '{}');
+
+// Callsign prefix -> ISO 2-letter code for flags
+const PREFIX_MAP = {
+  'A6':'ae','A7':'qa','A4':'om','A9':'bh','HZ':'sa','9K':'kw',
+  'YD':'id','YC':'id','YB':'id','YE':'id','YF':'id',
+  '9M':'my','9V':'sg','DU':'ph','HS':'th','XV':'vn','VU':'in',
+  'JA':'jp','JH':'jp','JR':'jp','JE':'jp','JF':'jp','JG':'jp','JJ':'jp','JK':'jp','JL':'jp','JM':'jp','JN':'jp','JO':'jp','JP':'jp','JQ':'jp',
+  'HL':'kr','DS':'kr','BG':'cn','BH':'cn','BI':'cn','BD':'cn','BY':'cn','BV':'tw','VR':'hk',
+  'VK':'au','ZL':'nz',
+  'G':'gb','M':'gb','2E':'gb','GW':'gb','GM':'gb','GI':'gb',
+  'DL':'de','DK':'de','DF':'de','DG':'de','DJ':'de','DO':'de',
+  'F':'fr','ON':'be','PA':'nl','PD':'nl','PE':'nl','PH':'nl','PI':'nl','HB':'ch','OE':'at',
+  'I':'it','IZ':'it','IK':'it','IU':'it','EA':'es','EB':'es','EC':'es','CT':'pt',
+  'SM':'se','SA':'se','LA':'no','OZ':'dk','OH':'fi','SP':'pl','OK':'cz','OM':'sk','HA':'hu','YO':'ro','LZ':'bg','SV':'gr',
+  'W':'us','K':'us','N':'us','AA':'us','AB':'us','AC':'us','AD':'us','AE':'us','AF':'us','AG':'us','AI':'us','AJ':'us','AK':'us',
+  'VE':'ca','VA':'ca','VY':'ca','XE':'mx','PY':'br','LU':'ar','CE':'cl','ZS':'za'
+};
+
+function callToIso(call) {
+  if (!call) return 'un';
+  const clean = call.toUpperCase().replace(/[^A-Z0-9/]/g, '').split('/')[0];
+  for (let len = 3; len >= 1; len--) {
+    const p = clean.slice(0, len);
+    if (PREFIX_MAP[p]) return PREFIX_MAP[p];
+  }
+  return 'un';
+}
+
+function isoToEmoji(iso) {
+  if (!iso || iso === 'un') return '🏳️';
+  return [...iso.toUpperCase()].map(c => String.fromCodePoint(127397 + c.charCodeAt(0))).join('');
+}
+
+async function lookupOperator(call) {
+  if (!call || call === '---') return null;
+  if (radioIdCache[call]) return radioIdCache[call];
+  try {
+    const res = await fetch(`https://radioid.net/api/dmr/user/?callsign=${encodeURIComponent(call)}`);
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (json && json.results && json.results.length > 0) {
+      const r = json.results[0];
+      const info = {
+        name: [r.fname, r.surname].filter(Boolean).join(' ') || call,
+        location: [r.city, r.country].filter(Boolean).join(', ') || r.country || '',
+        id: r.id ? `ID: ${r.id}` : ''
+      };
+      radioIdCache[call] = info;
+      localStorage.setItem(STORAGE_RADIOID, JSON.stringify(radioIdCache));
+      return info;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function applyTemplate(html) {
+  const safe = html.replace(/<script[\s\S]*?<\/script>/gi, '');
+  shadow.innerHTML = safe;
+}
+
+function refreshDropdown() {
+  tplSelect.innerHTML = '';
+  const names = new Set([DEFAULT_TPL, ...Object.keys(cachedTpls)]);
+  for (const name of names) {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = cachedTpls[name] ? `${name} (cached)` : `${name} (remote)`;
+    tplSelect.appendChild(opt);
+  }
+  const active = localStorage.getItem(STORAGE_ACTIVE) || DEFAULT_TPL;
+  if ([...tplSelect.options].some(o => o.value === active)) tplSelect.value = active;
+}
+
+// Fetch a single template from GitHub Pages and cache it
+async function fetchAndCacheTemplate(fileName) {
+  const url = getBaseUrl() + fileName + '?t=' + Date.now();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} loading ${fileName}`);
+  const html = await res.text();
+  const changed = cachedTpls[fileName] !== html;
+  cachedTpls[fileName] = html;
+  localStorage.setItem(STORAGE_TPLS, JSON.stringify(cachedTpls));
+  return { html, changed };
+}
+
+// Cache-first load, then silent background check for updates
+async function loadSelectedTemplate() {
+  const fileName = tplSelect.value || localStorage.getItem(STORAGE_ACTIVE) || DEFAULT_TPL;
+  localStorage.setItem(STORAGE_ACTIVE, fileName);
+
+  const hasCache = Boolean(cachedTpls[fileName]);
+  if (hasCache) {
+    applyTemplate(cachedTpls[fileName]);
+    statusMsg.textContent = `Loaded ${fileName} from browser cache.`;
+  } else {
+    statusMsg.textContent = `Downloading ${fileName} from GitHub…`;
+  }
+
+  try {
+    const { html, changed } = await fetchAndCacheTemplate(fileName);
+    if (!hasCache || changed) {
+      applyTemplate(html);
+      refreshDropdown();
+      statusMsg.textContent = `Updated & cached ${fileName} from GitHub.`;
+    }
+  } catch (e) {
+    if (!hasCache) {
+      statusMsg.textContent = `Could not load ${fileName}: ${e.message}`;
+      shadow.innerHTML = `<div style="padding:24px;color:#f87171;font-family:system-ui">Failed to fetch ${getBaseUrl() + fileName}. Check internet access and try again.</div>`;
+    } else {
+      statusMsg.textContent = `Offline — using cached ${fileName}.`;
+    }
+  }
+}
+
+// Sync active template + any extra templates listed in manifest.json
+document.getElementById('syncBtn').addEventListener('click', async () => {
+  const base = getBaseUrl();
+  localStorage.setItem(STORAGE_REPO, base);
+  statusMsg.textContent = 'Checking GitHub Pages…';
+  try {
+    await fetchAndCacheTemplate(DEFAULT_TPL);
+    let count = 1;
+    try {
+      const mRes = await fetch(base + 'manifest.json?t=' + Date.now());
+      if (mRes.ok) {
+        const manifest = await mRes.json();
+        const list = Array.isArray(manifest.templates) ? manifest.templates : [];
+        for (const item of list) {
+          const file = typeof item === 'string' ? item : item.file;
+          if (!file || file === DEFAULT_TPL) continue;
+          await fetchAndCacheTemplate(file);
+          count++;
+        }
+      }
+    } catch (e) { /* manifest.json is optional if only default.htm exists */ }
+
+    refreshDropdown();
+    await loadSelectedTemplate();
+    statusMsg.textContent = `Synced ${count} template(s) into browser cache.`;
+  } catch (e) {
+    statusMsg.textContent = 'Sync failed: ' + e.message;
+  }
+});
+
+document.getElementById('gearBtn').addEventListener('click', () => {
+  document.getElementById('drawer').classList.toggle('open');
+});
+tplSelect.addEventListener('change', loadSelectedTemplate);
+
+function bind(state, data) {
+  const root = shadow.querySelector('[data-state]');
+  if (root && state) root.setAttribute('data-state', state);
+  for (const [k, v] of Object.entries(data)) {
+    const el = shadow.querySelector(`[data-bind="${k}"]`);
+    if (!el) continue;
+    if (el.tagName === 'IMG') el.src = v;
+    else if (k === 'last_heard') el.innerHTML = v;
+    else el.textContent = v;
+  }
+}
+
+let lastCall = '';
+async function pollPiStar() {
+  const now = new Date();
+  const clock = now.toTimeString().slice(0, 8);
+  let state = 'idle';
+  let payload = { clock };
+
+  try {
+    const txRes = await fetch('/mmdvmhost/localtx.php');
+    if (txRes.ok) {
+      const txHtml = await txRes.text();
+      if (txHtml.toLowerCase().includes('tx') && txHtml.length > 80) state = 'tx';
+    }
+  } catch (e) {}
+
+  try {
+    const res = await fetch('/mmdvmhost/live_caller_table.php');
+    if (res.ok) {
+      const html = await res.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const rows = [...doc.querySelectorAll('table tr')].slice(1);
+      if (rows.length > 0) {
+        const lhRows = [];
+        rows.slice(0, 5).forEach((tr, idx) => {
+          const cols = [...tr.querySelectorAll('td')].map(td => td.innerText.trim().replace(/\s+/g, ' '));
+          if (cols.length < 4) return;
+          const time = cols[0] || '';
+          const mode = cols[1] || '';
+          const call = (cols[2] || '').split(' ')[0];
+          const target = cols[3] || '';
+          const src = cols[4] || '';
+          const dur = cols[5] || '';
+          const loss = cols[6] || '';
+          const ber = cols[7] || '';
+          const iso = callToIso(call);
+
+          if (idx === 0) {
+            if (dur === '' || dur.toLowerCase().includes('tx')) state = 'rx';
+            payload.mode = mode.replace(/Slot \d+/i, '').trim() || mode;
+            payload.slot = /Slot 1/i.test(mode) ? 'TS1' : (/Slot 2/i.test(mode) ? 'TS2' : 'ACTIVE');
+            payload.status = state === 'tx' ? 'TX' : (state === 'rx' ? 'RX' : 'IDLE');
+            payload.callsign = call || '---';
+            payload.target = target || '---';
+            payload.duration = dur || '--:--';
+            payload.loss = loss || '--';
+            payload.ber = ber || '--';
+            payload.flag_url = `https://flagcdn.com/w160/${iso}.png`;
+
+            if (call && call !== lastCall) {
+              lastCall = call;
+              const cached = radioIdCache[call];
+              if (cached) {
+                payload.name = cached.name;
+                payload.location = cached.location;
+                payload.dmr_id = cached.id;
+              } else {
+                lookupOperator(call).then(info => {
+                  if (info && lastCall === call) {
+                    bind(null, { name: info.name, location: info.location, dmr_id: info.id });
+                  }
+                });
+              }
+            }
+          }
+
+          lhRows.push(
+            `<tr>
+              <td class="nx-lh-call">${isoToEmoji(iso)} ${call}</td>
+              <td class="nx-lh-tg">${target}</td>
+              <td class="nx-lh-src">${mode} • ${src}</td>
+              <td class="nx-lh-right">${dur}</td>
+              <td class="nx-lh-right">${time.slice(-8)}</td>
+            </tr>`
+          );
+        });
+        payload.last_heard = lhRows.join('');
+      }
+    }
+  } catch (e) {}
+
+  bind(state, payload);
+}
+
+refreshDropdown();
+loadSelectedTemplate().then(() => {
+  pollPiStar();
+  setInterval(pollPiStar, 1500);
+});
+</script>
+</body>
+</html>
