@@ -1,3 +1,96 @@
+<?php
+// ============================================================
+// Webtion — Single-File index.php
+// Handles:
+//   1. ?lookup=CALLSIGN      -> RadioID proxy (avoids CORS)
+//   2. ?mode=dmr&slot=0|all  -> BrandMeister drop / reflector unlink
+//   3. No query params       -> Serves the Webtion HTML/JS UI
+// ============================================================
+
+$BM_API_KEY = 'PASTE_YOUR_BM_API_KEY_HERE';
+
+// 1. RadioID Lookup Proxy
+if (isset($_GET['lookup'])) {
+    header('Content-Type: application/json');
+    $q = preg_replace('/[^A-Z0-9]/i', '', $_GET['lookup']);
+    if (!$q) {
+        echo json_encode(['results' => []]);
+        exit;
+    }
+    $param = ctype_digit($q) ? "id={$q}" : "callsign={$q}";
+    $ctx = stream_context_create([
+        'http' => [
+            'method'  => 'GET',
+            'timeout' => 5,
+            'header'  => "User-Agent: Webtion/1.0\r\n"
+        ]
+    ]);
+    $res = @file_get_contents("https://radioid.net/api/dmr/user/?{$param}", false, $ctx);
+    echo $res ?: json_encode(['results' => []]);
+    exit;
+}
+
+// 2. Disconnect / Unlink Handler
+if (isset($_GET['mode'])) {
+    header('Content-Type: application/json');
+    $mode = strtolower(trim($_GET['mode']));
+    $slot = strtolower(trim($_GET['slot'] ?? ''));
+
+    if ($mode === 'dmr') {
+        if (!$BM_API_KEY || strpos($BM_API_KEY, 'PASTE_YOUR') !== false) {
+            echo json_encode(['ok' => false, 'error' => 'BM_API_KEY not configured']);
+            exit;
+        }
+        $ini = @file_get_contents('/etc/mmdvmhost');
+        if (!$ini || !preg_match('/^\s*Id\s*=\s*(\d+)/m', $ini, $m)) {
+            echo json_encode(['ok' => false, 'error' => 'Could not read DMR Id from /etc/mmdvmhost']);
+            exit;
+        }
+        $dmrId = $m[1];
+        $slots = ($slot === 'all') ? [0, 1, 2]
+               : (($slot === '0' || $slot === '1' || $slot === '2') ? [(int)$slot] : [0]);
+
+        $results = [];
+        $anyOk = false;
+        foreach ($slots as $s) {
+            $url = "https://api.brandmeister.network/v2/device/{$dmrId}/action/dropDynamicGroups/{$s}";
+            $ctx = stream_context_create([
+                'http' => [
+                    'method'        => 'GET',
+                    'timeout'       => 6,
+                    'ignore_errors' => true,
+                    'header'        => "Authorization: Bearer {$BM_API_KEY}\r\nAccept: application/json\r\n"
+                ]
+            ]);
+            $body = @file_get_contents($url, false, $ctx);
+            $code = 0;
+            if (isset($http_response_header[0]) && preg_match('/\s(\d{3})\s/', $http_response_header[0], $hm)) {
+                $code = (int)$hm[1];
+            }
+            $ok = ($code >= 200 && $code < 300);
+            if ($ok) $anyOk = true;
+            $results[$s] = ['http' => $code, 'ok' => $ok, 'body' => $body];
+        }
+        echo json_encode(['ok' => $anyOk, 'mode' => 'dmr', 'dmr_id' => $dmrId, 'slots' => $results]);
+        exit;
+    }
+
+    $map = [
+        'dstar'  => 'dstar-unlink',
+        'd-star' => 'dstar-unlink',
+        'ysf'    => 'ysf-unlink',
+        'nxdn'   => 'nxdn-unlink',
+        'p25'    => 'p25-unlink'
+    ];
+    if (!isset($map[$mode])) {
+        echo json_encode(['ok' => false, 'error' => "Unsupported mode: {$mode}"]);
+        exit;
+    }
+    $out = shell_exec('sudo /usr/local/sbin/pistar-remote ' . escapeshellarg($map[$mode]) . ' 2>&1');
+    echo json_encode(['ok' => true, 'mode' => $mode, 'output' => trim((string)$out)]);
+    exit;
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -115,7 +208,7 @@
 
     const LS_CFG = 'webtion_cfg_v1';
     const LS_TPLS = 'webtion_tpls_v1';
-    const LS_OPS = 'webtion_ops_v2'; // bumped cache version so stale entries without DMR ID are refreshed
+    const LS_OPS = 'webtion_ops_v2';
 
     let cfg = Object.assign({
       baseUrl: DEFAULT_BASE_URL,
@@ -154,17 +247,14 @@
 
     // Callsign Prefix -> ISO 2-letter Country Code
     const PREFIX_MAP = {
-      // Middle East & Africa
       'A6':'ae','A7':'qa','A4':'om','A9':'bh','9K':'kw','HZ':'sa','7Z':'sa','OD':'lb','JY':'jo','YI':'iq','EP':'ir','SU':'eg','4X':'il','4Z':'il','AP':'pk','5B':'cy','C4':'cy','P3':'cy',
       'ZS':'za','ZR':'za','ZU':'za','5Z':'ke','5H':'tz','CN':'ma','7X':'dz','3V':'tn','ST':'sd','ET':'et','5N':'ng','9G':'gh','EL':'lr','9L':'sl','D2':'ao','A2':'bw','V5':'na','Z2':'zw','9J':'zm','7Q':'mw','C9':'mz','5R':'mg','3B':'mu','S7':'sc','TZ':'ml','TR':'ga',
-      // Asia & Oceania
       'YB':'id','YC':'id','YD':'id','YE':'id','YF':'id','YG':'id','YH':'id','PK':'id',
       '9M':'my','9W':'my','9V':'sg','HS':'th','E2':'th','DU':'ph','DW':'ph','DX':'ph','DY':'ph','DZ':'ph','4F':'ph','4G':'ph','4H':'ph','4I':'ph','XV':'vn','3W':'vn','XU':'kh','XW':'la','XZ':'mm','V8':'bn',
       'VU':'in','VT':'in','AT':'in','AU':'in','AV':'in','AW':'in','8T':'in','S2':'bd','4S':'lk','9N':'np','A5':'bt','8Q':'mv','EX':'kg','EY':'tj','EZ':'tm','UK':'uz','UN':'kz','UO':'kz','UP':'kz','UQ':'kz','JT':'mn',
       'JA':'jp','JE':'jp','JF':'jp','JG':'jp','JH':'jp','JI':'jp','JJ':'jp','JK':'jp','JL':'jp','JM':'jp','JN':'jp','JO':'jp','JP':'jp','JQ':'jp','JR':'jp','JS':'jp','7J':'jp','7K':'jp','7L':'jp','7M':'jp','7N':'jp','8J':'jp','8N':'jp',
       'HL':'kr','DS':'kr','DT':'kr','6K':'kr','6L':'kr','6M':'kr','6N':'kr','D7':'kr','D8':'kr','D9':'kr','BY':'cn','BA':'cn','BD':'cn','BG':'cn','BH':'cn','BI':'cn','BV':'tw','BM':'tw','BN':'tw','BO':'tw','BP':'tw','BQ':'tw','BU':'tw','BX':'tw','VR':'hk','XX':'mo',
       'VK':'au','AX':'au','ZL':'nz','ZM':'nz','P2':'pg','3D':'fj','YJ':'vu','H4':'sb','FK':'nc','FO':'pf','5W':'ws','T8':'pw','V6':'fm','V7':'mh',
-      // Europe
       'G':'gb','M':'gb','2E':'gb','2M':'gb','2W':'gb','2I':'gb','2J':'gb','2U':'gb','2D':'gb','GB':'gb','GM':'gb','GW':'gb','GI':'gb','GD':'gb','GJ':'gb','GU':'gb','EI':'ie','EJ':'ie',
       'D':'de','DA':'de','DB':'de','DC':'de','DD':'de','DE':'de','DF':'de','DG':'de','DH':'de','DI':'de','DJ':'de','DK':'de','DL':'de','DM':'de','DN':'de','DO':'de','DP':'de','DQ':'de','DR':'de',
       'F':'fr','TM':'fr','TK':'fr','ON':'be','OO':'be','OP':'be','OQ':'be','OR':'be','OS':'be','OT':'be','LX':'lu','PA':'nl','PB':'nl','PC':'nl','PD':'nl','PE':'nl','PF':'nl','PG':'nl','PH':'nl','PI':'nl','HB':'ch','HE':'ch','OE':'at',
@@ -177,7 +267,6 @@
       'R':'ru','UA':'ru','UB':'ru','UC':'ru','UD':'ru','UE':'ru','UF':'ru','UG':'ru','UH':'ru','UI':'ru','RA':'ru','RB':'ru','RC':'ru','RD':'ru','RE':'ru','RF':'ru','RG':'ru','RH':'ru','RI':'ru','RJ':'ru','RK':'ru','RL':'ru','RM':'ru','RN':'ru','RO':'ru','RP':'ru','RQ':'ru','RR':'ru','RS':'ru','RT':'ru','RU':'ru','RV':'ru','RW':'ru','RX':'ru','RY':'ru','RZ':'ru',
       'UR':'ua','US':'ua','UT':'ua','UU':'ua','UV':'ua','UW':'ua','UX':'ua','UY':'ua','UZ':'ua','EM':'ua','EN':'ua','EO':'ua','EW':'by','EU':'by','EV':'by','ER':'md',
       'ES':'ee','YL':'lv','LY':'lt','4J':'az','4K':'az','EK':'am','4L':'ge',
-      // Americas
       'W':'us','K':'us','N':'us','AA':'us','AB':'us','AC':'us','AD':'us','AE':'us','AF':'us','AG':'us','AH':'us','AI':'us','AJ':'us','AK':'us','AL':'us','KH':'us','KP':'us','KL':'us','NH':'us','NP':'us','WH':'us','WP':'us','WL':'us',
       'VA':'ca','VB':'ca','VC':'ca','VD':'ca','VE':'ca','VF':'ca','VG':'ca','VO':'ca','VX':'ca','VY':'ca','XJ':'ca','XK':'ca','XL':'ca','XM':'ca','XN':'ca','XO':'ca',
       'XE':'mx','XF':'mx','4A':'mx','4B':'mx','4C':'mx','6D':'mx','6E':'mx','6F':'mx','6G':'mx','6H':'mx','6I':'mx','6J':'mx',
@@ -260,12 +349,12 @@
     };
 
     const CONTINENTS = [
-      [[10,-15],[35,-5],[36,10],[32,32],[12,43],[-34,18],[-20,12],[5,0]], // Africa
-      [[36,-9],[44,-9],[51,2],[55,10],[60,5],[70,25],[60,40],[45,40],[38,24]], // Europe
-      [[42,28],[68,40],[70,130],[55,140],[35,130],[22,120],[8,105],[10,77],[25,60],[36,36]], // Asia
-      [[-12,130],[-18,145],[-36,150],[-34,115],[-20,114]], // Australia
-      [[70,-165],[70,-60],[48,-55],[25,-80],[15,-85],[30,-115],[50,-130]], // N America
-      [[10,-75],[5,-50],[-10,-35],[-34,-55],[-55,-70],[-18,-72]] // S America
+      [[10,-15],[35,-5],[36,10],[32,32],[12,43],[-34,18],[-20,12],[5,0]],
+      [[36,-9],[44,-9],[51,2],[55,10],[60,5],[70,25],[60,40],[45,40],[38,24]],
+      [[42,28],[68,40],[70,130],[55,140],[35,130],[22,120],[8,105],[10,77],[25,60],[36,36]],
+      [[-12,130],[-18,145],[-36,150],[-34,115],[-20,114]],
+      [[70,-165],[70,-60],[48,-55],[25,-80],[15,-85],[30,-115],[50,-130]],
+      [[10,-75],[5,-50],[-10,-35],[-34,-55],[-55,-70],[-18,-72]]
     ];
 
     function proj(lat, lon, cLat, cLon, r, cx, cy) {
@@ -298,7 +387,6 @@
 
       const cx = rect.width / 2, cy = rect.height / 2, r = Math.min(cx, cy) - 4;
 
-      // Sphere background
       const grad = ctx.createRadialGradient(cx - r*0.3, cy - r*0.3, r*0.1, cx, cy, r);
       grad.addColorStop(0, '#1e3a5f');
       grad.addColorStop(1, '#09111f');
@@ -310,7 +398,6 @@
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
       ctx.stroke();
 
-      // Graticule
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
       ctx.lineWidth = 0.8;
       for (let lat = -60; lat <= 60; lat += 30) {
@@ -322,7 +409,6 @@
         ctx.stroke();
       }
 
-      // Continents
       ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
       ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
       ctx.lineWidth = 1;
@@ -335,7 +421,6 @@
         if (started) { ctx.closePath(); ctx.fill(); ctx.stroke(); }
       }
 
-      // Great-circle arc
       if (globe.home && globe.dest) {
         ctx.beginPath(); ctx.setLineDash([4, 4]);
         ctx.strokeStyle = '#34d399'; ctx.lineWidth = 1.8;
@@ -350,7 +435,6 @@
         ctx.stroke(); ctx.setLineDash([]);
       }
 
-      // Pulsing destination beacon
       const pt = globe.dest || globe.home;
       if (pt) {
         const p = proj(pt[0], pt[1], globe.lat, globe.lon, r, cx, cy);
@@ -362,7 +446,6 @@
           ctx.fillStyle = '#34d399'; ctx.fill();
         }
       }
-      // Home dot
       if (globe.home && globe.dest) {
         const ph = proj(globe.home[0], globe.home[1], globe.lat, globe.lon, r, cx, cy);
         if (ph.vis) {
@@ -374,17 +457,16 @@
     function animateGlobe() { drawGlobe(); requestAnimationFrame(animateGlobe); }
     requestAnimationFrame(animateGlobe);
 
-// Operator lookup (RadioID via local webtion.php + HamDB)
+    // Operator lookup (RadioID via local index.php proxy + HamDB)
     async function lookupOperator(call, dmrId) {
       const cleanCall = (call || '').toUpperCase().split('/')[0].split(' ')[0].trim();
       const key = cleanCall || dmrId;
       if (!key) return null;
-      // Only use cache if we already have the DMR ID
       if (opCache[key] && opCache[key].id) return opCache[key];
 
       const info = { name: '', location: '', id: dmrId ? `DMR ID: ${dmrId}` : '', grid: '' };
       try {
-        const url = `webtion.php?lookup=${encodeURIComponent(cleanCall)}`;
+        const url = `index.php?lookup=${encodeURIComponent(cleanCall)}`;
         const r = await fetch(url, { cache: 'no-store' });
         if (r.ok) {
           const d = await r.json();
@@ -470,7 +552,6 @@
         const rows = Array.from(doc.querySelectorAll('table tr')).slice(1).filter(tr => tr.querySelectorAll('td').length >= 5);
         if (!rows.length) return;
 
-        // Parse top 10 talkers
         const lhHtml = rows.slice(0, 10).map(tr => {
           const td = Array.from(tr.querySelectorAll('td')).map(x => x.textContent.trim());
           const time = td[0] || '';
@@ -492,7 +573,6 @@
           </tr>`;
         }).join('');
 
-        // Top row = current/latest station
         const topCells = Array.from(rows[0].querySelectorAll('td'));
         const top = topCells.map(x => x.textContent.trim());
         const mode = top[1] || 'DMR';
@@ -504,7 +584,6 @@
                    : mLower.includes('p25')    ? 'p25'
                    : 'dmr';
 
-        // Use the first link text if available (avoids "(GPS)" suffix)
         const callLink = topCells[2] ? topCells[2].querySelector('a') : null;
         const rawCall = (callLink ? callLink.textContent : top[2] || '---').trim();
         const call = rawCall.split(/\s+/)[0].trim();
@@ -517,7 +596,6 @@
         const isMergedTx = topCells[5] && parseInt(topCells[5].getAttribute('colspan') || '1', 10) >= 3;
         const isTx = isMergedTx || /tx/i.test(dur) || /listening/i.test(dur);
 
-        // During live TX (colspan="3"), Loss and BER cells don't exist yet
         const lossRaw = !isMergedTx && top[6] ? top[6].trim() : '';
         const berRaw  = !isMergedTx && top[7] ? top[7].trim() : '';
         const loss = lossRaw !== '' ? lossRaw : (isTx ? 'Live' : '--');
@@ -540,7 +618,6 @@
           flag_url: `https://flagcdn.com/w160/${iso}.png`
         });
 
-        // Highlight active mode badge & rotate BER/LOSS dial needles via SVG transform
         if (currentRoot) {
           currentRoot.querySelectorAll('[data-mode]').forEach(el => {
             const m = el.getAttribute('data-mode');
@@ -548,8 +625,8 @@
           });
           const berNum = parseFloat((ber || '').replace(/[^0-9.]/g, '')) || 0;
           const lossNum = parseFloat((loss || '').replace(/[^0-9.]/g, '')) || 0;
-          const berDeg = -135 + Math.min(1, berNum / 10) * 270;   // 0% to 10% scale
-          const lossDeg = -135 + Math.min(1, lossNum / 50) * 270; // 0% to 50% scale
+          const berDeg = -135 + Math.min(1, berNum / 10) * 270;
+          const lossDeg = -135 + Math.min(1, lossNum / 50) * 270;
           const berNeedle = currentRoot.querySelector('[data-dial="ber"]');
           const lossNeedle = currentRoot.querySelector('[data-dial="loss"]');
           if (berNeedle) {
@@ -601,7 +678,6 @@
       } catch {}
     }
 
-    // Template loading & Shadow DOM injection
     const FALLBACK_HTML = `<style>:host{display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;background:#070a0f;color:#e2e8f0;font-family:sans-serif;}</style><div>Loading template… Click ⚙ → Refresh Templates from GitHub.</div>`;
 
     function applyTemplate(html) {
@@ -613,7 +689,6 @@
       globe.canvas = root.querySelector('canvas[data-globe]');
       bind(null, lastPayload);
 
-      // Attach disconnect click handler once per shadow root
       if (isNewRoot) {
         root.addEventListener('click', async (e) => {
           const btn = e.target.closest('[data-action="disconnect"]');
@@ -621,14 +696,14 @@
 
           const modeAttr = (btn.getAttribute('data-mode') || activeMode || 'dmr').toLowerCase();
           const modeParam = modeAttr === 'd-star' ? 'dstar' : modeAttr;
-          const slotParam = modeParam === 'dmr' ? 'all' : '';
+          const slotParam = modeParam === 'dmr' ? '0' : '';
 
           const orig = btn.textContent;
           btn.classList.add('dropping');
           btn.textContent = '…';
 
           try {
-            const url = `disconnect.php?mode=${encodeURIComponent(modeParam)}${slotParam ? `&slot=${encodeURIComponent(slotParam)}` : ''}`;
+            const url = `index.php?mode=${encodeURIComponent(modeParam)}${slotParam ? `&slot=${encodeURIComponent(slotParam)}` : ''}`;
             const res = await fetch(url, { cache: 'no-store' });
             const data = await res.json();
             btn.textContent = data.ok ? 'OK!' : 'ERR';
@@ -705,7 +780,6 @@
       st.textContent = `Cached ${ok} template(s) from GitHub.`;
     }
 
-    // Settings UI wiring
     const overlay = document.getElementById('settings-overlay');
     document.getElementById('gear-btn').onclick = () => {
       document.getElementById('base-url').value = cfg.baseUrl;
@@ -726,7 +800,6 @@
       loadTemplate(cfg.template);
     };
 
-    // Init
     refreshDropdown();
     loadTemplate(cfg.template);
     pollFreq();
