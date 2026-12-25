@@ -88,11 +88,9 @@ rpi-rw
 
 Your prompt will change from `(ro)` to `(rw)`:
 
-```text
-+-------------------------------------------------------------------+
-|  pi-star@pi-star(ro):~$ rpi-rw                                    |
-|  pi-star@pi-star(rw):~$ _                                         |
-+-------------------------------------------------------------------+
+```bash
+pi-star@pi-star(ro):~$ rpi-rw                                   
+pi-star@pi-star(rw):~$ _                                        
 ```
 
 ---
@@ -104,11 +102,8 @@ Run these commands one by one (tip: in PuTTY, **right-click** inside the black w
 ```bash
 sudo mkdir -p /var/www/dashboard/webtion
 cd /var/www/dashboard/webtion
-sudo wget -O index.html [https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_REPO/main/index.html](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_REPO/main/index.html)
-sudo chmod 644 index.html
+sudo wget -O index.html https://judhi.github.io/webtion/index.html
 ```
-
-*(Replace `YOUR_USERNAME/YOUR_REPO` with the actual GitHub repository path if you are hosting a fork.)*
 
 You should see a download confirmation similar to this:
 
