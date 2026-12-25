@@ -40,11 +40,10 @@ To pull the latest `index.html` onto your Pi-Star:
 rpi-rw 
 cd /var/www/dashboard/webtion/
 sudo wget https://raw.githubusercontent.com/judhi/webtion/refs/heads/main/index.php -O index.php
-rpi-ro
 ```
 Make sure that your device is connected to the same WiFi SSID as your pi-star
 
-![Webtion connectivity](image/webtion_diagram.jpeg)
+![Webtion connectivity](images/webtion_diagram.jpeg)
 
 ## Features
 
