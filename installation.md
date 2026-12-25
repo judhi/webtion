@@ -35,24 +35,7 @@ This guide walks Windows users step by step through installing **Webtion** onto 
    * **Port:** `22`
    * **Connection type:** `SSH`
 
-```text
-+-------------------------------------------------------------------+
-|  PuTTY Configuration                                       [ _ X ]|
-+-------------------------------------------------------------------+
-|  Category:           |  Basic options for your PuTTY session      |
-|  - Session           |                                            |
-|    - Logging         |  Specify the destination you want to       |
-|  - Terminal          |  connect to:                               |
-|  - Window            |                                            |
-|  - Connection        |  Host Name (or IP address)       Port      |
-|    - SSH             |  [ pi-star.local             ]   [ 22 ]    |
-|                      |                                            |
-|                      |  Connection type:                          |
-|                      |  ( ) Raw  ( ) Telnet  (o) SSH  ( ) Serial  |
-|                      |                                            |
-|                      |                     [  Open  ]  [ Cancel ] |
-+-------------------------------------------------------------------+
-```
+![Putty](images/putty-1.png)
 
 3. Click **Open**.
 4. If a **PuTTY Security Alert** popup appears asking whether to trust the host key, click **Accept** (or **Yes**).
@@ -60,19 +43,7 @@ This guide walks Windows users step by step through installing **Webtion** onto 
    * **login as:** `pi-star` (press Enter)
    * **password:** `raspberry` *(or your custom password — note that nothing appears on screen while typing)*
 
-```text
-+-------------------------------------------------------------------+
-|  pi-star.local - PuTTY                                     [ _ X ]|
-+-------------------------------------------------------------------+
-|  login as: pi-star                                                |
-|  pi-star@pi-star.local's password:                                |
-|                                                                   |
-|  Linux pi-star 5.10.103+ #1529 armv6l                             |
-|  Welcome to Pi-Star!                                              |
-|                                                                   |
-|  pi-star@pi-star(ro):~$ _                                         |
-+-------------------------------------------------------------------+
-```
+![Putty](images/pistar-2.png)
 
 Notice the prompt says **`(ro)`** — Pi-Star runs in **read-only** mode by default to protect the SD card.
 
