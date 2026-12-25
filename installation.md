@@ -66,31 +66,32 @@ pi-star@pi-star(rw):~$ _
 
 ---
 
-## Step 4: Create the Webtion Folder and Download `index.html`
+## Step 4: Create the Webtion Folder and Download `index.php`
 
 Run these commands one by one (tip: in PuTTY, **right-click** inside the black window to paste):
 
 ```bash
-sudo mkdir -p /var/www/dashboard/webtion
-cd /var/www/dashboard/webtion
-sudo wget -O index.html https://judhi.github.io/webtion/index.html -O index.html
+cd /var/www/dashboard 
+sudo mkdir -p webtion 
+cd webtion 
+sudo wget https://raw.githubusercontent.com/judhi/webtion/refs/heads/main/index.php -O index.php
+ls -la index.php
 ```
 
 You should see a download confirmation similar to this:
 
 ```bash
-pi-star@pi-star(rw):webtion$ sudo wget https://judhi.github.io/webtion/index.html -O index.html
---2026-12-25 21:55:08--  https://judhi.github.io/webtion/index.html
-Resolving judhi.github.io (judhi.github.io)... 185.199.109.153, 185.199.110.153, 185.199.111.153, ...
-Connecting to judhi.github.io (judhi.github.io)|185.199.109.153|:443... connected.
+pi-star@pi-star(rw):webtion$ sudo wget https://raw.githubusercontent.com/judhi/webtion/refs/heads/main/index.php -O index.php
+--2026-12-25 23:07:39--  https://raw.githubusercontent.com/judhi/webtion/refs/heads/main/index.php
+Resolving raw.githubusercontent.com (raw.githubusercontent.com)... 185.199.109.133, 185.199.108.133, 185.199.110.133, ...
+Connecting to raw.githubusercontent.com (raw.githubusercontent.com)|185.199.109.133|:443... connected.
 HTTP request sent, awaiting response... 200 OK
-Length: 33623 (33K) [text/html]
-Saving to: ‘index.html’
+Length: 38193 (37K) [text/plain]
+Saving to: ‘index.php’
 
-index.html                   100%[===========================================>]  32.83K  --.-KB/s    in 0.03s
+index.php                    100%[===========================================>]  37.30K  --.-KB/s    in 0.03s
 
-2026-12-25 21:55:09 (1.08 MB/s) - ‘index.html’ saved [33623/33623]
-
+2026-12-25 23:07:40 (1.11 MB/s) - ‘index.php’ saved [38193/38193]
 ```
 
 Verify the file is present:
