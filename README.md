@@ -4,7 +4,7 @@
 
 Use your phone/tablet/computer/smart TV as MMDVM display. Just connect them to the same WiFi as your MMDVM and browse to http://pi-star/webtion and you will see something like this
 
-![Webtion Panel](images/webtion_default.jpeg)
+![Webtion Panel](images/webtion-panel-2.png)
 
 ## Quick Install on Pi-Star
 
@@ -66,6 +66,7 @@ Make sure that your device is connected to the same WiFi SSID as your pi-star
 ![Webtion mobile layout](images/webtion_mobile.jpeg)
 
 ## Change log:
+v2.00 25-Dec-2027 changed to PHP from HTML. Added DISCONNECT button, helpful to quit from DMR TG91 :)
 v1.00 24-Dec-2026 built in Dubai by vibe-coding on Gemini Helium
 
 ```
