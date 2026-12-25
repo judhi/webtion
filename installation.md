@@ -123,6 +123,11 @@ http://pi-star.local/webtion/
 *(or `http://<your-pi-star-ip>/webtion/`, e.g., `http://192.168.1.50/webtion/`)*
 
 ---
+You should see the current session on your Pi-Star MMDVM like this
+![Webtion Panel](images/webtion_default.jpeg)
+
+Congratulations, your MMDVM just got a Webtion!
+---
 
 ## Troubleshooting
 
