@@ -117,7 +117,7 @@ exit
 Open any browser on your PC, phone, or tablet and go to:
 
 ```text
-[http://pi-star.local/webtion/](http://pi-star.local/webtion/)
+http://pi-star.local/webtion/
 ```
 
 *(or `http://<your-pi-star-ip>/webtion/`, e.g., `http://192.168.1.50/webtion/`)*
