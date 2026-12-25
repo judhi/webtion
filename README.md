@@ -47,7 +47,7 @@ Make sure that your device is connected to the same WiFi SSID as your pi-star
 
 ## Features
 
-- **Zero Backend:** Pure HTML, CSS, and JavaScript — no Python scripts or extra services required on your Pi-Star.
+- **Zero Backend:** Pure HTML, CSS, and JavaScript encapsulated in PHP — no Python scripts or extra services required on your Pi-Star.
 - **Live Traffic Polling:** Automatically reads `/mmdvmhost/lh.php` (with fallback to `/mmdvmhost/live_caller_table.php`), `/mmdvmhost/localtx.php`, and `/mmdvmhost/repeaterinfo.php`.
 - **Active State Indication:** Visual `IDLE`, `RX`, and `TX` states driven by `data-state` attributes.
 - **Last 5 Talkers:** Compact history showing flag emoji, callsign, talkgroup/reflector, mode, source (RF/Net), duration, and timestamp.
