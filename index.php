@@ -18,6 +18,26 @@ if (!$BM_API_KEY || strpos($BM_API_KEY, 'PASTE_YOUR') !== false) {
 }
 $BM_API_KEY = trim(preg_replace('/\s+/', '', $BM_API_KEY)); // clean up possible whitespace in API key
 
+// 0. Save BrandMeister API Key to api.key (write-only)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['save_key'])) {
+    header('Content-Type: application/json');
+    $raw = file_get_contents('php://input');
+    $data = json_decode($raw, true);
+    $newKey = trim(preg_replace('/\s+/', '', (string)($data['api_key'] ?? '')));
+    if ($newKey === '') {
+        echo json_encode(['ok' => false, 'error' => 'Empty API key']);
+        exit;
+    }
+    $keyFile = __DIR__ . '/api.key';
+    if (@file_put_contents($keyFile, $newKey) === false) {
+        echo json_encode(['ok' => false, 'error' => 'Cannot write api.key (check permissions or run rpi-rw)']);
+        exit;
+    }
+    @chmod($keyFile, 0600);
+    echo json_encode(['ok' => true]);
+    exit;
+}
+
 // 1. RadioID Lookup Proxy
 if (isset($_GET['lookup'])) {
     header('Content-Type: application/json');
@@ -205,6 +225,10 @@ if (isset($_GET['mode'])) {
       <div>
         <label for="home-grid">Home Maidenhead Grid</label>
         <input id="home-grid" type="text" placeholder="LL75">
+      </div>
+      <div>
+        <label for="bm-api-key">BrandMeister API Key (write-only)</label>
+        <input id="bm-api-key" type="password" autocomplete="new-password" placeholder="Paste new key to save to api.key (never shown again)">
       </div>
       <div class="btn-row">
         <button id="refresh-tpl-btn" class="btn btn-secondary">Refresh Templates from GitHub</button>
@@ -799,18 +823,44 @@ if (isset($_GET['mode'])) {
     document.getElementById('gear-btn').onclick = () => {
       document.getElementById('base-url').value = cfg.baseUrl;
       document.getElementById('home-grid').value = cfg.homeGrid;
+      document.getElementById('bm-api-key').value = '';
       document.getElementById('settings-status').textContent = '';
       refreshDropdown();
       overlay.classList.add('open');
     };
-    document.getElementById('close-btn').onclick = () => overlay.classList.remove('open');
-    document.getElementById('refresh-tpl-btn').onclick = refreshFromGitHub;
-    document.getElementById('save-btn').onclick = () => {
+
+    document.getElementById('save-btn').onclick = async () => {
+      const st = document.getElementById('settings-status');
+      const keyInput = document.getElementById('bm-api-key');
+      const newKey = keyInput.value.trim();
+
       cfg.baseUrl = document.getElementById('base-url').value.trim().replace(/\/+$/, '/') || DEFAULT_BASE_URL;
       cfg.homeGrid = (document.getElementById('home-grid').value.trim().toUpperCase()) || DEFAULT_HOME_GRID;
       cfg.template = document.getElementById('tpl-select').value || DEFAULT_TPL;
       globe.home = gridToLatLon(cfg.homeGrid) || globe.home;
       localStorage.setItem(LS_CFG, JSON.stringify(cfg));
+
+      if (newKey) {
+        st.textContent = 'Saving API key…';
+        try {
+          const r = await fetch('index.php?save_key=1', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ api_key: newKey })
+          });
+          const res = await r.json();
+          if (!res.ok) {
+            st.textContent = 'API key error: ' + (res.error || 'failed');
+            return; // keep modal open so you see the error
+          }
+        } catch {
+          st.textContent = 'API key error: request failed';
+          return;
+        } finally {
+          keyInput.value = '';
+        }
+      }
+
       overlay.classList.remove('open');
       loadTemplate(cfg.template);
     };
