@@ -56,10 +56,16 @@ if (isset($_GET['mode'])) {
             $url = "https://api.brandmeister.network/v2/device/{$dmrId}/action/dropDynamicGroups/{$s}";
             $ctx = stream_context_create([
                 'http' => [
-                    'method'        => 'GET',
-                    'timeout'       => 6,
-                    'ignore_errors' => true,
-                    'header'        => "Authorization: Bearer {$BM_API_KEY}\r\nAccept: application/json\r\n"
+                    'method'           => 'GET',
+                    'protocol_version' => 1.1,
+                    'timeout'          => 6,
+                    'ignore_errors'    => true,
+                    'header'           => implode("\r\n", [
+                        "Authorization: Bearer {$BM_API_KEY}",
+                        "Accept: application/json",
+                        "User-Agent: Webtion/1.0 (Pi-Star)",
+                        "Connection: close"
+                    ]) . "\r\n"
                 ]
             ]);
             $body = @file_get_contents($url, false, $ctx);
