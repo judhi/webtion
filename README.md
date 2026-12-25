@@ -12,12 +12,12 @@ SSH into your Pi-Star console and run:
 ([Windows Installation Guide (PuTTY/SSH)](installation.md))
 
 ```bash
-rpi-rw && \
-cd /var/www/dashboard && \
-sudo mkdir -p webtion && \
-cd webtion && \
-sudo curl -fsSL https://judhi.github.io/webtion/index.html -o index.html && \
-ls -la index.html
+rpi-rw 
+cd /var/www/dashboard 
+sudo mkdir -p webtion 
+cd webtion 
+sudo wget https://raw.githubusercontent.com/judhi/webtion/refs/heads/main/index.php -O index.php
+ls -la index.php
 ```
 
 *(Optional)* Lock your filesystem back to read-only afterward:
@@ -37,8 +37,9 @@ http://pi-star.local/webtion/
 To pull the latest `index.html` onto your Pi-Star:
 
 ```bash
-rpi-rw && \
-sudo curl -fsSL https://judhi.github.io/webtion/index.html -o /var/www/dashboard/webtion/index.html && \
+rpi-rw 
+cd /var/www/dashboard/webtion/
+sudo wget https://raw.githubusercontent.com/judhi/webtion/refs/heads/main/index.php -O index.php
 rpi-ro
 ```
 Make sure that your device is connected to the same WiFi SSID as your pi-star
