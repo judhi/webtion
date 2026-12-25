@@ -9,6 +9,8 @@
 
 $BM_API_KEY = 'PASTE_YOUR_BM_API_KEY_HERE';
 
+$BM_API_KEY = trim(preg_replace('/\s+/', '', $BM_API_KEY)); // clean up possible whitespace in API key
+
 // 1. RadioID Lookup Proxy
 if (isset($_GET['lookup'])) {
     header('Content-Type: application/json');
