@@ -73,24 +73,24 @@ Run these commands one by one (tip: in PuTTY, **right-click** inside the black w
 ```bash
 sudo mkdir -p /var/www/dashboard/webtion
 cd /var/www/dashboard/webtion
-sudo wget -O index.html https://judhi.github.io/webtion/index.html
+sudo wget -O index.html https://judhi.github.io/webtion/index.html -O index.html
 ```
 
 You should see a download confirmation similar to this:
 
-```text
-+-------------------------------------------------------------------+
-|  pi-star@pi-star(rw):webtion$ sudo wget -O index.html https://... |
-|  --2026-12-25 21:30:00--  [https://raw.githubusercontent.com/](https://raw.githubusercontent.com/)...   |
-|  Connecting to raw.githubusercontent.com... connected.            |
-|  HTTP request sent, awaiting response... 200 OK                   |
-|  Length: 14230 (14K) [text/plain]                                 |
-|  Saving to: 'index.html'                                          |
-|                                                                   |
-|  index.html          100%[==================>]  13.90K  --.-KB/s  |
-|                                                                   |
-|  pi-star@pi-star(rw):webtion$ _                                   |
-+-------------------------------------------------------------------+
+```bash
+pi-star@pi-star(rw):webtion$ sudo wget https://judhi.github.io/webtion/index.html -O index.html
+--2026-12-25 21:55:08--  https://judhi.github.io/webtion/index.html
+Resolving judhi.github.io (judhi.github.io)... 185.199.109.153, 185.199.110.153, 185.199.111.153, ...
+Connecting to judhi.github.io (judhi.github.io)|185.199.109.153|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 33623 (33K) [text/html]
+Saving to: ‘index.html’
+
+index.html                   100%[===========================================>]  32.83K  --.-KB/s    in 0.03s
+
+2026-12-25 21:55:09 (1.08 MB/s) - ‘index.html’ saved [33623/33623]
+
 ```
 
 Verify the file is present:
@@ -101,34 +101,7 @@ ls -la /var/www/dashboard/webtion
 
 ---
 
-## Step 5 (Optional): Install `disconnect.php` for One-Click TG Disconnect
-
-If you want the top **DMR / D-STAR / YSF / NXDN / P25** mode badges to disconnect busy dynamic talkgroups and unlink reflectors:
-
-1. Download `disconnect.php` into the same folder:
-   ```bash
-   sudo wget -O disconnect.php [https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_REPO/main/disconnect.php](https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_REPO/main/disconnect.php)
-   sudo chmod 644 disconnect.php
-   ```
-2. *(For BrandMeister DMR)* Generate an API key at **[brandmeister.network](https://brandmeister.network)** → **your callsign (top-right)** → **Profile Settings** → **API Keys** → **Add**.
-3. Open `disconnect.php` in nano:
-   ```bash
-   sudo nano disconnect.php
-   ```
-4. Paste your API key between the quotes on the `$BM_API_KEY` line:
-   ```php
-   $BM_API_KEY = 'eyJ...your_key_here...';
-   ```
-5. Save and exit nano: press **Ctrl + X**, then **Y**, then **Enter**.
-6. Quick test from SSH (for DMO/simplex hotspots, BrandMeister uses `slot=0`):
-   ```bash
-   curl -s "[http://127.0.0.1/webtion/disconnect.php?mode=dmr&slot=0](http://127.0.0.1/webtion/disconnect.php?mode=dmr&slot=0)"
-   ```
-   A working setup returns `{"ok":true,...}`.
-
----
-
-## Step 6: Switch Pi-Star Back to Read-Only Mode and Exit
+## Step 5: Switch Pi-Star Back to Read-Only Mode and Exit
 
 Lock the filesystem back to read-only to protect your SD card:
 
@@ -139,7 +112,7 @@ exit
 
 ---
 
-## Step 7: Open Webtion in Your Browser
+## Step 6: Open Webtion in Your Browser
 
 Open any browser on your PC, phone, or tablet and go to:
 
