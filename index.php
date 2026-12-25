@@ -9,6 +9,13 @@
 
 $BM_API_KEY = 'PASTE_YOUR_BM_API_KEY_HERE';
 
+// Fallback: read from api.key in the same folder if not pasted above
+if (!$BM_API_KEY || strpos($BM_API_KEY, 'PASTE_YOUR') !== false) {
+    $keyFile = __DIR__ . '/api.key';
+    if (is_readable($keyFile)) {
+        $BM_API_KEY = (string)@file_get_contents($keyFile);
+    }
+}
 $BM_API_KEY = trim(preg_replace('/\s+/', '', $BM_API_KEY)); // clean up possible whitespace in API key
 
 // 1. RadioID Lookup Proxy
@@ -629,7 +636,7 @@ if (isset($_GET['mode'])) {
         if (currentRoot) {
           currentRoot.querySelectorAll('[data-mode]').forEach(el => {
             const m = el.getAttribute('data-mode');
-            el.classList.toggle('active', mode.toUpperCase().includes(m));
+            el.classList.toggle('active', isTx && mode.toUpperCase().includes(m));
           });
           const berNum = parseFloat((ber || '').replace(/[^0-9.]/g, '')) || 0;
           const lossNum = parseFloat((loss || '').replace(/[^0-9.]/g, '')) || 0;
