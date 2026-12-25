@@ -75,7 +75,25 @@ if (isset($_GET['mode'])) {
             echo json_encode(['ok' => false, 'error' => 'Could not read DMR Id from /etc/mmdvmhost']);
             exit;
         }
-        $dmrId = $m[1];
+        $dmrId = '';
+        $mmdvm = @file_get_contents('/etc/mmdvmhost');
+        if ($mmdvm && preg_match('/^\s*Id\s*=\s*(\d{8,10})/m', $mmdvm, $m)) {
+            $dmrId = $m[1];
+        }
+        if (!$dmrId) {
+            $gw = @file_get_contents('/etc/dmrgateway');
+            if ($gw && preg_match('/^\s*Id\s*=\s*(\d{8,10})/m', $gw, $m)) {
+                $dmrId = $m[1];
+            }
+        }
+        if (!$dmrId && $mmdvm && preg_match('/^\s*Id\s*=\s*(\d+)/m', $mmdvm, $m)) {
+            $dmrId = $m[1];
+        }
+        if (!$dmrId) {
+            echo json_encode(['ok' => false, 'error' => 'Could not read DMR Id from /etc/mmdvmhost or /etc/dmrgateway']);
+            exit;
+        }
+
         $slots = ($slot === 'all') ? [0, 1, 2]
                : (($slot === '0' || $slot === '1' || $slot === '2') ? [(int)$slot] : [0]);
 
