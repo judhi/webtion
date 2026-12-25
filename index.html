@@ -115,7 +115,7 @@
 
     const LS_CFG = 'webtion_cfg_v1';
     const LS_TPLS = 'webtion_tpls_v1';
-    const LS_OPS = 'webtion_ops_v1';
+    const LS_OPS = 'webtion_ops_v2'; // bumped cache version so stale entries without DMR ID are refreshed
 
     let cfg = Object.assign({
       baseUrl: DEFAULT_BASE_URL,
@@ -127,6 +127,7 @@
     let opCache = JSON.parse(localStorage.getItem(LS_OPS) || '{}');
     let currentRoot = null;
     let activeCall = '';
+    let activeMode = 'dmr';
     let activeFreq = '-- MHz';
     let lastPayload = {};
 
@@ -378,9 +379,10 @@
       const cleanCall = (call || '').toUpperCase().split('/')[0].split(' ')[0].trim();
       const key = cleanCall || dmrId;
       if (!key) return null;
-      if (opCache[key]) return opCache[key];
+      // Only use cache if we already have the DMR ID (or numeric ID lookup)
+      if (opCache[key] && opCache[key].id) return opCache[key];
 
-      const info = { name: '', location: '', id: dmrId || '', grid: '' };
+      const info = { name: '', location: '', id: dmrId ? `DMR ID: ${dmrId}` : '', grid: '' };
       try {
         const url = /^\d+$/.test(cleanCall)
           ? `https://radioid.net/api/dmr/user/?id=${encodeURIComponent(cleanCall)}`
@@ -392,7 +394,7 @@
             const u = d.results[0];
             info.name = [u.fname, u.surname].filter(Boolean).join(' ').trim();
             info.location = [u.city, u.state, u.country].filter(Boolean).join(', ');
-            info.id = u.id ? `DMR ID: ${u.id}` : info.id;
+            if (u.id) info.id = `DMR ID: ${u.id}`;
           }
         }
       } catch {}
@@ -412,7 +414,7 @@
         } catch {}
       }
 
-      if (info.name || info.location || info.grid) {
+      if (info.name || info.location || info.grid || info.id) {
         opCache[key] = info;
         localStorage.setItem(LS_OPS, JSON.stringify(opCache));
       }
@@ -492,10 +494,18 @@
           </tr>`;
         }).join('');
 
-       // Top row = current/latest station
+        // Top row = current/latest station
         const topCells = Array.from(rows[0].querySelectorAll('td'));
         const top = topCells.map(x => x.textContent.trim());
         const mode = top[1] || 'DMR';
+        const mLower = mode.toLowerCase();
+        activeMode = mLower.includes('dmr')    ? 'dmr'
+                   : mLower.includes('d-star') ? 'dstar'
+                   : mLower.includes('ysf')    ? 'ysf'
+                   : mLower.includes('nxdn')   ? 'nxdn'
+                   : mLower.includes('p25')    ? 'p25'
+                   : 'dmr';
+
         // Use the first link text if available (avoids "(GPS)" suffix)
         const callLink = topCells[2] ? topCells[2].querySelector('a') : null;
         const rawCall = (callLink ? callLink.textContent : top[2] || '---').trim();
@@ -556,6 +566,9 @@
 
         if (call !== activeCall && call !== '---') {
           activeCall = call;
+          const idPlaceholder = dmrIdFromCell ? `DMR ID: ${dmrIdFromCell}` : 'Looking up ID…';
+          bind(null, { dmr_id: idPlaceholder, dmrid: dmrIdFromCell || '---' });
+
           const dest = COUNTRY_COORDS[iso] || null;
           if (dest) {
             globe.dest = dest;
@@ -563,13 +576,17 @@
             const dist = haversineKm(globe.home, dest);
             bind(null, { distance: dist != null ? `${dist.toLocaleString()} km` : '-- km', grid: cfg.homeGrid });
           }
+
           lookupOperator(call, dmrIdFromCell).then(info => {
             if (!info || call !== activeCall) return;
             const fallbackIso = iso === 'un' ? countryToIso(info.location) : iso;
+            const dmrIdText = info.id || (dmrIdFromCell ? `DMR ID: ${dmrIdFromCell}` : '---');
+            const dmrIdNum  = dmrIdText.replace(/^DMR ID:\s*/i, '') || '---';
             const updates = {
               name: info.name || 'Operator',
               location: info.location || 'Pi-Star • Webtion',
-              dmr_id: info.id || (dmrIdFromCell ? `DMR ID: ${dmrIdFromCell}` : '---'),
+              dmr_id: dmrIdText,
+              dmrid: dmrIdNum,
               flag_url: `https://flagcdn.com/w160/${fallbackIso}.png`
             };
             const gridPt = gridToLatLon(info.grid) || COUNTRY_COORDS[fallbackIso] || null;
@@ -591,11 +608,42 @@
 
     function applyTemplate(html) {
       const host = document.getElementById('app');
+      const isNewRoot = !host.shadowRoot;
       const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
       root.innerHTML = html || FALLBACK_HTML;
       currentRoot = root;
       globe.canvas = root.querySelector('canvas[data-globe]');
       bind(null, lastPayload);
+
+      // Attach disconnect click handler once per shadow root
+      if (isNewRoot) {
+        root.addEventListener('click', async (e) => {
+          const btn = e.target.closest('[data-action="disconnect"]');
+          if (!btn || btn.classList.contains('dropping')) return;
+
+          const modeAttr = (btn.getAttribute('data-mode') || activeMode || 'dmr').toLowerCase();
+          const modeParam = modeAttr === 'd-star' ? 'dstar' : modeAttr;
+          const slotParam = modeParam === 'dmr' ? 'all' : '';
+
+          const orig = btn.textContent;
+          btn.classList.add('dropping');
+          btn.textContent = '…';
+
+          try {
+            const url = `disconnect.php?mode=${encodeURIComponent(modeParam)}${slotParam ? `&slot=${encodeURIComponent(slotParam)}` : ''}`;
+            const res = await fetch(url, { cache: 'no-store' });
+            const data = await res.json();
+            btn.textContent = data.ok ? 'OK!' : 'ERR';
+          } catch (err) {
+            btn.textContent = 'ERR';
+          }
+
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove('dropping');
+          }, 1500);
+        });
+      }
     }
 
     async function loadTemplate(name) {
