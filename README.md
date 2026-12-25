@@ -9,6 +9,7 @@ Use your phone/tablet/computer/smart TV as MMDVM display. Just connect them to t
 ## Quick Install on Pi-Star
 
 SSH into your Pi-Star console and run:
+([Windows Installation Guide (PuTTY/SSH)](installation.md))
 
 ```bash
 rpi-rw && \
