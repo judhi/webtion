@@ -374,22 +374,18 @@
     function animateGlobe() { drawGlobe(); requestAnimationFrame(animateGlobe); }
     requestAnimationFrame(animateGlobe);
 
-// Operator lookup (RadioID via CORS proxy + HamDB)
+// Operator lookup (RadioID via local webtion.php + HamDB)
     async function lookupOperator(call, dmrId) {
       const cleanCall = (call || '').toUpperCase().split('/')[0].split(' ')[0].trim();
       const key = cleanCall || dmrId;
       if (!key) return null;
-      // Only use cache if we already have the DMR ID (or numeric ID lookup)
+      // Only use cache if we already have the DMR ID
       if (opCache[key] && opCache[key].id) return opCache[key];
 
       const info = { name: '', location: '', id: dmrId ? `DMR ID: ${dmrId}` : '', grid: '' };
       try {
-        const targetUrl = /^\d+$/.test(cleanCall)
-          ? `https://radioid.net/api/dmr/user/?id=${encodeURIComponent(cleanCall)}`
-          : `https://radioid.net/api/dmr/user/?callsign=${encodeURIComponent(cleanCall)}`;
-        const url = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
-
-        const r = await fetch(url);
+        const url = `webtion.php?lookup=${encodeURIComponent(cleanCall)}`;
+        const r = await fetch(url, { cache: 'no-store' });
         if (r.ok) {
           const d = await r.json();
           if (d.results && d.results[0]) {
