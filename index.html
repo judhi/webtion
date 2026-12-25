@@ -374,7 +374,7 @@
     function animateGlobe() { drawGlobe(); requestAnimationFrame(animateGlobe); }
     requestAnimationFrame(animateGlobe);
 
-    // Operator lookup (RadioID + HamDB)
+// Operator lookup (RadioID via CORS proxy + HamDB)
     async function lookupOperator(call, dmrId) {
       const cleanCall = (call || '').toUpperCase().split('/')[0].split(' ')[0].trim();
       const key = cleanCall || dmrId;
@@ -384,9 +384,11 @@
 
       const info = { name: '', location: '', id: dmrId ? `DMR ID: ${dmrId}` : '', grid: '' };
       try {
-        const url = /^\d+$/.test(cleanCall)
+        const targetUrl = /^\d+$/.test(cleanCall)
           ? `https://radioid.net/api/dmr/user/?id=${encodeURIComponent(cleanCall)}`
           : `https://radioid.net/api/dmr/user/?callsign=${encodeURIComponent(cleanCall)}`;
+        const url = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
+
         const r = await fetch(url);
         if (r.ok) {
           const d = await r.json();
