@@ -85,7 +85,7 @@ if (isset($_GET['mode'])) {
         }
 
         $slots = ($slot === 'all') ? [0, 1, 2]
-               : (($slot === '0' \vert{}\vert{}$slot === '1' || $slot === '2') ? [(int)$slot] : [0]);
+               : (($slot === '0' slot === '1' || $slot === '2') ? [(int)$slot] : [0]);
 
         $results = [];$anyOk = false;
         foreach ($slots as $s) {$url = "https://api.brandmeister.network/v2/device/{$dmrId}/action/dropDynamicGroups/{$s}";
