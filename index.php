@@ -549,16 +549,16 @@ if (isset($_GET['mode'])) {
       bind(null, lastPayload);
 
       // Run template scripts automatically
-      scripts.forEach(code => {
-        try {
-          const s = document.createElement('script');
-          s.textContent = code;
-          document.body.appendChild(s);
-          s.remove();
-        } catch (err) {
-          console.error('Template script error:', err);
-        }
-      });
+        scripts.forEach(code => {
+          try {
+            const s = document.createElement('script');
+            s.textContent = code.replaceAll('document.getElementById(', '(window.__webtionRoot||document).getElementById(');
+            document.body.appendChild(s);
+            s.remove();
+          } catch (err) {
+            console.error('Template script error:', err);
+          }
+        });
 
       if (isNewRoot) {
         root.addEventListener('click', async (e) => {
