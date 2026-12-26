@@ -70,11 +70,6 @@ if (isset($_GET['mode'])) {
             echo json_encode(['ok' => false, 'error' => 'BM_API_KEY not configured']);
             exit;
         }
-        $ini = @file_get_contents('/etc/mmdvmhost');
-        if (!$ini || !preg_match('/^\s*Id\s*=\s*(\d+)/m', $ini, $m)) {
-            echo json_encode(['ok' => false, 'error' => 'Could not read DMR Id from /etc/mmdvmhost']);
-            exit;
-        }
         $dmrId = '';
         $mmdvm = @file_get_contents('/etc/mmdvmhost');
         if ($mmdvm && preg_match('/^\s*Id\s*=\s*(\d{8,10})/m', $mmdvm, $m)) {
@@ -230,7 +225,7 @@ if (isset($_GET['mode'])) {
     <div class="modal">
       <h2>
         <span>Webtion Settings</span>
-        <button id="close-btn" class="btn-secondary" style="padding:2px 9px;border-radius:6px;cursor:pointer;">✕</button>
+        <button id="close-btn" type="button" class="btn-secondary" style="padding:2px 9px;border-radius:6px;cursor:pointer;">✕</button>
       </h2>
       <div>
         <label for="tpl-select">Display Template</label>
@@ -249,8 +244,8 @@ if (isset($_GET['mode'])) {
         <input id="bm-api-key" type="password" autocomplete="new-password" placeholder="Paste new key to save to api.key (never shown again)">
       </div>
       <div class="btn-row">
-        <button id="refresh-tpl-btn" class="btn btn-secondary">Refresh Templates from GitHub</button>
-        <button id="save-btn" class="btn btn-primary">Save & Apply</button>
+        <button id="refresh-tpl-btn" type="button" class="btn btn-secondary">Refresh Templates from GitHub</button>
+        <button id="save-btn" type="button" class="btn btn-primary">Save & Apply</button>
       </div>
       <div id="settings-status"></div>
     </div>
@@ -261,7 +256,7 @@ if (isset($_GET['mode'])) {
     const DEFAULT_BASE_URL = 'https://judhi.github.io/webtion/';
     const DEFAULT_TPL = 'default.htm';
     const DEFAULT_HOME_GRID = 'LL75';
-    const BUILTIN_TPLS = ['default.htm', 'light.htm', 'globe.htm', 'globe-blue.htm', 'mobile.htm'];
+    const BUILTIN_TPLS = ['default.htm', 'light.htm', 'globe.htm', 'globe-blue.htm', 'world-map.htm', 'mobile.htm'];
 
     const LS_CFG = 'webtion_cfg_v1';
     const LS_TPLS = 'webtion_tpls_v1';
@@ -809,9 +804,13 @@ if (isset($_GET['mode'])) {
 
     async function refreshFromGitHub() {
       const st = document.getElementById('settings-status');
+      const btn = document.getElementById('refresh-tpl-btn');
+      btn.disabled = true;
       st.textContent = 'Syncing from GitHub Pages…';
       const base = document.getElementById('base-url').value.trim().replace(/\/+$/, '/') || DEFAULT_BASE_URL;
       cfg.baseUrl = base;
+      localStorage.setItem(LS_CFG, JSON.stringify(cfg));
+
       let list = [...BUILTIN_TPLS];
       try {
         const mr = await fetch(base + 'manifest.json?_=' + Date.now(), { cache: 'no-store' });
@@ -822,19 +821,31 @@ if (isset($_GET['mode'])) {
           }
         }
       } catch {}
+
       let ok = 0;
+      const freshCache = {};
       for (const file of list) {
         try {
           const r = await fetch(base + file + '?_=' + Date.now(), { cache: 'no-store' });
           if (r.ok) {
-            cachedTpls[file] = await r.text();
+            freshCache[file] = await r.text();
             ok++;
           }
         } catch {}
       }
-      localStorage.setItem(LS_TPLS, JSON.stringify(cachedTpls));
+
+      if (ok > 0) {
+        cachedTpls = Object.assign({}, cachedTpls, freshCache);
+        localStorage.setItem(LS_TPLS, JSON.stringify(cachedTpls));
+        if (freshCache[cfg.template]) {
+          applyTemplate(freshCache[cfg.template]);
+        }
+        st.textContent = `Updated ${ok} template(s) from GitHub.`;
+      } else {
+        st.textContent = 'No templates downloaded (check URL or network).';
+      }
       refreshDropdown(list);
-      st.textContent = `Cached ${ok} template(s) from GitHub.`;
+      btn.disabled = false;
     }
 
     const overlay = document.getElementById('settings-overlay');
@@ -846,6 +857,12 @@ if (isset($_GET['mode'])) {
       refreshDropdown();
       overlay.classList.add('open');
     };
+
+    document.getElementById('close-btn').onclick = () => {
+      overlay.classList.remove('open');
+    };
+
+    document.getElementById('refresh-tpl-btn').onclick = refreshFromGitHub;
 
     document.getElementById('save-btn').onclick = async () => {
       const st = document.getElementById('settings-status');
@@ -869,7 +886,7 @@ if (isset($_GET['mode'])) {
           const res = await r.json();
           if (!res.ok) {
             st.textContent = 'API key error: ' + (res.error || 'failed');
-            return; // keep modal open so you see the error
+            return;
           }
         } catch {
           st.textContent = 'API key error: request failed';
