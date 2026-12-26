@@ -4,9 +4,14 @@
 
 Use your phone, tablet, laptop, or smart TV as an MMDVM live monitor. Connect it to the same Wi-Fi network as your Pi-Star and open `http://pi-star.local/webtion/` (or `http://pi-star/webtion`).
 
+### Webtion on wide screen
 ![Webtion World Map Layout](images/world-map-wide.png)
+
 ![Webtion Blue Globe Layout](images/blue-globe-wide.png)
+
+### Webtion on vertical screen
 ![Webtion World Map Layout](images/world-map-vertical.png)
+
 ![Webtion Blue Globe Layout](images/blue-globe-vertical.png)
 
 ## Architecture
