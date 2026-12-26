@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Webtion — Emerald Globe</title>
+<style>
+  :host, .eg-root {
+    --bg-deep: #021a15;
+    --bg-mid: #064e3b;
+    --card-bg: rgba(4, 38, 30, 0.72);
+    --card-border: rgba(52, 211, 153, 0.34);
+    --emerald: #34d399;
+    --emerald-bright: #6ee7b7;
+    --amber: #fbbf24;
+    --coral: #fb7185;
+    --gold: #fcd34d;
+    --text-main: #ecfdf5;
+    --text-mint: #a7f3d0;
+    --text-muted: #6ee7b7;
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+    background: radial-gradient(circle at 68% 44%, #065f46 0%, #032f25 48%, #021612 100%);
+    color: var(--text-main);
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+    user-select: none;
+    box-sizing: border-box;
+  }
+
+  .eg-root *, .eg-root *::before, .eg-root *::after { box-sizing: border-box; }
+
+  .eg-overlay {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 100%;
+    height: 100%;
+    padding: 12px 16px 14px;
+    gap: 12px;
+  }
+
+  /* Top Bar */
+  .eg-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(3, 33, 26, 0.78);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 8px 64px 8px 16px;
+    gap: 12px;
+    flex-shrink: 0;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .eg-top-left, .eg-top-right { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+
+  .eg-brand {
+    display: flex; align-items: center; gap: 6px;
+    font-weight: 600; font-size: 1.1rem; color: #d1fae5;
+    padding-right: 10px; border-right: 1px solid rgba(52, 211, 153, 0.25);
+  }
+  .eg-brand-accent { color: var(--emerald); }
+
+  .eg-badge {
+    padding: 3px 10px; border-radius: 6px; font-size: 0.7rem;
+    font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap;
+  }
+  .eg-state-badge {
+    background: rgba(16, 185, 129, 0.14); color: #a7f3d0;
+    border: 1px solid rgba(52, 211, 153, 0.32); min-width: 48px; text-align: center;
+  }
+  .eg-root[data-state="tx"] .eg-state-badge {
+    background: rgba(239, 68, 68, 0.25);
+    color: #fca5a5;
+    border-color: #ef4444;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.55);
+  }
+
+  .eg-mode-badge {
+    display: none; background: rgba(5, 150, 105, 0.24); color: var(--emerald-bright);
+    border: 1px solid rgba(52, 211, 153, 0.55);
+  }
+  .eg-mode-badge.active { display: inline-flex; align-items: center; }
+
+  .eg-disconnect {
+    background: rgba(220, 38, 38, 0.85); color: #fee2e2;
+    border: 1px solid rgba(248, 113, 113, 0.55); cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+  .eg-disconnect:hover { background: #dc2626; }
+  .eg-disconnect:active { transform: scale(0.97); }
+  .eg-disconnect.dropping { opacity: 0.6; cursor: wait; }
+
+  .eg-home-meta {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.82rem; color: #d1fae5; margin-left: 4px; white-space: nowrap;
+  }
+  .eg-home-sep { color: rgba(52, 211, 153, 0.45); }
+  .eg-home-weather { display: inline-flex; align-items: center; gap: 4px; color: var(--gold); }
+  .eg-home-clock {
+    color: #a7f3d0; font-variant-numeric: tabular-nums;
+    padding-left: 10px; border-left: 1px solid rgba(52, 211, 153, 0.25);
+  }
+  .eg-freq {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.96rem; font-weight: 600; color: var(--gold); letter-spacing: 0.03em; white-space: nowrap;
+  }
+
+  /* Main Middle Row: 50% Callsign Card + 50% Rotating Globe */
+  .eg-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    min-height: 0;
+    gap: 2vw;
+  }
+
+  .eg-talker-card {
+    flex: 1 1 50%;
+    max-width: 50%;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: clamp(14px, 1.4vw, 24px);
+    padding: clamp(16px, 2vw, 34px) clamp(18px, 2.2vw, 38px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .eg-root[data-state="tx"] .eg-talker-card {
+    border: 2px solid #ef4444;
+    box-shadow: 0 0 22px rgba(239, 68, 68, 0.5), inset 0 0 16px rgba(239, 68, 68, 0.14);
+  }
+
+  .eg-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: clamp(12px, 1.5vw, 28px);
+  }
+  .eg-card-left { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+
+  .eg-flag-row {
+    display: flex;
+    align-items: center;
+    gap: clamp(8px, 1vw, 16px);
+    margin-bottom: clamp(8px, 1vw, 18px);
+  }
+
+  .eg-flag {
+    width: clamp(58px, 6vw, 118px);
+    height: clamp(38px, 4vw, 78px);
+    object-fit: cover;
+    border-radius: clamp(4px, 0.5vw, 8px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    background: rgba(255, 255, 255, 0.06);
+    flex-shrink: 0;
+  }
+
+  .eg-dmrid {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: clamp(0.72rem, 0.92vw, 1.1rem);
+    color: #a7f3d0;
+    background: rgba(2, 26, 21, 0.72);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    padding: clamp(3px, 0.35vw, 6px) clamp(8px, 0.8vw, 14px);
+    border-radius: 5px;
+    white-space: nowrap;
+  }
+
+  .eg-callsign {
+    font-size: clamp(2.4rem, 4.4vw, 5.2rem);
+    font-weight: 700;
+    line-height: 1;
+    background: linear-gradient(90deg, #fb7185 0%, #fbbf24 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: 0.02em;
+    filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.28));
+  }
+  .eg-name {
+    font-size: clamp(1.1rem, 1.7vw, 2.1rem);
+    font-weight: 600;
+    color: #ffffff;
+    margin-top: clamp(6px, 0.7vw, 14px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .eg-location {
+    font-size: clamp(0.84rem, 1.15vw, 1.45rem);
+    color: var(--text-mint);
+    margin-top: clamp(2px, 0.35vw, 8px);
+    line-height: 1.3;
+  }
+  .eg-dist-bar {
+    margin-top: clamp(6px, 0.6vw, 12px);
+    font-size: clamp(0.82rem, 1.1vw, 1.35rem);
+    font-weight: 500;
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .eg-dist-dot { color: var(--emerald); }
+
+  .eg-card-right { display: flex; flex-direction: column; align-items: flex-end; text-align: right; flex-shrink: 0; }
+  .eg-tg-pill {
+    background: rgba(16, 185, 129, 0.18);
+    border: 1px solid rgba(52, 211, 153, 0.5);
+    color: #d1fae5;
+    padding: clamp(4px, 0.45vw, 8px) clamp(10px, 1vw, 18px);
+    border-radius: 7px;
+    font-size: clamp(0.76rem, 1vw, 1.2rem);
+    font-weight: 600;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .eg-weather-block {
+    margin-top: clamp(12px, 1.4vw, 24px);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: clamp(6px, 0.7vw, 12px);
+  }
+  .eg-weather-icon { font-size: clamp(1.7rem, 2.6vw, 3.2rem); line-height: 1; }
+  .eg-weather-temp { font-size: clamp(1.75rem, 2.7vw, 3.3rem); font-weight: 600; color: var(--gold); line-height: 1; }
+  .eg-talker-time {
+    margin-top: clamp(6px, 0.8vw, 14px);
+    font-size: clamp(1.1rem, 1.7vw, 2.1rem);
+    font-weight: 500;
+    color: #ecfdf5;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .eg-talker-date {
+    margin-top: 2px;
+    font-size: clamp(0.76rem, 1vw, 1.2rem);
+    color: var(--text-mint);
+  }
+
+  /* Globe Container: matching 50% width */
+  .eg-globe-wrap {
+    flex: 1 1 50%;
+    max-width: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 100%;
+    position: relative;
+  }
+  canvas.eg-globe-canvas {
+    width: 100%;
+    height: 100%;
+    max-width: 680px;
+    max-height: 680px;
+    display: block;
+  }
+  .eg-globe-pill {
+    position: absolute;
+    bottom: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.76rem;
+    color: #d1fae5;
+    background: rgba(2, 26, 21, 0.85);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    padding: 3px 12px;
+    border-radius: 12px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* History Card */
+  .eg-history-card {
+    background: rgba(3, 33, 26, 0.74);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 8px 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    flex-shrink: 0;
+    max-height: 36vh;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .eg-history-card::-webkit-scrollbar { display: none; }
+
+  .eg-history-header {
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em;
+    color: var(--emerald); text-transform: uppercase; padding: 2px 10px 6px;
+    border-bottom: 1px solid rgba(52, 211, 153, 0.2);
+  }
+
+  .eg-history-list { display: flex; flex-direction: column; width: 100%; }
+  .eg-hist-row {
+    display: grid;
+    grid-template-columns: 165px minmax(110px, 1fr) minmax(150px, 1.3fr) 125px 72px 66px;
+    align-items: center; gap: 12px; padding: 6px 10px;
+    border-bottom: 1px solid rgba(52, 211, 153, 0.12);
+    font-size: 1.02rem; font-weight: 400; line-height: 1.25;
+  }
+  .eg-hist-row:last-child { border-bottom: none; }
+  .eg-hist-row.is-live {
+    background: linear-gradient(90deg, rgba(251, 191, 36, 0.16) 0%, rgba(251, 191, 36, 0.03) 65%, transparent 100%);
+    border-left: 3px solid var(--amber); border-radius: 4px; padding-left: 7px;
+  }
+  .eg-hist-call-cell { display: flex; align-items: center; gap: 10px; font-weight: 600; color: #fda4af; white-space: nowrap; }
+  .eg-hist-flag { width: 24px; height: 16px; object-fit: cover; border-radius: 2px; flex-shrink: 0; }
+  .eg-hist-name { color: #ecfdf5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .eg-hist-tg { color: #a7f3d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .eg-hist-metrics {
+    text-align: right; color: var(--emerald-bright);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.88em; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .eg-hist-dur { text-align: right; color: #d1fae5; font-variant-numeric: tabular-nums; }
+  .eg-hist-ago { text-align: right; color: var(--gold); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .eg-hist-row.is-live .eg-hist-ago { color: var(--amber); }
+
+  /* Mobile / Vertical Screen: 1/3 Top+Card, 1/3 Globe, 1/3 History */
+  @media (max-width: 820px), (orientation: portrait) {
+    .eg-overlay {
+      display: grid;
+      grid-template-rows: auto auto 1fr 1fr;
+      height: 100dvh;
+      max-height: 100dvh;
+      padding: 8px 10px 10px;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .eg-topbar { flex-wrap: wrap; padding: 6px 52px 6px 10px; gap: 6px; }
+    .eg-brand { order: 1; border-right: none; padding-right: 0; font-size: 1rem; }
+    .eg-top-right { order: 1; margin-left: auto; }
+    .eg-freq { font-size: 0.88rem; }
+    .eg-top-left { order: 2; width: 100%; flex-wrap: wrap; gap: 5px; }
+    .eg-home-meta { margin-left: auto; font-size: 0.72rem; gap: 5px; }
+    .eg-home-clock { padding-left: 6px; }
+
+    .eg-main { display: contents; }
+
+    .eg-talker-card {
+      width: 100% !important;
+      max-width: 100% !important;
+      flex: none;
+      padding: 12px 14px;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .eg-card-top { gap: 10px; align-items: stretch; }
+    .eg-card-left { min-width: 0; flex: 1 1 auto; }
+    .eg-card-right { flex: 0 0 auto; max-width: 44%; justify-content: space-between; }
+
+    .eg-flag-row { gap: 8px; margin-bottom: 6px; }
+    .eg-flag { width: 48px; height: 32px; border-radius: 4px; }
+    .eg-dmrid { font-size: 0.68rem; padding: 2px 6px; }
+
+    .eg-callsign { font-size: 2rem; }
+    .eg-name { font-size: 1.05rem; margin-top: 4px; }
+    .eg-location { font-size: 0.78rem; margin-top: 2px; line-height: 1.25; }
+    .eg-dist-bar { font-size: 0.78rem; margin-top: 4px; }
+
+    .eg-tg-pill { font-size: 0.72rem; padding: 3px 8px; max-width: 100%; }
+    .eg-weather-block { margin-top: 6px; gap: 5px; }
+    .eg-weather-icon { font-size: 1.45rem; }
+    .eg-weather-temp { font-size: 1.45rem; }
+    .eg-talker-time { margin-top: 4px; font-size: 1.05rem; }
+    .eg-talker-date { font-size: 0.72rem; }
+
+    .eg-globe-wrap {
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    canvas.eg-globe-canvas { width: 100%; height: 100%; max-width: 100%; max-height: 100%; }
+    .eg-globe-pill {
+      bottom: 4px; font-size: 0.7rem; padding: 2px 10px;
+      max-width: 94%; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .eg-history-card { height: 100%; min-height: 0; max-height: none; padding: 6px 8px; overflow-y: auto; }
+    .eg-history-header { font-size: 0.68rem; padding: 2px 6px 4px; }
+    .eg-hist-row {
+      grid-template-columns: 1fr auto auto;
+      grid-template-rows: auto auto;
+      gap: 2px 10px;
+      padding: 6px 6px;
+      font-size: calc(1.02rem - 2pt);
+    }
+    .eg-hist-call-cell { grid-column: 1; grid-row: 1; }
+    .eg-hist-name { grid-column: 1; grid-row: 1; margin-left: 104px; color: #ecfdf5; }
+    .eg-hist-tg { grid-column: 1; grid-row: 2; font-size: 0.92em; color: #a7f3d0; padding-left: 34px; }
+    .eg-hist-metrics { grid-column: 2 / span 2; grid-row: 2; text-align: right; font-size: 0.88em; }
+    .eg-hist-dur { grid-column: 2; grid-row: 1; }
+    .eg-hist-ago { grid-column: 3; grid-row: 1; min-width: 38px; }
+  }
+</style>
+</head>
+<body>
+<div class="eg-root" id="egRoot" data-state="idle">
+  <div class="eg-overlay">
+    <header class="eg-topbar">
+      <div class="eg-brand">
+        <span>((<span class="eg-brand-accent">•</span>))</span>
+        <span>Webtion</span>
+      </div>
+
+      <div class="eg-top-left">
+        <span class="eg-badge eg-state-badge" id="egStateBadge">IDLE</span>
+        <span class="eg-badge eg-mode-badge" data-mode="DMR">DMR</span>
+        <span class="eg-badge eg-mode-badge" data-mode="D-STAR">D-STAR</span>
+        <span class="eg-badge eg-mode-badge" data-mode="YSF">YSF</span>
+        <span class="eg-badge eg-mode-badge" data-mode="NXDN">NXDN</span>
+        <span class="eg-badge eg-mode-badge" data-mode="P25">P25</span>
+        <button class="eg-badge eg-disconnect" id="egDisconnectBtn" type="button" title="Drop active BrandMeister call">DISCONNECT</button>
+
+        <div class="eg-home-meta">
+          <span id="egHomeGrid">LL75NB</span>
+          <span class="eg-home-sep">•</span>
+          <span class="eg-home-weather" id="egHomeWeather">--°C</span>
+          <span class="eg-home-clock" id="egHomeClock">--- -- --- --:--:--</span>
+        </div>
+      </div>
+
+      <div class="eg-top-right">
+        <span class="eg-freq" id="egFreq">-- MHz</span>
+      </div>
+    </header>
+
+    <main class="eg-main">
+      <section class="eg-talker-card">
+        <div class="eg-card-top">
+          <div class="eg-card-left">
+            <div class="eg-flag-row">
+              <img class="eg-flag" id="egFlag" alt="" src="" style="visibility:hidden">
+              <div class="eg-dmrid" id="egDmrId" style="display:none">DMR ID: —</div>
+            </div>
+            <div class="eg-callsign" id="egCallsign">—</div>
+            <div class="eg-name" id="egName">Standby</div>
+            <div class="eg-location" id="egLocation">Waiting for transmission…</div>
+            <div class="eg-dist-bar" id="egDistBar" style="display:none">
+              <span id="egDistText">Dist: —</span>
+              <span class="eg-dist-dot">•</span>
+              <span id="egBearingText">—</span>
+            </div>
+          </div>
+
+          <div class="eg-card-right">
+            <div class="eg-tg-pill" id="egTg">TG —</div>
+            <div class="eg-weather-block" id="egTalkerWeather" style="visibility:hidden">
+              <span class="eg-weather-icon" id="egTalkerWeatherIcon">☀️</span>
+              <span class="eg-weather-temp" id="egTalkerWeatherTemp">--°C</span>
+            </div>
+            <div class="eg-talker-time" id="egTalkerTime">--:--</div>
+            <div class="eg-talker-date" id="egTalkerDate">—</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="eg-globe-wrap">
+        <canvas class="eg-globe-canvas" id="egGlobeCanvas"></canvas>
+        <div class="eg-globe-pill" id="egGlobePill" style="display:none"></div>
+      </div>
+    </main>
+
+    <section class="eg-history-card">
+      <div class="eg-history-header">Last Heard History</div>
+      <div class="eg-history-list" id="egHistoryList"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  const docRoot = window.__webtionRoot || document;
+  const $ = (id) => docRoot.getElementById ? docRoot.getElementById(id) : docRoot.querySelector('#' + id);
+  const root = $('egRoot');
+  const canvas = $('egGlobeCanvas');
+  const api = window.__webtion;
+  if (!root || !canvas || !api) return;
+  const ctx = canvas.getContext('2d');
+
+  // Shared Natural Earth 110m TopoJSON cache
+  const LS_WORLD = 'webtion_world_110m_v1';
+  let worldRings = [];
+
+  function decodeTopo(topo) {
+    const tf = topo.transform;
+    const decodedArcs = topo.arcs.map(arc => {
+      let x = 0, y = 0;
+      return arc.map(pt => {
+        x += pt[0]; y += pt[1];
+        return [x * tf.scale[0] + tf.translate[0], y * tf.scale[1] + tf.translate[1]];
+      });
+    });
+    const stitch = (indices) => {
+      const out = [];
+      for (const idx of indices) {
+        const arc = idx < 0 ? decodedArcs[~idx].slice().reverse() : decodedArcs[idx];
+        for (let i = (out.length ? 1 : 0); i < arc.length; i++) out.push(arc[i]);
+      }
+      return out;
+    };
+    const rings = [];
+    const geoms = (topo.objects.land || topo.objects.countries).geometries || [topo.objects.land];
+    for (const g of geoms) {
+      if (!g) continue;
+      if (g.type === 'Polygon') rings.push(stitch(g.arcs[0]));
+      else if (g.type === 'MultiPolygon') {
+        for (const poly of g.arcs) rings.push(stitch(poly[0]));
+      }
+    }
+    return rings;
+  }
+
+  async function loadWorld() {
+    try {
+      const cached = localStorage.getItem(LS_WORLD);
+      if (cached) {
+        worldRings = decodeTopo(JSON.parse(cached));
+        return;
+      }
+    } catch {}
+    try {
+      const r = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
+      if (r.ok) {
+        const topo = await r.json();
+        try { localStorage.setItem(LS_WORLD, JSON.stringify(topo)); } catch {}
+        worldRings = decodeTopo(topo);
+      }
+    } catch (e) {
+      console.warn('Could not load world-atlas coastlines:', e);
+    }
+  }
+  loadWorld();
+
+  let s = api.getState();
+  let curLat = s.homeCoord.lat;
+  let curLon = s.homeCoord.lon;
+  let rafId = null;
+
+  $('egDisconnectBtn').addEventListener('click', async () => {
+    const btn = $('egDisconnectBtn');
+    if (btn.classList.contains('dropping')) return;
+    btn.classList.add('dropping');
+    const orig = btn.textContent;
+    btn.textContent = '…';
+    try {
+      const d = await api.disconnect();
+      btn.textContent = d.ok ? 'OK!' : 'ERR';
+    } catch { btn.textContent = 'ERR'; }
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove('dropping'); }, 1500);
+  });
+
+  api.onUpdate((st) => {
+    s = st;
+    root.setAttribute('data-state', s.isTx ? 'tx' : 'idle');
+    $('egStateBadge').textContent = s.isTx ? 'TX' : 'IDLE';
+    $('egHomeGrid').textContent = s.homeGrid;
+    $('egHomeClock').textContent = s.homeClock;
+    $('egFreq').textContent = s.freq;
+    if (s.homeWeather && s.homeWeather.temp !== null) {
+      $('egHomeWeather').textContent = `${s.homeWeather.icon} ${s.homeWeather.temp}°C`;
+    }
+
+    docRoot.querySelectorAll('.eg-mode-badge').forEach(el => {
+      el.classList.toggle('active', s.isTx && s.mode.toUpperCase().includes(el.getAttribute('data-mode')));
+    });
+
+    $('egCallsign').textContent = s.call;
+    $('egName').textContent = s.name;
+    $('egLocation').textContent = s.location;
+    $('egTg').textContent = s.tg;
+
+    if (s.iso && s.call !== '—') {
+      $('egFlag').src = `https://flagcdn.com/w160/${s.iso}.png`;
+      $('egFlag').style.visibility = 'visible';
+    }
+
+    if (s.dmrId) {
+      $('egDmrId').style.display = 'inline-block';
+      $('egDmrId').textContent = s.dmrId;
+    } else {
+      $('egDmrId').style.display = 'none';
+    }
+
+    if (s.distKm !== null && s.bearing !== null) {
+      $('egDistBar').style.display = 'flex';
+      $('egDistText').textContent = `Dist: ${s.distKm.toLocaleString()} km`;
+      $('egBearingText').textContent = `${s.bearing}°`;
+      $('egGlobePill').style.display = 'block';
+      $('egGlobePill').textContent = `${s.label || s.call} • ${s.distKm.toLocaleString()} km`;
+    } else {
+      $('egGlobePill').style.display = 'none';
+    }
+
+    if (s.talkerWeather && s.talkerWeather.temp !== null) {
+      $('egTalkerWeatherIcon').textContent = s.talkerWeather.icon;
+      $('egTalkerWeatherTemp').textContent = `${s.talkerWeather.temp}°C`;
+      $('egTalkerWeather').style.visibility = 'visible';
+    }
+    $('egTalkerTime').textContent = s.talkerTime;
+    $('egTalkerDate').textContent = s.talkerDate;
+
+    $('egHistoryList').innerHTML = (s.history || []).map(row => `
+      <div class="eg-hist-row${row.isLive ? ' is-live' : ''}">
+        <div class="eg-hist-call-cell">
+          <img class="eg-hist-flag" src="https://flagcdn.com/w40/${row.iso}.png" alt="" loading="lazy">
+          <span>${row.call}</span>
+        </div>
+        <div class="eg-hist-name">${row.name}</div>
+        <div class="eg-hist-tg">${row.tg}</div>
+        <div class="eg-hist-metrics">${row.metrics || ''}</div>
+        <div class="eg-hist-dur">${row.dur}</div>
+        <div class="eg-hist-ago">${row.ago}</div>
+      </div>`).join('');
+  });
+
+  function shortestLonDelta(from, to) {
+    return ((to - from + 540) % 360) - 180;
+  }
+
+  function orthoProject(lat, lon, cLat, cLon, r, cx, cy) {
+    const rad = Math.PI / 180;
+    const p = lat * rad, l = lon * rad, p0 = cLat * rad, l0 = cLon * rad;
+    const cosC = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l - l0);
+    return {
+      x: cx + r * Math.cos(p) * Math.sin(l - l0),
+      y: cy - r * (Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l - l0)),
+      vis: cosC >= 0
+    };
+  }
+
+  function drawFrame(nowMs) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) {
+      rafId = requestAnimationFrame(drawFrame);
+      return;
+    }
+    const tw = Math.round(rect.width * dpr);
+    const th = Math.round(rect.height * dpr);
+    if (canvas.width !== tw || canvas.height !== th) {
+      canvas.width = tw; canvas.height = th;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    const target = s.coord || s.homeCoord;
+    curLon = ((curLon + shortestLonDelta(curLon, target.lon) * 0.055 + 540) % 360) - 180;
+    curLat += (target.lat - curLat) * 0.055;
+
+    const cx = rect.width / 2;
+    const cy = rect.height / 2;
+    const r = Math.min(cx, cy) - 10;
+
+    // Outer phosphor rim glow
+    const halo = ctx.createRadialGradient(cx, cy, r * 0.92, cx, cy, r + 12);
+    halo.addColorStop(0, 'rgba(52, 211, 153, 0.36)');
+    halo.addColorStop(1, 'rgba(52, 211, 153, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(cx, cy, r + 12, 0, Math.PI * 2); ctx.fill();
+
+    // Sphere shading: #064e3b -> #022c22
+    const ocean = ctx.createRadialGradient(cx - r * 0.32, cy - r * 0.32, r * 0.08, cx, cy, r);
+    ocean.addColorStop(0, '#0f766e');
+    ocean.addColorStop(0.55, '#064e3b');
+    ocean.addColorStop(1, '#022c22');
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = ocean; ctx.fill();
+
+    // Subtle graticule lines
+    ctx.strokeStyle = 'rgba(110, 231, 183, 0.14)';
+    ctx.lineWidth = 0.7;
+    for (let lat = -60; lat <= 60; lat += 30) {
+      ctx.beginPath(); let pen = false;
+      for (let lon = -180; lon <= 180; lon += 6) {
+        const p = orthoProject(lat, lon, curLat, curLon, r, cx, cy);
+        if (p.vis) { pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; }
+        else pen = false;
+      }
+      ctx.stroke();
+    }
+    for (let lon = -180; lon < 180; lon += 30) {
+      ctx.beginPath(); let pen = false;
+      for (let lat = -90; lat <= 90; lat += 6) {
+        const p = orthoProject(lat, lon, curLat, curLon, r, cx, cy);
+        if (p.vis) { pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; }
+        else pen = false;
+      }
+      ctx.stroke();
+    }
+
+    // Phosphor coastlines
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.28)';
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+    ctx.lineWidth = 0.9;
+    for (const ring of worldRings) {
+      ctx.beginPath(); let pen = false;
+      for (let i = 0; i < ring.length; i++) {
+        const [lon, lat] = ring[i];
+        const p = orthoProject(lat, lon, curLat, curLon, r, cx, cy);
+        if (p.vis) { pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; }
+        else pen = false;
+      }
+      ctx.stroke();
+      ctx.fill();
+    }
+
+    // Great-circle arc between Home and Talker
+    const homeP = orthoProject(s.homeCoord.lat, s.homeCoord.lon, curLat, curLon, r, cx, cy);
+    const talkP = orthoProject(target.lat, target.lon, curLat, curLon, r, cx, cy);
+    const { km } = api.haversine(s.homeCoord, target);
+
+    if (km > 15) {
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.lineDashOffset = -(nowMs * 0.025);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      let pen = false;
+      const steps = 40;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const lat = s.homeCoord.lat + (target.lat - s.homeCoord.lat) * t;
+        const lon = s.homeCoord.lon + shortestLonDelta(s.homeCoord.lon, target.lon) * t;
+        const p = orthoProject(lat, lon, curLat, curLon, r, cx, cy);
+        if (p.vis) { pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; }
+        else pen = false;
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (homeP.vis) {
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(homeP.x, homeP.y, 4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    if (talkP.vis) {
+      if (s.isTx) {
+        const t = (nowMs % 1800) / 1800;
+        ctx.strokeStyle = `rgba(251, 113, 133, ${((1 - t) * 0.78).toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(talkP.x, talkP.y, 6 + t * 28, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.arc(talkP.x, talkP.y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(talkP.x, talkP.y, 2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.restore();
+
+    // Crisp rim outline
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+
+    rafId = requestAnimationFrame(drawFrame);
+  }
+
+  rafId = requestAnimationFrame(drawFrame);
+
+  window.__webtionCleanup = function () {
+    if (rafId) cancelAnimationFrame(rafId);
+  };
+})();
+</script>
+</body>
+</html>
