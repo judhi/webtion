@@ -159,15 +159,6 @@
     gap: clamp(12px, 1.5vw, 28px);
   }
   .wm-card-left { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-  .wm-flag {
-    width: clamp(58px, 6vw, 114px);
-    height: clamp(38px, 4vw, 76px);
-    object-fit: cover;
-    border-radius: clamp(4px, 0.5vw, 8px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-    margin-bottom: clamp(8px, 1vw, 16px);
-    background: rgba(255, 255, 255, 0.05);
-  }
   .wm-callsign {
     font-size: clamp(2.4rem, 4.4vw, 5rem);
     font-weight: 600;
@@ -251,9 +242,17 @@
     white-space: nowrap;
   }
   .wm-dist-dot { color: var(--cyan); }
+  .wm-flag {
+    width: clamp(58px, 6vw, 114px);
+    height: clamp(38px, 4vw, 76px);
+    object-fit: cover;
+    border-radius: clamp(4px, 0.5vw, 8px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
   .wm-dmrid {
     display: inline-block;
-    margin-top: clamp(6px, 0.7vw, 12px);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: clamp(0.72rem, 0.92vw, 1.08rem);
     font-weight: 400;
@@ -264,7 +263,6 @@
     border-radius: 5px;
     white-space: nowrap;
   }
-
   .wm-history-card {
     background: rgba(4, 9, 18, 0.36);
     border: 1px solid var(--card-border);
@@ -318,7 +316,27 @@
     .wm-home-clock { padding-left: 6px; }
     .wm-main { flex-direction: column; align-items: stretch; flex: none; gap: 10px; }
     .wm-talker-card { width: 100%; max-width: 100%; flex: none; padding: 14px 16px; border-radius: 14px; }
-    .wm-flag { width: 54px; height: 36px; margin-bottom: 8px; }
+    .wm-flag {
+    width: clamp(58px, 6vw, 114px);
+    height: clamp(38px, 4vw, 76px);
+    object-fit: cover;
+    border-radius: clamp(4px, 0.5vw, 8px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .wm-dmrid {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: clamp(0.72rem, 0.92vw, 1.08rem);
+    font-weight: 400;
+    color: #94a3b8;
+    background: rgba(2, 6, 23, 0.42);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    padding: clamp(3px, 0.35vw, 6px) clamp(8px, 0.8vw, 14px);
+    border-radius: 5px;
+    white-space: nowrap;
+  }
     .wm-callsign { font-size: 2.1rem; }
     .wm-name { font-size: 1.1rem; margin-top: 5px; }
     .wm-location { font-size: 0.82rem; }
@@ -328,7 +346,7 @@
     .wm-talker-time { font-size: 1.1rem; margin-top: 6px; }
     .wm-talker-date { font-size: 0.74rem; }
     .wm-dist-bar { font-size: 0.76rem; margin-top: 6px; }
-    .wm-dmrid { font-size: 0.7rem; margin-top: 5px; padding: 2px 7px; }
+    
     .wm-history-card { max-height: none; padding: 4px 8px; }
     .wm-hist-row {
       grid-template-columns: 1fr auto auto;
@@ -383,7 +401,10 @@
       <section class="wm-talker-card">
         <div class="wm-card-top">
           <div class="wm-card-left">
-            <img class="wm-flag" id="wmFlag" alt="" src="" style="visibility:hidden">
+            <div class="wm-flag-row">
+              <img class="wm-flag" id="wmFlag" alt="" src="" style="visibility:hidden">
+              <div class="wm-dmrid" id="wmDmrId" style="display:none">DMR ID: —</div>
+            </div>
             <div class="wm-callsign" id="wmCallsign">—</div>
             <div class="wm-name" id="wmName">Standby</div>
             <div class="wm-location" id="wmLocation">Waiting for transmission…</div>
