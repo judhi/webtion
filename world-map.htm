@@ -1,58 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Webtion — World Map</title>
 <style>
-  :host {
+  :root {
     --bg-dark: #060b14;
-    --card-bg: rgba(11, 20, 38, 0.78);
-    --card-border: rgba(56, 189, 248, 0.22);
+    --card-bg: rgba(11, 20, 38, 0.72);
+    --card-border: rgba(56, 189, 248, 0.18);
     --emerald: #10b981;
     --emerald-bright: #34d399;
     --cyan: #38bdf8;
     --text-main: #f1f5f9;
     --text-muted: #94a3b8;
+  }
 
-    display: block;
-    width: 100vw;
-    height: 100vh;
-    background: radial-gradient(circle at 55% 40%, #0d1f36 0%, #081224 55%, #040811 100%);
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-dark);
     color: var(--text-main);
     font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
     overflow: hidden;
     user-select: none;
-    box-sizing: border-box;
   }
 
-  .nx-screen, .nx-screen *, .nx-screen *::before, .nx-screen *::after {
-    box-sizing: border-box;
-  }
-
-  .nx-screen {
+  .wm-root {
     position: relative;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
     width: 100vw;
     height: 100vh;
-    padding: 12px 16px 14px;
-    gap: 12px;
     overflow: hidden;
   }
 
-  /* Background Globe / Map Canvas */
-  .wm-bg-canvas {
+  /* Full-screen Smooth Panning World Map Canvas */
+  canvas.wm-map-canvas {
     position: absolute;
-    left: 50%;
-    top: 42%;
-    transform: translate(-50%, -50%);
-    width: min(62vw, 560px);
-    height: min(62vw, 560px);
-    z-index: 0;
-    opacity: 0.92;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
     pointer-events: none;
   }
 
-  /* Foreground UI */
-  .wm-topbar, .wm-main, .wm-history-card {
+  /* UI Overlay Layer */
+  .wm-overlay {
     position: relative;
     z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 100%;
+    height: 100%;
+    padding: 12px 16px 14px;
+    gap: 12px;
   }
 
   /* Top Status Bar */
@@ -60,10 +65,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: rgba(9, 17, 32, 0.82);
+    background: rgba(9, 17, 32, 0.78);
     border: 1px solid var(--card-border);
     border-radius: 12px;
-    padding: 8px 54px 8px 16px; /* room for floating #gear-btn in index.php */
+    padding: 8px 16px;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     gap: 12px;
@@ -107,7 +112,7 @@
     min-width: 50px;
     text-align: center;
   }
-  .nx-screen[data-state="tx"] .wm-state-badge {
+  .wm-root[data-state="tx"] .wm-state-badge {
     background: rgba(16, 185, 129, 0.2);
     color: var(--emerald-bright);
     border-color: rgba(52, 211, 153, 0.55);
@@ -142,12 +147,14 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.86rem;
+    font-size: 0.84rem;
     color: #e2e8f0;
     font-weight: 600;
     margin-left: 4px;
     white-space: nowrap;
   }
+  .wm-home-sep { color: rgba(148, 163, 184, 0.4); }
+  .wm-home-weather { display: inline-flex; align-items: center; gap: 4px; }
   .wm-home-clock {
     color: #cbd5e1;
     font-variant-numeric: tabular-nums;
@@ -178,7 +185,7 @@
   /* Talker Card */
   .wm-talker-card {
     pointer-events: auto;
-    width: 370px;
+    width: 375px;
     max-width: 100%;
     background: var(--card-bg);
     border: 1px solid var(--card-border);
@@ -189,7 +196,7 @@
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
 
   .wm-card-top {
@@ -199,13 +206,69 @@
     gap: 12px;
   }
 
+  .wm-card-left {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+
   .wm-flag {
     width: 68px;
     height: 45px;
     object-fit: cover;
     border-radius: 5px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    margin-bottom: 10px;
     background: rgba(255, 255, 255, 0.06);
+  }
+
+  .wm-callsign {
+    font-size: 2.55rem;
+    font-weight: 900;
+    line-height: 1;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+    text-shadow: 0 0 22px rgba(52, 211, 153, 0.25);
+  }
+
+  .wm-name {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin-top: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .wm-location {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+
+  .wm-dmrid {
+    display: inline-block;
+    align-self: flex-start;
+    margin-top: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    color: #94a3b8;
+    background: rgba(2, 6, 23, 0.45);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    padding: 3px 8px;
+    border-radius: 5px;
+  }
+
+  /* Right side of talker card: TG pill + larger borderless weather + time/date */
+  .wm-card-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    flex-shrink: 0;
   }
 
   .wm-tg-pill {
@@ -217,63 +280,62 @@
     font-size: 0.78rem;
     font-weight: 700;
     white-space: nowrap;
-    max-width: 195px;
+    max-width: 175px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .wm-callsign {
-    font-size: 2.55rem;
-    font-weight: 900;
+  .wm-weather-block {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    background: transparent;
+    border: none;
+    padding: 0;
+  }
+  .wm-weather-icon {
+    font-size: 2.1rem;
     line-height: 1;
-    color: #ffffff;
+    filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.25));
+  }
+  .wm-weather-temp {
+    font-size: 2.1rem;
+    font-weight: 800;
+    color: #f8fafc;
+    line-height: 1;
     letter-spacing: -0.02em;
-    text-shadow: 0 0 22px rgba(52, 211, 153, 0.25);
-    margin-top: 4px;
   }
 
-  .wm-name {
-    font-size: 1.2rem;
+  .wm-talker-time {
+    margin-top: 8px;
+    font-size: 1.25rem;
     font-weight: 700;
     color: #f1f5f9;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
   }
-
-  .wm-location {
-    font-size: 0.9rem;
-    color: var(--text-muted);
-    line-height: 1.3;
-  }
-
-  .wm-dmrid {
-    display: inline-block;
-    align-self: flex-start;
-    margin-top: 4px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  .wm-talker-date {
+    margin-top: 2px;
     font-size: 0.8rem;
-    color: #94a3b8;
-    background: rgba(2, 6, 23, 0.45);
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    padding: 3px 8px;
-    border-radius: 5px;
+    color: var(--text-muted);
   }
 
   .wm-dist-bar {
-    margin-top: 6px;
+    margin-top: 4px;
     padding-top: 10px;
     border-top: 1px solid rgba(148, 163, 184, 0.16);
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     color: #cbd5e1;
     font-weight: 600;
     display: flex;
-    justify-content: space-between;
     align-items: center;
     gap: 8px;
   }
+  .wm-dist-dot { color: var(--emerald-bright); }
 
-  /* Gauges Card */
+  /* BER / LOSS Gauges Card */
   .wm-gauges-card {
     pointer-events: auto;
     background: var(--card-bg);
@@ -287,35 +349,19 @@
     align-items: center;
     gap: 18px;
   }
-
-  .wm-gauge {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    width: 84px;
-  }
-  .wm-gauge svg {
-    width: 82px;
-    height: 82px;
-  }
-  .wm-gauge-val {
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: #f8fafc;
-    font-variant-numeric: tabular-nums;
-  }
+  .wm-gauge { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .wm-gauge svg { width: 78px; height: 78px; }
   .wm-gauge-label {
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     color: var(--text-muted);
     text-transform: uppercase;
   }
 
-  /* Headerless Last 10 Talkers Table (+2pt larger font) */
+  /* Headerless Last 10 Talkers List (+2pt larger font) */
   .wm-history-card {
-    background: rgba(9, 17, 32, 0.82);
+    background: rgba(9, 17, 32, 0.76);
     border: 1px solid var(--card-border);
     border-radius: 14px;
     padding: 6px 12px;
@@ -326,173 +372,709 @@
     max-height: 36vh;
     overflow-y: auto;
   }
-
-  .wm-history-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 1.02rem; /* +2pt bump */
-    line-height: 1.3;
+  .wm-history-list { display: flex; flex-direction: column; width: 100%; }
+  .wm-hist-row {
+    display: grid;
+    grid-template-columns: 165px minmax(110px, 1fr) minmax(170px, 1.4fr) 74px 66px;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.09);
+    font-size: 1.05rem; /* +2pt bump */
+    line-height: 1.25;
   }
-  .wm-history-table tr {
-    border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  .wm-hist-row:last-child { border-bottom: none; }
+  .wm-hist-row.is-live {
+    background: linear-gradient(90deg, rgba(16, 185, 129, 0.16) 0%, rgba(16, 185, 129, 0.03) 65%, transparent 100%);
+    border-left: 3px solid var(--emerald-bright);
+    border-radius: 4px;
+    padding-left: 7px;
   }
-  .wm-history-table tr:last-child {
-    border-bottom: none;
-  }
-  .wm-history-table td {
-    padding: 6px 8px;
-    white-space: nowrap;
-  }
-  .nx-lh-call {
+  .wm-hist-call-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     font-weight: 800;
     color: #f8fafc;
+    white-space: nowrap;
   }
-  .nx-lh-link {
-    color: #f8fafc;
-    text-decoration: none;
-  }
-  .nx-lh-link:hover { color: var(--cyan); }
-  .nx-lh-tg { color: #cbd5e1; }
-  .nx-lh-src { display: none; } /* hide source column */
-  .nx-lh-right {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    color: #93c5fd;
-    font-weight: 600;
-  }
+  .wm-hist-flag { width: 24px; height: 16px; object-fit: cover; border-radius: 2px; flex-shrink: 0; }
+  .wm-hist-name { color: #e2e8f0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wm-hist-tg { color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wm-hist-dur { text-align: right; color: #cbd5e1; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .wm-hist-ago { text-align: right; color: #7dd3fc; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .wm-hist-row.is-live .wm-hist-ago { color: var(--emerald-bright); }
 
   /* Mobile Responsive */
   @media (max-width: 820px) {
-    .nx-screen {
-      padding: 8px 10px 10px;
-      gap: 8px;
-      overflow-y: auto;
-    }
-    .wm-bg-canvas {
-      top: 52%;
-      width: 82vw;
-      height: 82vw;
-    }
-    .wm-topbar {
-      flex-wrap: wrap;
-      padding: 8px 50px 8px 12px;
-      gap: 8px;
-    }
-    .wm-top-left {
-      order: 2;
-      width: 100%;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .wm-brand {
-      order: 1;
-      border-right: none;
-      padding-right: 0;
-    }
-    .wm-top-right {
-      order: 1;
-      margin-left: auto;
-    }
-    .wm-main {
-      flex-direction: column;
-      align-items: stretch;
-      flex: none;
-      gap: 10px;
-    }
-    .wm-talker-card {
-      width: 100%;
-      padding: 14px 16px;
-    }
+    .wm-overlay { padding: 8px 10px 10px; gap: 8px; overflow-y: auto; }
+    .wm-topbar { flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
+    .wm-top-left { order: 2; width: 100%; flex-wrap: wrap; gap: 6px; justify-content: flex-start; }
+    .wm-brand { order: 1; border-right: none; padding-right: 0; }
+    .wm-top-right { order: 1; margin-left: auto; }
+    .wm-home-meta { margin-left: auto; font-size: 0.78rem; }
+    .wm-home-clock { padding-left: 6px; }
+    .wm-main { flex-direction: column; align-items: stretch; flex: none; gap: 10px; }
+    .wm-talker-card { width: 100%; padding: 14px 16px; }
     .wm-callsign { font-size: 2.1rem; }
-    .wm-gauges-card {
-      align-self: flex-end;
-      padding: 8px 12px;
-      gap: 12px;
-      margin-top: 120px;
-    }
-    .wm-gauge { width: 66px; }
-    .wm-gauge svg { width: 60px; height: 60px; }
+    .wm-weather-icon, .wm-weather-temp { font-size: 1.75rem; }
+    .wm-gauges-card { align-self: flex-end; padding: 8px 12px; gap: 12px; margin-top: 130px; }
+    .wm-gauge svg { width: 58px; height: 58px; }
     .wm-history-card { max-height: none; padding: 4px 8px; }
-    .wm-history-table { font-size: 1rem; }
+    .wm-hist-row {
+      grid-template-columns: 1fr auto auto;
+      grid-template-rows: auto auto;
+      gap: 2px 10px;
+      padding: 8px 8px;
+      font-size: 1.02rem;
+    }
+    .wm-hist-call-cell { grid-column: 1; grid-row: 1; }
+    .wm-hist-name { grid-column: 1; grid-row: 1; margin-left: 112px; color: #cbd5e1; font-weight: 500; }
+    .wm-hist-tg { grid-column: 1 / span 3; grid-row: 2; font-size: 0.88rem; color: #94a3b8; padding-left: 34px; }
+    .wm-hist-dur { grid-column: 2; grid-row: 1; }
+    .wm-hist-ago { grid-column: 3; grid-row: 1; min-width: 40px; }
   }
 </style>
+</head>
+<body>
+<div class="wm-root" id="wmRoot" data-state="idle">
+  <canvas class="wm-map-canvas" id="wmMapCanvas"></canvas>
 
-<div class="nx-screen" data-state="idle">
-  <!-- Canvas Globe / World Map powered natively by index.php -->
-  <canvas class="wm-bg-canvas" data-globe></canvas>
-
-  <!-- Top Status Bar -->
-  <header class="wm-topbar">
-    <div class="wm-brand">
-      <span>((<span class="wm-brand-accent">•</span>))</span>
-      <span>Webtion</span>
-    </div>
-
-    <div class="wm-top-left">
-      <span class="wm-badge wm-state-badge" data-bind="status">IDLE</span>
-      <span class="wm-badge wm-mode-badge" data-mode="DMR">DMR</span>
-      <span class="wm-badge wm-mode-badge" data-mode="D-STAR">D-STAR</span>
-      <span class="wm-badge wm-mode-badge" data-mode="YSF">YSF</span>
-      <span class="wm-badge wm-mode-badge" data-mode="NXDN">NXDN</span>
-      <span class="wm-badge wm-mode-badge" data-mode="P25">P25</span>
-
-      <button class="wm-badge wm-disconnect" type="button" data-action="disconnect">DISCONNECT</button>
-
-      <div class="wm-home-meta">
-        <span data-bind="grid">LL75</span>
-        <span class="wm-home-clock" data-bind="clock">--:--:--</span>
+  <div class="wm-overlay">
+    <!-- Top Status Bar -->
+    <header class="wm-topbar">
+      <div class="wm-brand">
+        <span>((<span class="wm-brand-accent">•</span>))</span>
+        <span>Webtion</span>
       </div>
-    </div>
 
-    <div class="wm-top-right">
-      <span class="wm-freq" data-bind="freq">-- MHz</span>
-    </div>
-  </header>
+      <div class="wm-top-left">
+        <span class="wm-badge wm-state-badge" id="wmStateBadge">IDLE</span>
+        <span class="wm-badge wm-mode-badge" data-mode="DMR">DMR</span>
+        <span class="wm-badge wm-mode-badge" data-mode="D-STAR">D-STAR</span>
+        <span class="wm-badge wm-mode-badge" data-mode="YSF">YSF</span>
+        <span class="wm-badge wm-mode-badge" data-mode="NXDN">NXDN</span>
+        <span class="wm-badge wm-mode-badge" data-mode="P25">P25</span>
 
-  <!-- Middle Area -->
-  <main class="wm-main">
-    <section class="wm-talker-card">
-      <div class="wm-card-top">
-        <img class="wm-flag" data-bind="flag_url" alt="" src="https://flagcdn.com/w160/un.png">
-        <div class="wm-tg-pill" data-bind="target">No Active Traffic</div>
+        <button class="wm-badge wm-disconnect" id="wmDisconnectBtn" type="button" title="Drop active BrandMeister call">DISCONNECT</button>
+
+        <div class="wm-home-meta">
+          <span id="wmHomeGrid">LL75NB</span>
+          <span class="wm-home-sep">•</span>
+          <span class="wm-home-weather" id="wmHomeWeather">--°C</span>
+          <span class="wm-home-clock" id="wmHomeClock">--- -- --- --:--:--</span>
+        </div>
       </div>
-      <div class="wm-callsign" data-bind="callsign">---</div>
-      <div class="wm-name" data-bind="name">Standby</div>
-      <div class="wm-location" data-bind="location">Waiting for transmission…</div>
-      <div class="wm-dmrid" data-bind="dmr_id">DMR ID: ---</div>
-      <div class="wm-dist-bar">
-        <span>Distance: <strong data-bind="distance">-- km</strong></span>
-        <span data-bind="duration">--</span>
+
+      <div class="wm-top-right">
+        <span class="wm-freq" id="wmFreq">-- MHz</span>
       </div>
+    </header>
+
+    <!-- Middle Area -->
+    <main class="wm-main">
+      <section class="wm-talker-card">
+        <div class="wm-card-top">
+          <div class="wm-card-left">
+            <img class="wm-flag" id="wmFlag" alt="" src="" style="visibility:hidden">
+            <div class="wm-callsign" id="wmCallsign">—</div>
+            <div class="wm-name" id="wmName">Standby</div>
+            <div class="wm-location" id="wmLocation">Waiting for transmission…</div>
+            <div class="wm-dmrid" id="wmDmrId" style="display:none">DMR ID: —</div>
+          </div>
+
+          <div class="wm-card-right">
+            <div class="wm-tg-pill" id="wmTg">TG —</div>
+            <div class="wm-weather-block" id="wmTalkerWeather" style="visibility:hidden">
+              <span class="wm-weather-icon" id="wmTalkerWeatherIcon">☀️</span>
+              <span class="wm-weather-temp" id="wmTalkerWeatherTemp">--°C</span>
+            </div>
+            <div class="wm-talker-time" id="wmTalkerTime">--:--</div>
+            <div class="wm-talker-date" id="wmTalkerDate">—</div>
+          </div>
+        </div>
+
+        <div class="wm-dist-bar" id="wmDistBar" style="display:none">
+          <span id="wmDistText">Distance: —</span>
+          <span class="wm-dist-dot">•</span>
+          <span id="wmBearingText">Bearing: —</span>
+        </div>
+      </section>
+
+      <aside class="wm-gauges-card">
+        <div class="wm-gauge">
+          <svg viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="10"/>
+            <circle id="wmBerArc" cx="50" cy="50" r="40" fill="none" stroke="#f59e0b" stroke-width="10"
+                    stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="251.2"
+                    transform="rotate(-90 50 50)"/>
+            <text id="wmBerText" x="50" y="55" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="800">0%</text>
+          </svg>
+          <span class="wm-gauge-label">BER</span>
+        </div>
+
+        <div class="wm-gauge">
+          <svg viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="10"/>
+            <circle id="wmLossArc" cx="50" cy="50" r="40" fill="none" stroke="#10b981" stroke-width="10"
+                    stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="251.2"
+                    transform="rotate(-90 50 50)"/>
+            <text id="wmLossText" x="50" y="55" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="800">0%</text>
+          </svg>
+          <span class="wm-gauge-label">LOSS</span>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Headerless Last 10 Talkers List -->
+    <section class="wm-history-card">
+      <div class="wm-history-list" id="wmHistoryList"></div>
     </section>
-
-    <aside class="wm-gauges-card">
-      <div class="wm-gauge">
-        <svg viewBox="0 0 100 100">
-          <path d="M 18 82 A 40 40 0 1 1 82 82" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="8" stroke-linecap="round"/>
-          <line data-dial="ber" x1="50" y1="50" x2="50" y2="16" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" transform="rotate(-135 50 50)"/>
-          <circle cx="50" cy="50" r="5" fill="#f8fafc"/>
-        </svg>
-        <div class="wm-gauge-val" data-bind="ber">--</div>
-        <div class="wm-gauge-label">BER</div>
-      </div>
-
-      <div class="wm-gauge">
-        <svg viewBox="0 0 100 100">
-          <path d="M 18 82 A 40 40 0 1 1 82 82" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="8" stroke-linecap="round"/>
-          <line data-dial="loss" x1="50" y1="50" x2="50" y2="16" stroke="#10b981" stroke-width="3.5" stroke-linecap="round" transform="rotate(-135 50 50)"/>
-          <circle cx="50" cy="50" r="5" fill="#f8fafc"/>
-        </svg>
-        <div class="wm-gauge-val" data-bind="loss">--</div>
-        <div class="wm-gauge-label">LOSS</div>
-      </div>
-    </aside>
-  </main>
-
-  <!-- Headerless Last 10 Talkers List -->
-  <section class="wm-history-card">
-    <table class="wm-history-table">
-      <tbody data-bind="last_heard"></tbody>
-    </table>
-  </section>
+  </div>
 </div>
+
+<script>
+(function () {
+  const HOME_GRID = 'LL75NB';
+  const HOME_COORD = { lat: 25.075, lon: 55.145 }; // Dubai LL75NB
+
+  // Detailed world polygons [lon, lat] including full Indonesian archipelago
+  const LAND_POLYGONS = [
+    // North America
+    [[-168,66],[-162,70],[-150,70],[-140,70],[-128,70],[-115,69],[-100,69],[-85,68],[-78,63],[-72,61],[-64,60],[-56,52],[-54,48],[-60,46],[-66,44],[-70,42],[-74,40],[-75,35],[-80,32],[-81,25],[-83,29],[-88,30],[-95,29],[-97,26],[-96,20],[-91,18],[-87,21],[-88,16],[-83,14],[-83,10],[-78,8],[-80,7],[-85,10],[-87,13],[-93,15],[-100,17],[-105,20],[-109,24],[-112,29],[-114,31],[-117,32],[-121,35],[-124,40],[-125,49],[-130,54],[-136,58],[-144,60],[-152,60],[-158,56],[-164,55],[-166,60],[-165,64]],
+    // Baja California
+    [[-117,32],[-114,31],[-112,28],[-109,23],[-111,23],[-114,27],[-116,30]],
+    // Cuba / Hispaniola
+    [[-85,22],[-81,23],[-76,21],[-74,20],[-77,19.5],[-82,21.5],[-85,21.5]],
+    [[-74,19],[-68,19],[-68.5,18],[-72,18],[-74.5,18.2]],
+    // Greenland & Iceland
+    [[-44,60],[-34,66],[-22,70],[-18,76],[-22,82],[-40,83],[-58,82],[-70,76],[-60,72],[-54,66],[-50,61]],
+    [[-24,64],[-20,66],[-14,66],[-14,64],[-19,63.5],[-23,63.8]],
+    // South America
+    [[-78,9],[-72,12],[-62,10],[-54,6],[-50,0],[-41,-3],[-35,-6],[-35,-9],[-39,-15],[-41,-22],[-48,-26],[-53,-34],[-58,-38],[-65,-42],[-67,-48],[-67,-55],[-72,-54],[-75,-48],[-73,-40],[-71,-32],[-70,-22],[-71,-18],[-78,-12],[-81,-5],[-79,1],[-78,5]],
+    // Europe
+    [[-9,37],[-9,43],[-2,43],[3,43],[6,43],[9,44],[12,44],[14,45],[13,41],[16,40],[18,40],[16,38],[14,41],[13,44],[15,45],[19,42],[20,39],[23,37],[26,40],[29,41],[28,45],[31,46],[37,46],[42,42],[40,46],[46,48],[44,53],[38,57],[30,60],[24,60],[21,61],[21,65],[25,66],[28,70],[20,70],[15,68],[11,64],[6,61],[5,59],[8,58],[11,59],[12,56],[10,55],[10,57],[8,55],[8,53],[5,53],[2,51],[-1,49],[-5,48],[-3,45],[-8,43],[-9,40]],
+    // Sicily, Sardinia, UK, Ireland
+    [[12,37.8],[15.6,38.2],[15.2,36.7],[12.5,37.1]],
+    [[8.2,41.2],[9.8,41],[9.6,39],[8.2,39]],
+    [[-5.7,50],[-1.5,50.8],[1.7,51.3],[1.8,52.8],[0,53.6],[-1.6,55.8],[-2,57.7],[-4.5,58.6],[-5.8,57.5],[-5,55],[-4,53],[-5,51.5]],
+    [[-10,51.6],[-6.5,52.2],[-5.8,54.6],[-8.5,55.2],[-10.2,53.8]],
+    // Africa & Madagascar
+    [[-17,15],[-15,21],[-12,28],[-6,35.8],[2,36.8],[10,37],[11,33.5],[19,30],[25,31.5],[32,31.5],[34,27],[38,21],[42,14],[44,11.5],[51,11.8],[48,6],[41,-1],[40,-10],[40,-16],[35,-20],[35,-24],[31,-30],[26,-33.5],[18.5,-34.2],[16,-29],[14,-22],[12,-16],[13,-9],[12,-5],[9,0],[9,4],[4,4.5],[-2,5],[-8,4.5],[-13,9],[-16,12]],
+    [[44,-25],[46,-21],[47,-15],[49.5,-12.5],[50.2,-15.5],[48,-21],[47,-25],[44.5,-25.5]],
+    // Asia
+    [[26,40],[31,36.5],[36,36],[35,31],[36,28],[40,21],[43.5,12.8],[48,14],[53,16.5],[59.5,22.5],[56.2,26.3],[51.5,25.5],[50,26.5],[48,30],[53,27],[57,25.5],[62,25],[67,25],[70,22],[73,19],[75,12],[77.5,8],[80,10],[82,16],[87,21],[90,22],[92,21],[95,16],[98,16],[99,11],[103.8,1.3],[103.5,5],[101,13],[104,10],[107,10],[109.5,13],[109,17],[106.5,21],[110,21],[114,22.2],[118,24.5],[121.5,28],[122,31.5],[120,35],[121.5,38],[124,40],[126,35],[129,35],[129.5,39],[131,42.5],[135,44],[141,49],[141,54],[148,59],[156,51],[162,59],[170,61],[178,66],[168,70],[150,71],[140,73],[125,73],[108,76],[85,73],[72,72],[60,68],[50,68],[42,67],[30,60],[36,52],[42,42],[36,41],[28,41]],
+    // Sri Lanka, Japan, Taiwan, Philippines
+    [[79.8,9.7],[81.8,7.5],[80.5,5.9],[79.7,7.2]],
+    [[130,31],[132,33.5],[135.5,34.5],[139.8,35.5],[141,38],[141.5,41],[140.2,41],[137,37.5],[133,35.5],[130.5,33.5]],
+    [[140.2,42],[141.5,45.2],[145.5,43.8],[143,42.2]],
+    [[120.2,22.5],[121.5,25.2],[121.9,24.5],[120.9,21.9]],
+    [[120,18.2],[122.2,18.4],[122.5,14.5],[124,12.8],[122.5,12.5],[120.5,14],[119.8,16]],
+    [[122,11.5],[125,11.5],[126.2,7.5],[125.2,5.8],[122,7],[122.5,8.5],[124,8.5]],
+    [[117,8],[119.5,10.8],[119.8,10.2],[117.6,7.6]],
+    // INDONESIA (Full Archipelago)
+    [[95.3,5.6],[98.8,3.6],[101.8,1.2],[104.5,-1.5],[105.8,-5.8],[104.2,-5.8],[102.2,-3.8],[99.0,-0.5],[96.5,2.8]], // Sumatra
+    [[105.1,-1.5],[106.7,-2.2],[106.4,-3.1],[105.5,-2.4]], // Bangka
+    [[107.6,-2.5],[108.3,-2.8],[108.0,-3.3],[107.5,-3.0]], // Belitung
+    [[105.5,-6.2],[108.5,-6.4],[111.5,-6.7],[114.4,-7.9],[114.3,-8.7],[111.0,-8.3],[107.8,-7.5],[105.6,-6.9]], // Java
+    [[114.5,-8.1],[115.7,-8.3],[115.5,-8.8],[114.6,-8.5]], // Bali
+    [[116.0,-8.3],[116.7,-8.4],[116.5,-8.9],[116.0,-8.8]], // Lombok
+    [[116.8,-8.4],[119.1,-8.3],[119.0,-8.9],[116.9,-9.0]], // Sumbawa
+    [[119.8,-8.4],[123.0,-8.2],[122.8,-8.8],[119.9,-8.8]], // Flores
+    [[123.5,-10.2],[127.3,-8.4],[127.0,-9.0],[124.2,-10.3]], // Timor
+    [[109.0,1.6],[112.0,2.5],[115.2,5.0],[117.5,6.8],[119.0,5.2],[117.8,2.2],[119.0,1.0],[117.2,-1.8],[116.2,-4.0],[114.5,-3.5],[111.6,-3.2],[110.2,-2.5],[109.2,-0.5]], // Kalimantan / Borneo
+    [[119.0,-5.5],[119.8,-3.5],[120.2,-0.5],[121.0,1.0],[124.8,1.5],[125.0,0.8],[122.5,0.4],[121.0,-0.2],[123.2,-1.0],[122.2,-1.6],[120.8,-1.5],[121.4,-3.2],[122.6,-4.5],[121.6,-4.8],[120.6,-3.0],[120.0,-5.4]], // Sulawesi
+    [[127.5,1.8],[128.6,1.2],[128.0,-0.8],[127.2,0.5]], // Halmahera
+    [[128.0,-3.2],[130.8,-3.5],[130.5,-3.9],[128.0,-3.7]], // Seram
+    [[130.8,-1.5],[133.2,-0.8],[135.8,-2.0],[138.8,-2.4],[141.0,-2.6],[144.8,-4.2],[147.8,-6.8],[150.6,-10.2],[147.2,-9.5],[143.2,-8.4],[140.5,-8.5],[138.0,-8.2],[135.5,-4.5],[133.0,-3.8],[131.2,-2.5]], // Papua / New Guinea
+    // Australia, Tasmania, New Zealand
+    [[114.0,-22.0],[118.5,-20.2],[122.2,-17.5],[126.5,-14.0],[130.8,-12.2],[135.8,-12.2],[136.8,-14.8],[141.0,-16.8],[142.2,-11.0],[145.5,-15.5],[148.8,-20.5],[153.2,-26.5],[153.4,-29.0],[150.8,-34.5],[149.8,-37.5],[145.0,-38.6],[140.8,-37.8],[137.5,-34.8],[134.5,-32.5],[131.0,-31.8],[124.5,-33.5],[118.5,-35.0],[115.0,-34.2],[113.5,-26.2]],
+    [[144.7,-40.8],[148.3,-41.0],[147.8,-43.3],[145.8,-43.4]],
+    [[172.7,-34.4],[175.0,-36.8],[178.4,-37.6],[176.8,-40.6],[174.8,-41.3],[174.0,-39.2],[173.2,-35.2]],
+    [[172.6,-40.8],[174.0,-41.8],[172.2,-44.0],[168.5,-46.6],[166.5,-45.8],[168.8,-43.6],[171.2,-42.0]],
+    // Antarctica
+    [[-180,-73],[-140,-74],[-100,-72],[-60,-64],[-40,-72],[0,-70],[40,-68],[80,-67],[120,-67],[160,-71],[180,-73],[180,-85],[-180,-85]]
+  ];
+
+  const TG_NAMES = {
+    '91': 'TG 91 — World-wide', '9': 'TG 9 — Local', '9990': 'TG 9990 — Parrot',
+    '510': 'TG 510 — Indonesia', '502': 'TG 502 — Malaysia', '525': 'TG 525 — Singapore',
+    '424': 'TG 424 — UAE', '4241': 'TG 4241 — UAE English', '4242': 'TG 4242 — UAE Arabic',
+    '3100': 'TG 3100 — USA Nationwide', '235': 'TG 235 — UK Nationwide', '262': 'TG 262 — Germany'
+  };
+
+  const PREFIX_MAP = {
+    'A6':'ae','A7':'qa','A4':'om','A9':'bh','9K':'kw','HZ':'sa','7Z':'sa','OD':'lb','JY':'jo','YI':'iq','EP':'ir','SU':'eg','4X':'il','4Z':'il','AP':'pk',
+    'ZS':'za','ZR':'za','ZU':'za','YB':'id','YC':'id','YD':'id','YE':'id','YF':'id','YG':'id','YH':'id','9M':'my','9W':'my','9V':'sg','HS':'th','DU':'ph','4F':'ph',
+    'VU':'in','JA':'jp','JE':'jp','JF':'jp','JG':'jp','JH':'jp','JI':'jp','JJ':'jp','JK':'jp','JL':'jp','JM':'jp','JN':'jp','JO':'jp','JP':'jp','JQ':'jp','JR':'jp','JS':'jp',
+    'HL':'kr','DS':'kr','BY':'cn','BA':'cn','BD':'cn','BG':'cn','BH':'cn','BV':'tw','VR':'hk','VK':'au','ZL':'nz',
+    'G':'gb','M':'gb','2E':'gb','EI':'ie','D':'de','DA':'de','DL':'de','DO':'de','F':'fr','ON':'be','PA':'nl','HB':'ch','OE':'at','I':'it','IU':'it','IZ':'it','IK':'it','EA':'es','CT':'pt',
+    'SM':'se','LA':'no','OZ':'dk','OH':'fi','SP':'pl','OK':'cz','OM':'sk','HA':'hu','YO':'ro','LZ':'bg','SV':'gr','9A':'hr','S5':'si','YU':'rs','TA':'tr','R':'ru','UA':'ru','UR':'ua',
+    'W':'us','K':'us','N':'us','AA':'us','AB':'us','AC':'us','AD':'us','AE':'us','AF':'us','AG':'us','AI':'us','AJ':'us','AK':'us','AL':'us','VA':'ca','VE':'ca','XE':'mx','PY':'br','LU':'ar','CE':'cl'
+  };
+
+  const COUNTRY_COORDS = {
+    ae:{lat:25.08,lon:55.15}, id:{lat:-6.9,lon:107.6}, my:{lat:3.1,lon:101.7}, sg:{lat:1.35,lon:103.8},
+    th:{lat:13.7,lon:100.5}, ph:{lat:14.6,lon:121.0}, in:{lat:20.5,lon:78.9}, jp:{lat:35.7,lon:139.7},
+    kr:{lat:37.5,lon:127.0}, cn:{lat:31.2,lon:121.5}, tw:{lat:25.0,lon:121.5}, hk:{lat:22.3,lon:114.2},
+    au:{lat:-33.9,lon:151.2}, nz:{lat:-36.8,lon:174.8}, gb:{lat:51.5,lon:-0.1}, ie:{lat:53.3,lon:-6.3},
+    de:{lat:51.2,lon:10.4}, fr:{lat:46.2,lon:2.2}, be:{lat:50.8,lon:4.4}, nl:{lat:52.1,lon:5.3},
+    ch:{lat:46.8,lon:8.2}, at:{lat:47.5,lon:14.5}, it:{lat:41.9,lon:12.5}, es:{lat:40.4,lon:-3.7},
+    pt:{lat:38.7,lon:-9.1}, se:{lat:59.3,lon:18.1}, no:{lat:59.9,lon:10.7}, dk:{lat:55.7,lon:12.6},
+    fi:{lat:60.2,lon:24.9}, pl:{lat:52.2,lon:21.0}, cz:{lat:50.1,lon:14.4}, hu:{lat:47.5,lon:19.0},
+    ro:{lat:44.4,lon:26.1}, bg:{lat:42.7,lon:23.3}, gr:{lat:38.0,lon:23.7}, tr:{lat:41.0,lon:29.0},
+    ru:{lat:55.8,lon:37.6}, ua:{lat:50.4,lon:30.5}, us:{lat:37.1,lon:-95.7}, ca:{lat:45.4,lon:-75.7},
+    mx:{lat:19.4,lon:-99.1}, br:{lat:-23.5,lon:-46.6}, ar:{lat:-34.6,lon:-58.4}, cl:{lat:-33.4,lon:-70.7},
+    za:{lat:-26.2,lon:28.0}, sa:{lat:24.7,lon:46.7}, qa:{lat:25.3,lon:51.5}, om:{lat:23.6,lon:58.4},
+    bh:{lat:26.2,lon:50.6}, kw:{lat:29.4,lon:47.9}, pk:{lat:24.9,lon:67.0}, eg:{lat:30.0,lon:31.2}
+  };
+
+  const weatherCache = new Map();
+  const opCache = JSON.parse(localStorage.getItem('webtion_ops_v2') || '{}');
+
+  let targetCoord = { ...HOME_COORD };
+  let currentCenterLon = HOME_COORD.lon;
+  let currentCenterLat = HOME_COORD.lat * 0.45;
+  let targetLabel = `${HOME_GRID} • Dubai, UAE`;
+  let talkerTz = null;
+  let activeCall = '';
+  let activeMode = 'dmr';
+  let activeFreq = '-- MHz';
+  let isTx = false;
+  let lastTalkerKey = '';
+
+  const $ = (id) => document.getElementById(id);
+  const root = $('wmRoot');
+  const canvas = $('wmMapCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function callToIso(call) {
+    const clean = (call || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    for (const len of [3, 2, 1]) {
+      if (PREFIX_MAP[clean.slice(0, len)]) return PREFIX_MAP[clean.slice(0, len)];
+    }
+    return 'un';
+  }
+
+  function gridToLatLon(grid) {
+    if (!grid || grid.length < 4) return null;
+    const g = grid.trim().toUpperCase();
+    if (!/^[A-R]{2}[0-9]{2}/.test(g)) return null;
+    const lon = (g.charCodeAt(0) - 65) * 20 - 180 + parseInt(g[2], 10) * 2 + (g.length >= 6 ? (g.charCodeAt(4) - 65 + 0.5) * (2 / 24) : 1);
+    const lat = (g.charCodeAt(1) - 65) * 10 - 90 + parseInt(g[3], 10) * 1 + (g.length >= 6 ? (g.charCodeAt(5) - 65 + 0.5) * (1 / 24) : 0.5);
+    return { lat, lon };
+  }
+
+  function haversine(a, b) {
+    const R = 6371, rad = Math.PI / 180, deg = 180 / Math.PI;
+    const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+    const km = Math.round(2 * R * Math.asin(Math.min(1, Math.sqrt(h))));
+    const y = Math.sin(dLon) * Math.cos(b.lat * rad);
+    const x = Math.cos(a.lat * rad) * Math.sin(b.lat * rad) - Math.sin(a.lat * rad) * Math.cos(b.lat * rad) * Math.cos(dLon);
+    const brg = Math.round((Math.atan2(y, x) * deg + 360) % 360);
+    return { km, brg };
+  }
+
+  function wmoToIcon(code, isDay) {
+    if (code === 0) return isDay ? '☀️' : '🌙';
+    if (code <= 2) return isDay ? '⛅' : '☁️';
+    if (code === 3) return '☁️';
+    if (code >= 45 && code <= 48) return '🌫️';
+    if (code >= 51 && code <= 67) return '🌧️';
+    if (code >= 71 && code <= 77) return '❄️';
+    if (code >= 80 && code <= 82) return '🌦️';
+    if (code >= 95) return '⛈️';
+    return isDay ? '🌤️' : '🌙';
+  }
+
+  async function fetchWeather(lat, lon) {
+    const key = `${lat.toFixed(1)},${lon.toFixed(1)}`;
+    const cached = weatherCache.get(key);
+    if (cached && Date.now() - cached.ts < 20 * 60 * 1000) return cached;
+    try {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&current=temperature_2m,weather_code,is_day&timezone=auto`);
+      if (!r.ok) return null;
+      const j = await r.json();
+      const c = j.current || {};
+      const data = {
+        ts: Date.now(),
+        temp: typeof c.temperature_2m === 'number' ? Math.round(c.temperature_2m) : null,
+        icon: wmoToIcon(c.weather_code ?? 0, c.is_day ?? 1),
+        tz: j.timezone || null
+      };
+      weatherCache.set(key, data);
+      return data;
+    } catch { return null; }
+  }
+
+  function fmtCompactAgo(timeStr) {
+    if (!timeStr) return '—';
+    const m = timeStr.match(/(\d{2}):(\d{2}):(\d{2})/);
+    if (!m) return timeStr;
+    const now = new Date();
+    const d = new Date(now);
+    d.setHours(parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10), 0);
+    let sec = Math.floor((now - d) / 1000);
+    if (sec < 0) sec += 86400;
+    if (sec < 60) return `${sec}s`;
+    const min = Math.floor(sec / 60);
+    if (min < 60) return `${min}m`;
+    const hr = Math.floor(min / 60);
+    return `${hr}h`;
+  }
+
+  function formatTg(raw) {
+    if (!raw) return '—';
+    const m = raw.match(/TG\s*(\d+)/i);
+    if (m && TG_NAMES[m[1]]) return TG_NAMES[m[1]];
+    return raw.replace(/\u00a0/g, ' ').trim();
+  }
+
+  function setGauge(arcId, textId, raw, isBer) {
+    const num = parseFloat(String(raw || '').replace(/[^0-9.]/g, '')) || 0;
+    const visual = isBer ? Math.min(100, num * 15) : Math.min(100, num);
+    $(arcId).setAttribute('stroke-dashoffset', String(251.2 * (1 - visual / 100)));
+    $(textId).textContent = raw ? (String(raw).includes('%') ? raw : `${num.toFixed(num % 1 ? 1 : 0)}%`) : '0%';
+  }
+
+  function tickClocks() {
+    const now = new Date();
+    const dayDate = now.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' }).replace(',', '');
+    const timeStr = now.toLocaleTimeString('en-GB', { hour12: false });
+    $('wmHomeClock').textContent = `${dayDate} ${timeStr}`;
+    if (talkerTz) {
+      try {
+        $('wmTalkerTime').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: talkerTz, hour: '2-digit', minute: '2-digit', hour12: false }).format(now);
+        $('wmTalkerDate').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: talkerTz, weekday: 'short', day: '2-digit', month: 'short' }).format(now).replace(',', '');
+      } catch {}
+    }
+  }
+  setInterval(tickClocks, 1000);
+  tickClocks();
+
+  async function updateHomeWeather() {
+    const w = await fetchWeather(HOME_COORD.lat, HOME_COORD.lon);
+    if (w && w.temp !== null) $('wmHomeWeather').textContent = `${w.icon} ${w.temp}°C`;
+  }
+  updateHomeWeather();
+  setInterval(updateHomeWeather, 20 * 60 * 1000);
+
+  // DISCONNECT button
+  $('wmDisconnectBtn').addEventListener('click', async () => {
+    const btn = $('wmDisconnectBtn');
+    if (btn.classList.contains('dropping')) return;
+    btn.classList.add('dropping');
+    const orig = btn.textContent;
+    btn.textContent = '…';
+    try {
+      const slot = activeMode === 'dmr' ? '&slot=0' : '';
+      const r = await fetch(`index.php?mode=${encodeURIComponent(activeMode)}${slot}`, { cache: 'no-store' });
+      const d = await r.json();
+      btn.textContent = d.ok ? 'OK!' : 'ERR';
+    } catch { btn.textContent = 'ERR'; }
+    setTimeout(() => { btn.textContent = orig; btn.classList.remove('dropping'); }, 1500);
+  });
+
+  // Lookup operator via local index.php proxy + HamDB
+  async function lookupOp(call) {
+    const clean = (call || '').toUpperCase().split('/')[0].trim();
+    if (!clean || /^\d+$/.test(clean)) return null;
+    if (opCache[clean] && opCache[clean].id) return opCache[clean];
+    const info = { name: '', location: '', id: '', grid: '' };
+    try {
+      const r = await fetch(`index.php?lookup=${encodeURIComponent(clean)}`, { cache: 'no-store' });
+      if (r.ok) {
+        const d = await r.json();
+        if (d.results && d.results[0]) {
+          const u = d.results[0];
+          info.name = [u.fname, u.surname].filter(Boolean).join(' ').trim();
+          info.location = [u.city, u.state, u.country].filter(Boolean).join(', ');
+          if (u.id) info.id = `DMR ID: ${u.id}`;
+        }
+      }
+    } catch {}
+    try {
+      const r = await fetch(`https://api.hamdb.org/v1/${encodeURIComponent(clean)}/json/webtion`);
+      if (r.ok) {
+        const d = await r.json();
+        const c = d.hamdb && d.hamdb.callsign;
+        if (c && c.call && c.call !== 'NOT_FOUND') {
+          if (!info.name) info.name = [c.fname, c.name].filter(Boolean).join(' ').trim();
+          if (!info.location) info.location = [c.addr2, c.state, c.country].filter(Boolean).join(', ');
+          if (c.grid) info.grid = c.grid;
+        }
+      }
+    } catch {}
+    if (info.name || info.location || info.grid || info.id) {
+      opCache[clean] = info;
+      localStorage.setItem('webtion_ops_v2', JSON.stringify(opCache));
+    }
+    return info;
+  }
+
+  // Live Pi-Star polling
+  async function pollFreq() {
+    try {
+      const html = await (await fetch('/mmdvmhost/repeaterinfo.php?_=' + Date.now(), { cache: 'no-store' })).text();
+      const txt = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+      const m = txt.match(/(\d{2,3}\.\d{3,6})\s*MHz/i) || txt.match(/(?:RX|TX|Freq(?:uency)?)\s*:?\s*(\d{2,3}\.\d{3,6})/i);
+      if (m) { activeFreq = `${parseFloat(m[1]).toFixed(3)} MHz`; $('wmFreq').textContent = activeFreq; }
+    } catch {}
+  }
+
+  async function pollPiStar() {
+    try {
+      const html = await (await fetch('/mmdvmhost/lh.php?_=' + Date.now(), { cache: 'no-store' })).text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const rows = Array.from(doc.querySelectorAll('table tr')).slice(1).filter(tr => tr.querySelectorAll('td').length >= 5);
+      if (!rows.length) return;
+
+      const topCells = Array.from(rows[0].querySelectorAll('td'));
+      const top = topCells.map(x => x.textContent.trim());
+      const mode = top[1] || 'DMR';
+      activeMode = mode.toLowerCase().includes('d-star') ? 'dstar'
+                 : mode.toLowerCase().includes('ysf') ? 'ysf'
+                 : mode.toLowerCase().includes('nxdn') ? 'nxdn'
+                 : mode.toLowerCase().includes('p25') ? 'p25' : 'dmr';
+
+      const callLink = topCells[2] ? topCells[2].querySelector('a') : null;
+      const call = ((callLink ? callLink.textContent : top[2]) || '—').trim().split(/\s+/)[0].toUpperCase();
+      const target = formatTg(top[3] || '');
+      const dur = top[5] || '';
+      const isMergedTx = topCells[5] && parseInt(topCells[5].getAttribute('colspan') || '1', 10) >= 3;
+      isTx = isMergedTx || /tx|listening/i.test(dur);
+
+      const loss = !isMergedTx && top[6] ? top[6].trim() : '';
+      const ber  = !isMergedTx && top[7] ? top[7].trim() : '';
+
+      root.setAttribute('data-state', isTx ? 'tx' : 'idle');
+      $('wmStateBadge').textContent = isTx ? 'TX' : 'IDLE';
+      document.querySelectorAll('.wm-mode-badge').forEach(el => {
+        el.classList.toggle('active', isTx && mode.toUpperCase().includes(el.getAttribute('data-mode')));
+      });
+
+      setGauge('wmBerArc', 'wmBerText', ber, true);
+      setGauge('wmLossArc', 'wmLossText', loss, false);
+
+      // Headerless Last 10 Talkers list
+      $('wmHistoryList').innerHTML = rows.slice(0, 10).map((tr, i) => {
+        const td = Array.from(tr.querySelectorAll('td')).map(x => x.textContent.trim());
+        const rCall = (td[2] || '').split(/\s+/)[0].toUpperCase();
+        const rClean = rCall.split('/')[0];
+        const rIso = callToIso(rCall);
+        const rName = (opCache[rClean] && opCache[rClean].name) ? opCache[rClean].name : '';
+        const rTg = formatTg(td[3] || '');
+        const rDur = td[5] && !/tx|listening/i.test(td[5]) ? td[5] : 'TX';
+        const rAgo = fmtCompactAgo(td[0] || '');
+        return `
+          <div class="wm-hist-row${i === 0 && isTx ? ' is-live' : ''}">
+            <div class="wm-hist-call-cell">
+              <img class="wm-hist-flag" src="https://flagcdn.com/w40/${rIso}.png" alt="" loading="lazy">
+              <span>${rCall}</span>
+            </div>
+            <div class="wm-hist-name">${rName}</div>
+            <div class="wm-hist-tg">${rTg}</div>
+            <div class="wm-hist-dur">${rDur}</div>
+            <div class="wm-hist-ago">${rAgo}</div>
+          </div>`;
+      }).join('');
+
+      if (call !== activeCall && call !== '—') {
+        activeCall = call;
+        const iso = callToIso(call);
+        $('wmCallsign').textContent = call;
+        $('wmTg').textContent = target;
+        $('wmFlag').src = `https://flagcdn.com/w160/${iso}.png`;
+        $('wmFlag').style.visibility = 'visible';
+
+        const fallbackCoord = COUNTRY_COORDS[iso];
+        if (fallbackCoord) {
+          targetCoord = fallbackCoord;
+          targetLabel = call;
+        }
+
+        const info = await lookupOp(call);
+        if (info && call === activeCall) {
+          $('wmName').textContent = info.name || '';
+          $('wmLocation').textContent = info.location || '';
+          if (info.id) { $('wmDmrId').style.display = 'inline-block'; $('wmDmrId').textContent = info.id; }
+          const coord = gridToLatLon(info.grid) || fallbackCoord;
+          if (coord) {
+            targetCoord = coord;
+            targetLabel = info.grid ? `${info.grid} • ${info.location || call}` : (info.location || call);
+            const { km, brg } = haversine(HOME_COORD, coord);
+            $('wmDistBar').style.display = 'flex';
+            $('wmDistText').textContent = `Distance: ${km.toLocaleString()} km`;
+            $('wmBearingText').textContent = `Bearing: ${brg}°`;
+
+            const tKey = `${call}|${coord.lat.toFixed(1)},${coord.lon.toFixed(1)}`;
+            if (tKey !== lastTalkerKey) {
+              lastTalkerKey = tKey;
+              const w = await fetchWeather(coord.lat, coord.lon);
+              if (w && w.temp !== null) {
+                $('wmTalkerWeatherIcon').textContent = w.icon;
+                $('wmTalkerWeatherTemp').textContent = `${w.temp}°C`;
+                $('wmTalkerWeather').style.visibility = 'visible';
+                talkerTz = w.tz;
+                tickClocks();
+              }
+            }
+          }
+        }
+      }
+    } catch {}
+  }
+
+  // Smooth Panning / Wrapping Canvas Renderer
+  function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function shortestLonDelta(fromLon, toLon) {
+    return ((toLon - fromLon + 540) % 360) - 180;
+  }
+
+  function project(lon, lat, w, h) {
+    const isMobile = w <= 820;
+    const focusX = isMobile ? w * 0.5 : w * 0.56;
+    const focusY = isMobile ? h * 0.48 : h * 0.42;
+    const scaleX = (w * (isMobile ? 1.55 : 1.08)) / 360;
+    const scaleY = scaleX * 1.15;
+    const dLon = shortestLonDelta(currentCenterLon, lon);
+    return { x: focusX + dLon * scaleX, y: focusY - (lat - currentCenterLat) * scaleY, scaleX };
+  }
+
+  function drawFrame(nowMs) {
+    const w = window.innerWidth, h = window.innerHeight;
+    const dLon = shortestLonDelta(currentCenterLon, targetCoord.lon);
+    currentCenterLon = ((currentCenterLon + dLon * 0.055 + 540) % 360) - 180;
+    currentCenterLat += (targetCoord.lat * 0.48 - currentCenterLat) * 0.055;
+
+    const bg = ctx.createRadialGradient(w * 0.55, h * 0.4, 60, w * 0.55, h * 0.4, Math.max(w, h) * 0.85);
+    bg.addColorStop(0, '#0d1f36');
+    bg.addColorStop(0.6, '#081224');
+    bg.addColorStop(1, '#040811');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Wrapped continents
+    const worldW = project(0, 0, w, h).scaleX * 360;
+    ctx.fillStyle = 'rgba(20, 48, 76, 0.75)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.30)';
+    ctx.lineWidth = 1;
+    for (const shift of [-worldW, 0, worldW]) {
+      for (const poly of LAND_POLYGONS) {
+        ctx.beginPath();
+        poly.forEach(([lon, lat], i) => {
+          const p = project(lon, lat, w, h);
+          if (i === 0) ctx.moveTo(p.x + shift, p.y);
+          else ctx.lineTo(p.x + shift, p.y);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // Arc from home grid to talker
+    const homeP = project(HOME_COORD.lon, HOME_COORD.lat, w, h);
+    const talkP = project(targetCoord.lon, targetCoord.lat, w, h);
+    const { km, brg } = haversine(HOME_COORD, targetCoord);
+
+    if (km > 15) {
+      const midX = (homeP.x + talkP.x) / 2;
+      const midY = (homeP.y + talkP.y) / 2 - Math.min(130, Math.max(35, Math.hypot(talkP.x - homeP.x, talkP.y - homeP.y) * 0.26));
+      ctx.save();
+      ctx.setLineDash([6, 6]);
+      ctx.lineDashOffset = -(nowMs * 0.025);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(homeP.x, homeP.y);
+      ctx.quadraticCurveTo(midX, midY, talkP.x, talkP.y);
+      ctx.stroke();
+      ctx.restore();
+
+      const pillText = `${km.toLocaleString()} km • ${brg}°`;
+      ctx.font = '600 12px "Segoe UI", sans-serif';
+      const tw = ctx.measureText(pillText).width + 18;
+      ctx.fillStyle = 'rgba(9, 17, 32, 0.85)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.beginPath();
+      ctx.roundRect(midX - tw / 2, midY - 12, tw, 24, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pillText, midX, midY);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(homeP.x, homeP.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Radiating emerald talker beacon
+    const pulseBase = (nowMs % 2400) / 2400;
+    const rings = isTx ? 3 : 2;
+    for (let i = 0; i < rings; i++) {
+      const t = (pulseBase + i / rings) % 1;
+      const r = 10 + t * (isTx ? 68 : 42);
+      ctx.strokeStyle = `rgba(16, 185, 129, ${((1 - t) * (isTx ? 0.65 : 0.35)).toFixed(3)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(talkP.x, talkP.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const glow = ctx.createRadialGradient(talkP.x, talkP.y, 2, talkP.x, talkP.y, 26);
+    glow.addColorStop(0, 'rgba(52, 211, 153, 0.95)');
+    glow.addColorStop(0.45, 'rgba(16, 185, 129, 0.35)');
+    glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(talkP.x, talkP.y, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#6ee7b7';
+    ctx.beginPath();
+    ctx.arc(talkP.x, talkP.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(talkP.x, talkP.y, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (targetLabel) {
+      ctx.font = '600 12px "Segoe UI", sans-serif';
+      const lw = ctx.measureText(targetLabel).width + 18;
+      ctx.fillStyle = 'rgba(9, 17, 32, 0.86)';
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+      ctx.beginPath();
+      ctx.roundRect(talkP.x + 18, talkP.y - 12, lw, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ecfdf5';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(targetLabel, talkP.x + 27, talkP.y);
+    }
+
+    requestAnimationFrame(drawFrame);
+  }
+  requestAnimationFrame(drawFrame);
+
+  pollFreq();
+  pollPiStar();
+  setInterval(pollPiStar, 1500);
+  setInterval(pollFreq, 30000);
+})();
+</script>
+</body>
+</html>
