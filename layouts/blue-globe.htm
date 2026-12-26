@@ -114,43 +114,50 @@
     font-size: 0.96rem; font-weight: 600; color: var(--gold); letter-spacing: 0.03em; white-space: nowrap;
   }
 
-  /* Main Middle Row: Callsign Card + Flexible Rotating Globe */
+  /* Main Middle Row: 50% Callsign Card + 50% Rotating Globe */
   .bg-main {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex: 1;
     min-height: 0;
-    gap: 20px;
+    gap: 2vw;
   }
 
   .bg-talker-card {
-    width: 410px;
-    max-width: 100%;
-    flex-shrink: 0;
+    flex: 1 1 50%;
+    max-width: 50%;
     background: var(--card-bg);
     border: 1px solid var(--card-border);
-    border-radius: 16px;
-    padding: 18px 20px;
+    border-radius: clamp(14px, 1.4vw, 24px);
+    padding: clamp(16px, 2vw, 34px) clamp(18px, 2.2vw, 38px);
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
     display: flex;
     flex-direction: column;
     transition: border-color 0.18s ease, box-shadow 0.18s ease;
   }
-  .bg-root[data-state="tx"] .bg-talker-card {
-    border: 2px solid #ef4444;
-    box-shadow: 0 0 22px rgba(239, 68, 68, 0.5), inset 0 0 16px rgba(239, 68, 68, 0.14);
-  }
 
-  .bg-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .bg-card-left { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .bg-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: clamp(12px, 1.5vw, 28px);
+  }
 
   .bg-flag {
-    width: 66px; height: 44px; object-fit: cover; border-radius: 5px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); margin-bottom: 10px; background: rgba(255, 255, 255, 0.06);
+    width: clamp(58px, 6vw, 118px);
+    height: clamp(38px, 4vw, 78px);
+    object-fit: cover;
+    border-radius: clamp(4px, 0.5vw, 8px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    margin-bottom: clamp(8px, 1vw, 18px);
+    background: rgba(255, 255, 255, 0.06);
   }
+
   .bg-callsign {
-    font-size: 2.65rem; font-weight: 700; line-height: 1;
+    font-size: clamp(2.4rem, 4.4vw, 5.2rem);
+    font-weight: 700;
+    line-height: 1;
     background: linear-gradient(90deg, #ff7e6b 0%, #fbbf24 100%);
     -webkit-background-clip: text;
     background-clip: text;
@@ -158,40 +165,91 @@
     letter-spacing: 0.02em;
     filter: drop-shadow(0 0 12px rgba(251, 146, 60, 0.35));
   }
-  .bg-name { font-size: 1.2rem; font-weight: 600; color: #ffffff; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bg-location { font-size: 0.88rem; color: var(--text-sky); margin-top: 3px; line-height: 1.3; }
+
+  .bg-name {
+    font-size: clamp(1.1rem, 1.7vw, 2.1rem);
+    font-weight: 600;
+    color: #ffffff;
+    margin-top: clamp(6px, 0.7vw, 14px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bg-location {
+    font-size: clamp(0.84rem, 1.15vw, 1.45rem);
+    color: var(--text-sky);
+    margin-top: clamp(2px, 0.35vw, 8px);
+    line-height: 1.3;
+  }
+
   .bg-dist-bar {
-    margin-top: 6px; font-size: 0.86rem; font-weight: 500; color: var(--emerald);
-    display: flex; align-items: center; gap: 6px;
+    margin-top: clamp(6px, 0.6vw, 12px);
+    font-size: clamp(0.82rem, 1.1vw, 1.35rem);
+    font-weight: 500;
+    color: var(--emerald);
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
-  .bg-dist-dot { color: var(--cyan); }
 
-  .bg-card-right { display: flex; flex-direction: column; align-items: flex-end; text-align: right; flex-shrink: 0; }
   .bg-tg-pill {
-    background: rgba(14, 165, 233, 0.2); border: 1px solid rgba(56, 189, 248, 0.5);
-    color: #bae6fd; padding: 4px 11px; border-radius: 7px; font-size: 0.78rem;
-    font-weight: 600; white-space: nowrap; max-width: 185px; overflow: hidden; text-overflow: ellipsis;
+    background: rgba(14, 165, 233, 0.2);
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    color: #bae6fd;
+    padding: clamp(4px, 0.45vw, 8px) clamp(10px, 1vw, 18px);
+    border-radius: 7px;
+    font-size: clamp(0.76rem, 1vw, 1.2rem);
+    font-weight: 600;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .bg-weather-block {
-    margin-top: 14px; display: flex; align-items: center; justify-content: flex-end; gap: 6px;
-  }
-  .bg-weather-icon { font-size: 1.85rem; line-height: 1; }
-  .bg-weather-temp { font-size: 1.9rem; font-weight: 600; color: var(--gold); line-height: 1; }
-  .bg-talker-time { margin-top: 8px; font-size: 1.2rem; font-weight: 500; color: #f8fafc; font-variant-numeric: tabular-nums; line-height: 1.1; }
-  .bg-talker-date { margin-top: 2px; font-size: 0.78rem; color: var(--text-sky); }
 
-  /* DMR ID moved directly below the date */
+  .bg-weather-block {
+    margin-top: clamp(12px, 1.4vw, 24px);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: clamp(6px, 0.7vw, 12px);
+  }
+
+  .bg-weather-icon { font-size: clamp(1.7rem, 2.6vw, 3.2rem); line-height: 1; }
+  .bg-weather-temp { font-size: clamp(1.75rem, 2.7vw, 3.3rem); font-weight: 600; color: var(--gold); line-height: 1; }
+
+  .bg-talker-time {
+    margin-top: clamp(6px, 0.8vw, 14px);
+    font-size: clamp(1.1rem, 1.7vw, 2.1rem);
+    font-weight: 500;
+    color: #f8fafc;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  .bg-talker-date {
+    margin-top: 2px;
+    font-size: clamp(0.76rem, 1vw, 1.2rem);
+    color: var(--text-sky);
+  }
+
   .bg-dmrid {
-    display: inline-block; margin-top: 10px;
+    display: inline-block;
+    margin-top: clamp(8px, 0.9vw, 16px);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.74rem; color: #bfdbfe; background: rgba(4, 13, 33, 0.55);
-    border: 1px solid rgba(96, 165, 250, 0.35); padding: 3px 8px; border-radius: 5px;
+    font-size: clamp(0.72rem, 0.92vw, 1.1rem);
+    color: #bfdbfe;
+    background: rgba(4, 13, 33, 0.55);
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    padding: clamp(3px, 0.35vw, 6px) clamp(8px, 0.8vw, 14px);
+    border-radius: 5px;
     white-space: nowrap;
   }
 
-  /* Globe Container: flexible height matching card or growing on large screens */
+  /* Globe Container: matching 50% width */
   .bg-globe-wrap {
-    flex: 1;
+    flex: 1 1 50%;
+    max-width: 50%;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -203,8 +261,8 @@
   canvas.bg-globe-canvas {
     width: 100%;
     height: 100%;
-    max-width: 520px;
-    max-height: 520px;
+    max-width: 680px;
+    max-height: 680px;
     display: block;
   }
   .bg-globe-pill {
