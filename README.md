@@ -58,6 +58,42 @@ Make sure your device is connected to the same Wi-Fi SSID as your Pi-Star.
 
 ![Webtion connectivity](images/webtion_diagram.jpeg)
 
+## Configuration
+
+Click the **gear icon (`⚙`)** in the top-right corner to open **Webtion Settings**:
+
+![Config screen](images/config.png)
+
+- **Display Layout:** Choose which template to render (`World Map`, `Blue Globe`, or any custom `.htm` file in `/layouts/`). Layouts marked `(cached)` are stored locally in your browser for offline resilience; `(remote)` layouts will be fetched when selected.
+- **GitHub Pages Base URL:** Defaults to `https://judhi.github.io/webtion/`. Change this only if you fork the repository and host your own GitHub Pages site.
+- **Home Maidenhead Grid:** Enter your 4- or 6-character Maidenhead grid locator (for example, `LL75NB`) to center maps/globes, show local weather, and calculate QSO distance and bearing.
+- **BrandMeister API Key (Write-Only):** Required to enable the **DISCONNECT** button for dropping active BrandMeister DMR calls (such as TG 91). For security, the saved key is never displayed back in the browser — you will only see `• Key configured on Pi-Star`.
+- **Refresh from GitHub:** Fetches the latest `data.json`, discovers new `.htm` layouts in the GitHub `/layouts/` folder, and updates your local browser cache.
+- **Save & Apply:** Saves your layout, base URL, home grid, and (if entered) writes the BrandMeister API key to `api.key` on your Pi-Star.
+
+### How to Get a BrandMeister API Key
+
+1. Log in to **BrandMeister SelfCare** (`https://brandmeister.network/`).
+2. Open your account menu (top-right) and go to **Profile Settings**.
+3. Scroll to the **API Keys** section and click **Add** (give it a label like `Webtion`).
+4. Copy the generated API key immediately — BrandMeister only shows it once.
+
+### Saving the API Key on Pi-Star
+
+Before pasting your key and clicking **Save & Apply** in Webtion Settings, switch your Pi-Star filesystem to read-write via SSH:
+
+```bash
+rpi-rw
+```
+
+After saving (once you see `• Key configured on Pi-Star`), you can optionally lock the filesystem back down:
+
+```bash
+rpi-ro
+```
+
+**Alternative (manual method):** If you prefer not to save through the browser, you can edit `/var/www/dashboard/webtion/index.php` directly on your Pi-Star (after running `rpi-rw`) and paste your BrandMeister API key into the API key variable there.
+
 ## Features
 
 - **Auto-Updating GitHub Pages Architecture:** `index.php` stays minimal on Pi-Star while `core.js`, `data.json`, and `/layouts/*.htm` update from `https://judhi.github.io/webtion/`.
