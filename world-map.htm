@@ -172,8 +172,13 @@
   .wm-talker-date { margin-top: 2px; font-size: 0.78rem; font-weight: 400; color: var(--text-muted); }
 
   .wm-dist-bar {
-    margin-top: 4px; padding-top: 10px; border-top: 1px solid rgba(148, 163, 184, 0.16);
-    font-size: 0.8rem; color: #cbd5e1; font-weight: 400; display: flex; align-items: center; gap: 8px;
+    margin-top: 4px;
+    font-size: 0.86rem;
+    font-weight: 400;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
   .wm-dist-dot { color: var(--emerald-bright); }
 
@@ -293,6 +298,11 @@
             <div class="wm-callsign" id="wmCallsign">—</div>
             <div class="wm-name" id="wmName">Standby</div>
             <div class="wm-location" id="wmLocation">Waiting for transmission…</div>
+            <div class="wm-dist-bar" id="wmDistBar" style="display:none">
+              <span id="wmDistText">Distance: —</span>
+              <span class="wm-dist-dot">•</span>
+              <span id="wmBearingText">Bearing: —</span>
+            </div>
             <div class="wm-dmrid" id="wmDmrId" style="display:none">DMR ID: —</div>
           </div>
 
@@ -637,9 +647,6 @@
       docRoot.querySelectorAll('.wm-mode-badge').forEach(el => {
         el.classList.toggle('active', isTx && mode.toUpperCase().includes(el.getAttribute('data-mode')));
       });
-
-      setGauge('wmBerArc', 'wmBerText', !isMergedTx && top[7] ? top[7].trim() : '', true);
-      setGauge('wmLossArc', 'wmLossText', !isMergedTx && top[6] ? top[6].trim() : '', false);
 
       $('wmHistoryList').innerHTML = rows.slice(0, 10).map((tr, i) => {
         const td = Array.from(tr.querySelectorAll('td')).map(x => x.textContent.trim());
