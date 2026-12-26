@@ -261,16 +261,26 @@
       state.isTx = isMergedTx || /tx|listening/i.test(dur);
 
       state.history = rows.slice(0, 10).map((tr, i) => {
-        const td = Array.from(tr.querySelectorAll('td')).map(x => x.textContent.trim());
+        const tdCells = Array.from(tr.querySelectorAll('td'));
+        const td = tdCells.map(x => x.textContent.trim());
         const rCall = (td[2] || '').split(/\s+/)[0].toUpperCase();
         const rClean = rCall.split('/')[0];
         const rCached = opCache[rClean] || {};
+        const merged = tdCells[5] && parseInt(tdCells[5].getAttribute('colspan') || '1', 10) >= 3;
+        const rawLoss = (!merged && td[6]) ? td[6].replace(/\s+/g, '') : '';
+        const rawBer  = (!merged && td[7]) ? td[7].replace(/\s+/g, '') : '';
+        const lossVal = rawLoss ? (rawLoss.endsWith('%') ? rawLoss : rawLoss + '%') : '';
+        const berVal  = rawBer  ? (rawBer.endsWith('%')  ? rawBer  : rawBer + '%')  : '';
+        const metrics = (berVal || lossVal)
+          ? `B${berVal || '0.0%'} L${lossVal || '0.0%'}`
+          : (merged || (i === 0 && state.isTx) ? 'LIVE' : '');
         return {
           isLive: i === 0 && state.isTx,
           call: rCall,
           iso: callToIso(rCall, rCached.country),
           name: rCached.name || '',
           tg: formatTg(td[3] || ''),
+          metrics,
           dur: td[5] && !/tx|listening/i.test(td[5]) ? td[5] : 'TX',
           ago: fmtCompactAgo(td[0] || '')
         };
