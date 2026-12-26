@@ -467,13 +467,17 @@
     const st = document.getElementById('settings-status');
     const btn = document.getElementById('refresh-btn');
     btn.disabled = true;
-    st.textContent = 'Syncing data.json & layouts…';
+    st.textContent = 'Syncing core.js, data.json & layouts…';
 
+    // Preserve user's baseUrl, homeGrid, and selected layout
     cfg.baseUrl = document.getElementById('base-url').value.trim().replace(/\/+$/, '/') || DEFAULT_BASE_URL;
+    cfg.homeGrid = (document.getElementById('home-grid').value.trim().toUpperCase()) || cfg.homeGrid || DEFAULT_HOME_GRID;
     localStorage.setItem(LS_CFG, JSON.stringify(cfg));
 
+    // 1. Refresh data.json
     await fetchDataJson(true);
 
+    // 2. Discover & refresh all layouts from GitHub /layouts/
     const autoLayouts = await fetchRepoLayouts();
     if (autoLayouts) {
       appData.layouts = autoLayouts;
@@ -491,15 +495,29 @@
     }
 
     if (ok > 0) {
-      cachedLayouts = Object.assign({}, cachedLayouts, fresh);
+      cachedLayouts = fresh;
       localStorage.setItem(LS_LAYOUTS, JSON.stringify(cachedLayouts));
       if (fresh[cfg.layout]) applyLayout(fresh[cfg.layout]);
-      st.textContent = `Updated data.json and ${ok} layout(s).`;
-    } else {
-      st.textContent = 'Updated data.json; no layouts downloaded.';
     }
     refreshDropdown();
+
+    // 3. Refresh cached core.js (if index.php caches it in localStorage) and reload
+    let coreUpdated = false;
+    try {
+      const r = await fetch(baseUrl() + 'core.js?_=' + Date.now(), { cache: 'no-store' });
+      if (r.ok) {
+        const freshCore = await r.text();
+        localStorage.setItem('webtion_core_v2', freshCore);
+        coreUpdated = true;
+      }
+    } catch {}
+
+    st.textContent = `Updated data.json, ${ok} layout(s)${coreUpdated ? ', and core.js — reloading…' : '.'}`;
     btn.disabled = false;
+
+    if (coreUpdated) {
+      setTimeout(() => location.reload(), 600);
+    }
   }
 
   // Wire Settings UI
