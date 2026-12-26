@@ -346,22 +346,25 @@
     haversine
   };
 
-  async function fetchDataJson(forceRefresh = false) {
-    if (!forceRefresh && localStorage.getItem(LS_DATA)) {
-      appData = JSON.parse(localStorage.getItem(LS_DATA));
+  async function refreshFromGitHub() {
+    setStatus('Refreshing from GitHub…');
+    await fetchDataJson(true);
+
+    const autoLayouts = await fetchRepoLayouts();
+    if (autoLayouts) {
+      appData.layouts = autoLayouts;
+      localStorage.setItem(LS_DATA, JSON.stringify(appData));
     }
-    try {
-      const r = await fetch(baseUrl() + 'data.json?_=' + Date.now(), { cache: 'no-store' });
-      if (r.ok) {
-        const fresh = await r.json();
-        appData = fresh;
-        localStorage.setItem(LS_DATA, JSON.stringify(fresh));
-      }
-    } catch {}
-    state.homeGrid = (cfg.homeGrid || (appData.defaults && appData.defaults.homeGrid) || DEFAULT_HOME_GRID).toUpperCase();
-    state.homeCoord = gridToLatLon(state.homeGrid) || (appData.defaults && appData.defaults.homeCoords) || { lat: 25.075, lon: 55.145 };
-    state.coord = { ...state.homeCoord };
-    state.label = `${state.homeGrid} • Home`;
+
+    const list = appData.layouts || [];
+    let okCount = 0;
+    for (const item of list) {
+      const html = await fetchLayout(item.file, true);
+      if (html) okCount++;
+    }
+
+    refreshDropdown();
+    setStatus(okCount ? `Updated ${okCount} layout(s) from GitHub.` : 'Updated data.json; no layouts downloaded.');
   }
 
   function applyLayout(html) {
