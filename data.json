@@ -1,10 +1,4 @@
 {
-  "layouts": [
-    { "file": "world-map.htm", "name": "World Map" },
-    { "file": "blue-globe.htm", "name": "Blue Globe" },
-    { "file": "light.htm", "name": "Light" },
-    { "file": "mobile.htm", "name": "Mobile" }
-  ],
   "defaults": {
     "homeGrid": "LL75NB",
     "homeCoords": { "lat": 25.075, "lon": 55.145 }
