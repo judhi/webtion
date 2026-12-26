@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['save_key'])) {
         echo json_encode(['ok' => false, 'error' => 'Empty API key']);
         exit;
     }
-    if (@file_put_contents($keyFile,$newKey) === false) {
+    if (@file_put_contents($keyFile, $newKey) === false) {
         echo json_encode(['ok' => false, 'error' => 'Cannot write api.key (run rpi-rw first or check permissions)']);
         exit;
     }
@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['save_key'])) {
 // 1. RadioID Lookup Proxy
 if (isset($_GET['lookup'])) {
     header('Content-Type: application/json');
-    $q = preg_replace('/[^A-Z0-9]/i', '',$_GET['lookup']);
+    $q = preg_replace('/[^A-Z0-9]/i', '', $_GET['lookup']);
     if (!$q) {
         echo json_encode(['results' => []]);
         exit;
@@ -69,17 +69,19 @@ if (isset($_GET['mode'])) {
             echo json_encode(['ok' => false, 'error' => 'BM_API_KEY not configured']);
             exit;
         }
-        $dmrId = '';$mmdvm = @file_get_contents('/etc/mmdvmhost');
-        if ($mmdvm && preg_match('/^\s*Id\s*=\s*(\d{8,10})/m', $mmdvm,$m)) {
-            $dmrId =$m[1];
+        $dmrId = '';
+        $mmdvm = @file_get_contents('/etc/mmdvmhost');
+        if ($mmdvm && preg_match('/^\s*Id\s*=\s*(\d{8,10})/m', $mmdvm, $m)) {
+            $dmrId = $m[1];
         }
-        if (!$dmrId) {$gw = @file_get_contents('/etc/dmrgateway');
-            if ($gw && preg_match('/^\s*Id\s*=\s*(\d{8,10})/m', $gw,$m)) {
-                $dmrId =$m[1];
+        if (!$dmrId) {
+            $gw = @file_get_contents('/etc/dmrgateway');
+            if ($gw && preg_match('/^\s*Id\s*=\s*(\d{8,10})/m', $gw, $m)) {
+                $dmrId = $m[1];
             }
         }
-        if (!$dmrId &&$mmdvm && preg_match('/^\s*Id\s*=\s*(\d+)/m', $mmdvm,$m)) {
-            $dmrId =$m[1];
+        if (!$dmrId && $mmdvm && preg_match('/^\s*Id\s*=\s*(\d+)/m', $mmdvm, $m)) {
+            $dmrId = $m[1];
         }
         if (!$dmrId) {
             echo json_encode(['ok' => false, 'error' => 'Could not read DMR Id from /etc/mmdvmhost or /etc/dmrgateway']);
@@ -87,10 +89,12 @@ if (isset($_GET['mode'])) {
         }
 
         $slots = ($slot === 'all') ? [0, 1, 2]
-               : (($slot === '0' slot === '1' || $slot === '2') ? [(int)$slot] : [0]);
+               : (($slot === '0' || $slot === '1' || $slot === '2') ? [(int)$slot] : [0]);
 
-        $results = [];$anyOk = false;
-        foreach ($slots as $s) {$url = "https://api.brandmeister.network/v2/device/{$dmrId}/action/dropDynamicGroups/{$s}";
+        $results = [];
+        $anyOk = false;
+        foreach ($slots as $s) {
+            $url = "https://api.brandmeister.network/v2/device/{$dmrId}/action/dropDynamicGroups/{$s}";
             $ctx = stream_context_create([
                 'http' => [
                     'method'           => 'GET',
@@ -105,12 +109,16 @@ if (isset($_GET['mode'])) {
                     ]) . "\r\n"
                 ]
             ]);
-            $body = @file_get_contents($url, false, $ctx);$code = 0;
-            if (isset($http_response_header[0]) && preg_match('/\s(\d{3})\s/',$http_response_header[0], $hm)) {$code = (int)$hm[1]; }$ok = ($code >= 200 &&$code < 300);
-            if ($ok)$anyOk = true;
-            $results[$s] = ['http' =>$code, 'ok' => $ok, 'body' =>$body];
+            $body = @file_get_contents($url, false, $ctx);
+            $code = 0;
+            if (isset($http_response_header[0]) && preg_match('/\s(\d{3})\s/', $http_response_header[0], $hm)) {
+                $code = (int)$hm[1];
+            }
+            $ok = ($code >= 200 && $code < 300);
+            if ($ok) $anyOk = true;
+            $results[$s] = ['http' => $code, 'ok' => $ok, 'body' => $body];
         }
-        echo json_encode(['ok' => $anyOk, 'mode' => 'dmr', 'dmr_id' => $dmrId, 'slots' =>$results]);
+        echo json_encode(['ok' => $anyOk, 'mode' => 'dmr', 'dmr_id' => $dmrId, 'slots' => $results]);
         exit;
     }
 
