@@ -318,9 +318,9 @@
         </div>
 
         <div class="wm-dist-bar" id="wmDistBar" style="display:none">
-          <span id="wmDistText">Distance: —</span>
+          <span id="wmDistText">Dist: </span>
           <span class="wm-dist-dot">•</span>
-          <span id="wmBearingText">Bearing: —</span>
+          <span id="wmBearingText"></span>
         </div>
       </section>
 
@@ -689,8 +689,8 @@
             targetLabel = info.grid ? `${info.grid} • ${info.location || call}` : (info.location || call);
             const { km, brg } = haversine(HOME_COORD, coord);
             $('wmDistBar').style.display = 'flex';
-            $('wmDistText').textContent = `Distance: ${km.toLocaleString()} km`;
-            $('wmBearingText').textContent = `Bearing: ${brg}°`;
+            $('wmDistText').textContent = `Dist: ${km.toLocaleString()} km`;
+            $('wmBearingText').textContent = ` ${brg}°`;
 
             const tKey = `${call}|${coord.lat.toFixed(1)},${coord.lon.toFixed(1)}`;
             if (tKey !== lastTalkerKey) {
