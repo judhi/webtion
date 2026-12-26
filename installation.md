@@ -125,10 +125,11 @@ http://pi-star.local/webtion/
 
 ---
 You should see the current session on your Pi-Star MMDVM like this
-![Webtion Panel](images/webtion_default.jpeg)
+![Webtion Blue Globe Layout](images/blue-globe-wide.png)
 
 Congratulations, your MMDVM just got a Webtion!
----
+
+For configuration please see README.md
 
 ## Troubleshooting
 
