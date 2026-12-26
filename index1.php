@@ -10,7 +10,7 @@
 
 $BM_API_KEY = 'PASTE_YOUR_BM_API_KEY_HERE';$keyFile = __DIR__ . '/api.key';
 
-if (!$BM_API_KEY \vert{}\vert{} strpos($BM_API_KEY, 'PASTE_YOUR') !== false) {
+if (!$BM_API_KEY || strpos($BM_API_KEY, 'PASTE_YOUR') !== false) {
     if (is_readable($keyFile)) {
         $BM_API_KEY = (string)@file_get_contents($keyFile);
     }
