@@ -1,10 +1,8 @@
 {
   "layouts": [
     { "file": "world-map.htm", "name": "World Map" },
-    { "file": "default.htm", "name": "Default" },
+    { "file": "blue-globe.htm", "name": "Blue Globe" },
     { "file": "light.htm", "name": "Light" },
-    { "file": "globe.htm", "name": "Globe" },
-    { "file": "globe-blue.htm", "name": "Globe Blue" },
     { "file": "mobile.htm", "name": "Mobile" }
   ],
   "defaults": {
