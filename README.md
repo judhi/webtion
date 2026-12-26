@@ -4,6 +4,7 @@
 
 Use your phone/tablet/computer/smart TV as MMDVM display. Just connect them to the same WiFi as your MMDVM and browse to http://pi-star/webtion and you will see something like this
 
+![Webtion Panel](images/world-map.png)
 ![Webtion Panel](images/webtion-panel-2.png)
 
 ## Quick Install on Pi-Star
