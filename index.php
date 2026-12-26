@@ -553,7 +553,8 @@ if (isset($_GET['mode'])) {
         try {
           const s = document.createElement('script');
           s.textContent = code;
-          root.appendChild(s);
+          document.body.appendChild(s);
+          s.remove();
         } catch (err) {
           console.error('Template script error:', err);
         }
