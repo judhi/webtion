@@ -198,9 +198,15 @@
 
   .wm-history-list { display: flex; flex-direction: column; width: 100%; }
   .wm-hist-row {
-    display: grid; grid-template-columns: 165px minmax(110px, 1fr) minmax(170px, 1.4fr) 74px 66px;
+    display: grid;
+    grid-template-columns: 165px minmax(110px, 1fr) minmax(150px, 1.3fr) 125px 70px 62px;
     align-items: center; gap: 12px; padding: 6px 10px;
     border-bottom: 1px solid rgba(148, 163, 184, 0.09); font-size: 1.03rem; font-weight: 400; line-height: 1.25;
+  }
+  .wm-hist-metrics {
+    text-align: right; color: #94a3b8;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.88em; font-variant-numeric: tabular-nums; white-space: nowrap;
   }
   .wm-hist-row:last-child { border-bottom: none; }
   .wm-hist-row.is-live {
@@ -215,7 +221,7 @@
   .wm-hist-ago { text-align: right; color: #7dd3fc; font-variant-numeric: tabular-nums; font-weight: 500; }
   .wm-hist-row.is-live .wm-hist-ago { color: var(--emerald-bright); }
 
-  @media (max-width: 820px) {
+  @media (max-width: 820px), (orientation: portrait) {
     .wm-overlay { padding: 8px 10px 10px; gap: 8px; overflow-y: auto; scrollbar-width: none; }
     .wm-overlay::-webkit-scrollbar { display: none; }
     .wm-topbar { flex-wrap: wrap; padding: 8px 54px 8px 12px; gap: 8px; }
@@ -230,12 +236,16 @@
     .wm-weather-icon, .wm-weather-temp { font-size: 1.75rem; }
     .wm-history-card { max-height: none; padding: 4px 8px; }
     .wm-hist-row {
-      grid-template-columns: 1fr auto auto; grid-template-rows: auto auto;
-      gap: 2px 10px; padding: 8px 8px; font-size: 1rem;
+      grid-template-columns: 1fr auto auto;
+      grid-template-rows: auto auto;
+      gap: 2px 10px;
+      padding: 7px 8px;
+      font-size: calc(1.03rem - 2pt);
     }
     .wm-hist-call-cell { grid-column: 1; grid-row: 1; }
-    .wm-hist-name { grid-column: 1; grid-row: 1; margin-left: 112px; color: #cbd5e1; }
-    .wm-hist-tg { grid-column: 1 / span 3; grid-row: 2; font-size: 0.86rem; color: #94a3b8; padding-left: 34px; }
+    .wm-hist-name { grid-column: 1; grid-row: 1; margin-left: 108px; color: #cbd5e1; }
+    .wm-hist-tg { grid-column: 1; grid-row: 2; font-size: 0.92em; color: #94a3b8; padding-left: 34px; }
+    .wm-hist-metrics { grid-column: 2 / span 2; grid-row: 2; text-align: right; font-size: 0.88em; }
     .wm-hist-dur { grid-column: 2; grid-row: 1; }
     .wm-hist-ago { grid-column: 3; grid-row: 1; min-width: 40px; }
   }
@@ -434,6 +444,7 @@
         </div>
         <div class="wm-hist-name">${row.name}</div>
         <div class="wm-hist-tg">${row.tg}</div>
+        <div class="wm-hist-metrics">${row.metrics || ''}</div>
         <div class="wm-hist-dur">${row.dur}</div>
         <div class="wm-hist-ago">${row.ago}</div>
       </div>`).join('');
