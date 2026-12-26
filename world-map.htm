@@ -770,9 +770,15 @@
       const midX = (homeP.x + talkP.x) / 2;
       const midY = (homeP.y + talkP.y) / 2 - Math.min(130, Math.max(35, Math.hypot(talkP.x - homeP.x, talkP.y - homeP.y) * 0.26));
       ctx.save();
-      ctx.setLineDash([6, 6]); ctx.lineDashOffset = -(nowMs * 0.025);
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(homeP.x, homeP.y); ctx.quadraticCurveTo(midX, midY, talkP.x, talkP.y); ctx.stroke();
+      ctx.setLineDash([6, 6]);
+      // Reverse direction (talker -> home) and only animate while TX
+      ctx.lineDashOffset = isTx ? -(nowMs * 0.025) : 0;
+      ctx.strokeStyle = isTx ? 'rgba(56, 189, 248, 0.85)' : 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(talkP.x, talkP.y);
+      ctx.quadraticCurveTo(midX, midY, homeP.x, homeP.y);
+      ctx.stroke();
       ctx.restore();
 
       const pillText = `${km.toLocaleString()} km • ${brg}°`;
@@ -785,13 +791,15 @@
       ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(homeP.x, homeP.y, 4, 0, Math.PI * 2); ctx.fill();
     }
 
-    const pulseBase = (nowMs % 2400) / 2400;
-    const rings = isTx ? 3 : 2;
-    for (let i = 0; i < rings; i++) {
-      const t = (pulseBase + i / rings) % 1;
-      const r = 10 + t * (isTx ? 68 : 42);
-      ctx.strokeStyle = `rgba(16, 185, 129, ${((1 - t) * (isTx ? 0.65 : 0.35)).toFixed(3)})`;
-      ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(talkP.x, talkP.y, r, 0, Math.PI * 2); ctx.stroke();
+    if (isTx) {
+      const pulseBase = (nowMs % 2400) / 2400;
+      const rings = 3;
+      for (let i = 0; i < rings; i++) {
+        const t = (pulseBase + i / rings) % 1;
+        const r = 10 + t * 68;
+        ctx.strokeStyle = `rgba(16, 185, 129, ${((1 - t) * 0.65).toFixed(3)})`;
+        ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(talkP.x, talkP.y, r, 0, Math.PI * 2); ctx.stroke();
+      }
     }
     const glow = ctx.createRadialGradient(talkP.x, talkP.y, 2, talkP.x, talkP.y, 24);
     glow.addColorStop(0, 'rgba(52, 211, 153, 0.9)');
