@@ -8,14 +8,16 @@
 //   GET  (no params)          -> Serves minimal shell & boots core.js
 // ============================================================
 
-$BM_API_KEY = 'PASTE_YOUR_BM_API_KEY_HERE';$keyFile = __DIR__ . '/api.key';
+$BM_API_KEY = 'PASTE_YOUR_BM_API_KEY_HERE';
+$keyFile = __DIR__ . '/api.key';
 
 if (!$BM_API_KEY || strpos($BM_API_KEY, 'PASTE_YOUR') !== false) {
     if (is_readable($keyFile)) {
         $BM_API_KEY = (string)@file_get_contents($keyFile);
     }
 }
-$BM_API_KEY = trim(preg_replace('/\s+/', '', $BM_API_KEY));$HAS_BM_KEY = ($BM_API_KEY !== '' && strpos($BM_API_KEY, 'PASTE_YOUR') === false);
+$BM_API_KEY = trim(preg_replace('/\s+/', '', $BM_API_KEY));
+$HAS_BM_KEY = ($BM_API_KEY !== '' && strpos($BM_API_KEY, 'PASTE_YOUR') === false);
 
 // 0. Save BrandMeister API Key to api.key (write-only)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['save_key'])) {
