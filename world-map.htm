@@ -299,9 +299,9 @@
             <div class="wm-name" id="wmName">Standby</div>
             <div class="wm-location" id="wmLocation">Waiting for transmission…</div>
             <div class="wm-dist-bar" id="wmDistBar" style="display:none">
-              <span id="wmDistText">Distance: —</span>
+              <span id="wmDistText">Dist: </span>
               <span class="wm-dist-dot">•</span>
-              <span id="wmBearingText">Bearing: —</span>
+              <span id="wmBearingText"></span>
             </div>
             <div class="wm-dmrid" id="wmDmrId" style="display:none">DMR ID: —</div>
           </div>
@@ -773,7 +773,7 @@
     const talkP = project(targetCoord.lon, targetCoord.lat, w, h);
     const { km, brg } = haversine(HOME_COORD, targetCoord);
 
-    if (km > 15) {
+    if (isTx && km > 15) {
       const midX = (homeP.x + talkP.x) / 2;
       const midY = (homeP.y + talkP.y) / 2 - Math.min(130, Math.max(35, Math.hypot(talkP.x - homeP.x, talkP.y - homeP.y) * 0.26));
       ctx.save();
