@@ -7,8 +7,8 @@
 <style>
   :host, .wm-root {
     --bg-dark: #050a14;
-    --card-bg: rgba(4, 9, 18, 0.28);
-    --card-border: rgba(56, 189, 248, 0.22);
+    --card-bg: rgba(4, 9, 18, 0.34);
+    --card-border: rgba(56, 189, 248, 0.25);
     --emerald-bright: #34d399;
     --cyan: #38bdf8;
     --pink: #f9a8d4;
@@ -56,7 +56,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: rgba(4, 9, 18, 0.30);
+    background: rgba(4, 9, 18, 0.36);
     border: 1px solid var(--card-border);
     border-radius: 12px;
     padding: 8px 64px 8px 16px;
@@ -120,83 +120,161 @@
     font-size: 0.94rem; font-weight: 500; color: #f8fafc; letter-spacing: 0.02em; white-space: nowrap;
   }
 
+  /* Main Area: callsign card vertically centered, 50% width on desktop */
   .wm-main {
-    display: flex; justify-content: space-between; align-items: flex-start;
-    flex: 1; min-height: 0; gap: 16px; pointer-events: none;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    flex: 1;
+    min-height: 0;
+    gap: 16px;
+    pointer-events: none;
   }
 
   .wm-talker-card {
-    pointer-events: auto; width: 370px; max-width: 100%;
+    pointer-events: auto;
+    flex: 0 0 50%;
+    max-width: 50%;
+    width: 50%;
     background: var(--card-bg);
     border: 1px solid var(--card-border);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     transition: border-color 0.18s ease, box-shadow 0.18s ease;
-    border-radius: 16px; padding: 18px 20px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
-    display: flex; flex-direction: column; gap: 12px;
+    border-radius: clamp(14px, 1.4vw, 24px);
+    padding: clamp(16px, 2vw, 32px) clamp(18px, 2.2vw, 36px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+    display: flex;
+    flex-direction: column;
   }
   .wm-root[data-state="tx"] .wm-talker-card {
     border: 2px solid #ff2e4c;
     box-shadow: 0 0 18px rgba(255, 46, 76, 0.55), inset 0 0 12px rgba(255, 46, 76, 0.18);
   }
 
-  .wm-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .wm-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: clamp(12px, 1.5vw, 28px);
+  }
   .wm-card-left { display: flex; flex-direction: column; min-width: 0; flex: 1; }
   .wm-flag {
-    width: 66px; height: 44px; object-fit: cover; border-radius: 5px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); margin-bottom: 10px; background: rgba(255, 255, 255, 0.05);
+    width: clamp(58px, 6vw, 114px);
+    height: clamp(38px, 4vw, 76px);
+    object-fit: cover;
+    border-radius: clamp(4px, 0.5vw, 8px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    margin-bottom: clamp(8px, 1vw, 16px);
+    background: rgba(255, 255, 255, 0.05);
   }
   .wm-callsign {
-    font-size: 2.5rem; font-weight: 600; line-height: 1;
+    font-size: clamp(2.4rem, 4.4vw, 5rem);
+    font-weight: 600;
+    line-height: 1;
     color: var(--pink);
     letter-spacing: 0.01em;
     text-shadow: 0 0 18px rgba(249, 168, 212, 0.35);
   }
-  .wm-name { font-size: 1.15rem; font-weight: 500; color: #f1f5f9; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wm-location { font-size: 0.86rem; font-weight: 400; color: var(--text-muted); margin-top: 2px; line-height: 1.3; }
-  .wm-dist-bar {
-    margin-top: 4px; font-size: 0.86rem; font-weight: 400; color: var(--text-muted);
-    display: flex; align-items: center; gap: 6px;
+  .wm-name {
+    font-size: clamp(1.1rem, 1.7vw, 2rem);
+    font-weight: 500;
+    color: #f1f5f9;
+    margin-top: clamp(6px, 0.7vw, 14px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .wm-dist-dot { color: var(--emerald-bright); }
+  .wm-location {
+    font-size: clamp(0.84rem, 1.15vw, 1.4rem);
+    font-weight: 400;
+    color: var(--text-muted);
+    margin-top: clamp(2px, 0.35vw, 8px);
+    line-height: 1.3;
+  }
+
+  .wm-card-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .wm-tg-pill {
+    background: rgba(14, 165, 233, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    color: #7dd3fc;
+    padding: clamp(4px, 0.45vw, 8px) clamp(10px, 1vw, 18px);
+    border-radius: 6px;
+    font-size: clamp(0.76rem, 1vw, 1.18rem);
+    font-weight: 500;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wm-weather-block {
+    margin-top: clamp(12px, 1.4vw, 22px);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: clamp(6px, 0.7vw, 12px);
+    background: transparent;
+    border: none;
+    padding: 0;
+  }
+  .wm-weather-icon { font-size: clamp(1.7rem, 2.5vw, 3.1rem); line-height: 1; }
+  .wm-weather-temp { font-size: clamp(1.75rem, 2.6vw, 3.2rem); font-weight: 500; color: #f8fafc; line-height: 1; letter-spacing: -0.02em; }
+  .wm-talker-time {
+    margin-top: clamp(6px, 0.8vw, 14px);
+    font-size: clamp(1.1rem, 1.6vw, 2rem);
+    font-weight: 500;
+    color: #f1f5f9;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .wm-talker-date {
+    margin-top: 2px;
+    font-size: clamp(0.76rem, 1vw, 1.18rem);
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+  .wm-dist-bar {
+    margin-top: clamp(6px, 0.7vw, 12px);
+    font-size: clamp(0.78rem, 1.05vw, 1.25rem);
+    font-weight: 500;
+    color: var(--emerald-bright);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .wm-dist-dot { color: var(--cyan); }
   .wm-dmrid {
-    /*
-    display: inline-block; align-self: flex-start; margin-top: 8px;
+    display: inline-block;
+    margin-top: clamp(6px, 0.7vw, 12px);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.76rem; font-weight: 400; color: #94a3b8; background: rgba(2, 6, 23, 0.35);
-    border: 1px solid rgba(148, 163, 184, 0.16); padding: 3px 8px; border-radius: 5px;
-    */
-    display: inline-block; margin-top: 10px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.74rem; color: #bfdbfe; background: rgba(4, 13, 33, 0.55);
-    border: 1px solid rgba(96, 165, 250, 0.35); padding: 3px 8px; border-radius: 5px;
+    font-size: clamp(0.72rem, 0.92vw, 1.08rem);
+    font-weight: 400;
+    color: #94a3b8;
+    background: rgba(2, 6, 23, 0.42);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    padding: clamp(3px, 0.35vw, 6px) clamp(8px, 0.8vw, 14px);
+    border-radius: 5px;
     white-space: nowrap;
   }
 
-  .wm-card-right { display: flex; flex-direction: column; align-items: flex-end; text-align: right; flex-shrink: 0; }
-  .wm-tg-pill {
-    background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(56, 189, 248, 0.35);
-    color: #7dd3fc; padding: 4px 10px; border-radius: 6px; font-size: 0.76rem;
-    font-weight: 500; white-space: nowrap; max-width: 175px; overflow: hidden; text-overflow: ellipsis;
-  }
-  .wm-weather-block {
-    margin-top: 14px; display: flex; align-items: center; justify-content: flex-end;
-    gap: 8px; background: transparent; border: none; padding: 0;
-  }
-  .wm-weather-icon { font-size: 2rem; line-height: 1; }
-  .wm-weather-temp { font-size: 2rem; font-weight: 500; color: #f8fafc; line-height: 1; letter-spacing: -0.02em; }
-  .wm-talker-time { margin-top: 8px; font-size: 1.2rem; font-weight: 500; color: #f1f5f9; font-variant-numeric: tabular-nums; line-height: 1.1; }
-  .wm-talker-date { margin-top: 2px; font-size: 0.78rem; font-weight: 400; color: var(--text-muted); }
-
   .wm-history-card {
-    background: rgba(4, 9, 18, 0.30);
+    background: rgba(4, 9, 18, 0.36);
     border: 1px solid var(--card-border);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    border-radius: 14px; padding: 6px 12px;
+    border-radius: 14px;
+    padding: 6px 12px;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
-    flex-shrink: 0; max-height: 36vh;
+    flex-shrink: 0;
+    max-height: 36vh;
     overflow-y: auto;
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -228,6 +306,7 @@
   .wm-hist-ago { text-align: right; color: #7dd3fc; font-variant-numeric: tabular-nums; font-weight: 500; }
   .wm-hist-row.is-live .wm-hist-ago { color: var(--emerald-bright); }
 
+  /* Mobile / Vertical Screen preserved */
   @media (max-width: 820px), (orientation: portrait) {
     .wm-overlay { padding: 8px 10px 10px; gap: 8px; overflow-y: auto; scrollbar-width: none; }
     .wm-overlay::-webkit-scrollbar { display: none; }
@@ -238,9 +317,18 @@
     .wm-home-meta { margin-left: auto; font-size: 0.78rem; }
     .wm-home-clock { padding-left: 6px; }
     .wm-main { flex-direction: column; align-items: stretch; flex: none; gap: 10px; }
-    .wm-talker-card { width: 100%; padding: 14px 16px; }
+    .wm-talker-card { width: 100%; max-width: 100%; flex: none; padding: 14px 16px; border-radius: 14px; }
+    .wm-flag { width: 54px; height: 36px; margin-bottom: 8px; }
     .wm-callsign { font-size: 2.1rem; }
-    .wm-weather-icon, .wm-weather-temp { font-size: 1.75rem; }
+    .wm-name { font-size: 1.1rem; margin-top: 5px; }
+    .wm-location { font-size: 0.82rem; }
+    .wm-tg-pill { font-size: 0.74rem; padding: 3px 8px; }
+    .wm-weather-block { margin-top: 10px; gap: 6px; }
+    .wm-weather-icon, .wm-weather-temp { font-size: 1.65rem; }
+    .wm-talker-time { font-size: 1.1rem; margin-top: 6px; }
+    .wm-talker-date { font-size: 0.74rem; }
+    .wm-dist-bar { font-size: 0.76rem; margin-top: 6px; }
+    .wm-dmrid { font-size: 0.7rem; margin-top: 5px; padding: 2px 7px; }
     .wm-history-card { max-height: none; padding: 4px 8px; }
     .wm-hist-row {
       grid-template-columns: 1fr auto auto;
@@ -299,12 +387,6 @@
             <div class="wm-callsign" id="wmCallsign">—</div>
             <div class="wm-name" id="wmName">Standby</div>
             <div class="wm-location" id="wmLocation">Waiting for transmission…</div>
-            <div class="wm-dist-bar" id="wmDistBar" style="display:none">
-              <span id="wmDistText">Dist: —</span>
-              <span class="wm-dist-dot">•</span>
-              <span id="wmBearingText">—</span>
-            </div>
-            <div class="wm-dmrid" id="wmDmrId" style="display:none">DMR ID: —</div>
           </div>
 
           <div class="wm-card-right">
@@ -315,6 +397,12 @@
             </div>
             <div class="wm-talker-time" id="wmTalkerTime">--:--</div>
             <div class="wm-talker-date" id="wmTalkerDate">—</div>
+            <div class="wm-dist-bar" id="wmDistBar" style="display:none">
+              <span id="wmDistText">Dist: —</span>
+              <span class="wm-dist-dot">•</span>
+              <span id="wmBearingText">—</span>
+            </div>
+            <div class="wm-dmrid" id="wmDmrId" style="display:none">DMR ID: —</div>
           </div>
         </div>
       </section>
@@ -336,48 +424,59 @@
   if (!root || !canvas || !api) return;
   const ctx = canvas.getContext('2d');
 
-  const LAND_POLYGONS = [
-    [[-168,66],[-162,70],[-150,70],[-140,70],[-128,70],[-115,69],[-100,69],[-85,68],[-78,63],[-72,61],[-64,60],[-56,52],[-54,48],[-60,46],[-66,44],[-70,42],[-74,40],[-75,35],[-80,32],[-81,25],[-83,29],[-88,30],[-95,29],[-97,26],[-96,20],[-91,18],[-87,21],[-88,16],[-83,14],[-83,10],[-78,8],[-80,7],[-85,10],[-87,13],[-93,15],[-100,17],[-105,20],[-109,24],[-112,29],[-114,31],[-117,32],[-121,35],[-124,40],[-125,49],[-130,54],[-136,58],[-144,60],[-152,60],[-158,56],[-164,55],[-166,60],[-165,64]],
-    [[-117,32],[-114,31],[-112,28],[-109,23],[-111,23],[-114,27],[-116,30]],
-    [[-85,22],[-81,23],[-76,21],[-74,20],[-77,19.5],[-82,21.5],[-85,21.5]],
-    [[-74,19],[-68,19],[-68.5,18],[-72,18],[-74.5,18.2]],
-    [[-44,60],[-34,66],[-22,70],[-18,76],[-22,82],[-40,83],[-58,82],[-70,76],[-60,72],[-54,66],[-50,61]],
-    [[-24,64],[-20,66],[-14,66],[-14,64],[-19,63.5],[-23,63.8]],
-    [[-78,9],[-72,12],[-62,10],[-54,6],[-50,0],[-41,-3],[-35,-6],[-35,-9],[-39,-15],[-41,-22],[-48,-26],[-53,-34],[-58,-38],[-65,-42],[-67,-48],[-67,-55],[-72,-54],[-75,-48],[-73,-40],[-71,-32],[-70,-22],[-71,-18],[-78,-12],[-81,-5],[-79,1],[-78,5]],
-    [[-9,37],[-9,43],[-2,43],[3,43],[6,43],[9,44],[12,44],[14,45],[13,41],[16,40],[18,40],[16,38],[14,41],[13,44],[15,45],[19,42],[20,39],[23,37],[26,40],[29,41],[28,45],[31,46],[37,46],[42,42],[40,46],[46,48],[44,53],[38,57],[30,60],[24,60],[21,61],[21,65],[25,66],[28,70],[20,70],[15,68],[11,64],[6,61],[5,59],[8,58],[11,59],[12,56],[10,55],[10,57],[8,55],[8,53],[5,53],[2,51],[-1,49],[-5,48],[-3,45],[-8,43],[-9,40]],
-    [[12,37.8],[15.6,38.2],[15.2,36.7],[12.5,37.1]],
-    [[8.2,41.2],[9.8,41],[9.6,39],[8.2,39]],
-    [[-5.7,50],[-1.5,50.8],[1.7,51.3],[1.8,52.8],[0,53.6],[-1.6,55.8],[-2,57.7],[-4.5,58.6],[-5.8,57.5],[-5,55],[-4,53],[-5,51.5]],
-    [[-10,51.6],[-6.5,52.2],[-5.8,54.6],[-8.5,55.2],[-10.2,53.8]],
-    [[-17,15],[-15,21],[-12,28],[-6,35.8],[2,36.8],[10,37],[11,33.5],[19,30],[25,31.5],[32,31.5],[34,27],[38,21],[42,14],[44,11.5],[51,11.8],[48,6],[41,-1],[40,-10],[40,-16],[35,-20],[35,-24],[31,-30],[26,-33.5],[18.5,-34.2],[16,-29],[14,-22],[12,-16],[13,-9],[12,-5],[9,0],[9,4],[4,4.5],[-2,5],[-8,4.5],[-13,9],[-16,12]],
-    [[44,-25],[46,-21],[47,-15],[49.5,-12.5],[50.2,-15.5],[48,-21],[47,-25],[44.5,-25.5]],
-    [[26,40],[31,36.5],[36,36],[35,31],[36,28],[40,21],[43.5,12.8],[48,14],[53,16.5],[59.5,22.5],[56.2,26.3],[51.5,25.5],[50,26.5],[48,30],[53,27],[57,25.5],[62,25],[67,25],[70,22],[73,19],[75,12],[77.5,8],[80,10],[82,16],[87,21],[90,22],[92,21],[95,16],[98,16],[99,11],[103.8,1.3],[103.5,5],[101,13],[104,10],[107,10],[109.5,13],[109,17],[106.5,21],[110,21],[114,22.2],[118,24.5],[121.5,28],[122,31.5],[120,35],[121.5,38],[124,40],[126,35],[129,35],[129.5,39],[131,42.5],[135,44],[141,49],[141,54],[148,59],[156,51],[162,59],[170,61],[178,66],[168,70],[150,71],[140,73],[125,73],[108,76],[85,73],[72,72],[60,68],[50,68],[42,67],[30,60],[36,52],[42,42],[36,41],[28,41]],
-    [[79.8,9.7],[81.8,7.5],[80.5,5.9],[79.7,7.2]],
-    [[130,31],[132,33.5],[135.5,34.5],[139.8,35.5],[141,38],[141.5,41],[140.2,41],[137,37.5],[133,35.5],[130.5,33.5]],
-    [[140.2,42],[141.5,45.2],[145.5,43.8],[143,42.2]],
-    [[120.2,22.5],[121.5,25.2],[121.9,24.5],[120.9,21.9]],
-    [[120,18.2],[122.2,18.4],[122.5,14.5],[124,12.8],[122.5,12.5],[120.5,14],[119.8,16]],
-    [[122,11.5],[125,11.5],[126.2,7.5],[125.2,5.8],[122,7],[122.5,8.5],[124,8.5]],
-    [[117,8],[119.5,10.8],[119.8,10.2],[117.6,7.6]],
-    [[95.3,5.6],[98.8,3.6],[101.8,1.2],[104.5,-1.5],[105.8,-5.8],[104.2,-5.8],[102.2,-3.8],[99.0,-0.5],[96.5,2.8]],
-    [[105.1,-1.5],[106.7,-2.2],[106.4,-3.1],[105.5,-2.4]],
-    [[107.6,-2.5],[108.3,-2.8],[108.0,-3.3],[107.5,-3.0]],
-    [[105.5,-6.2],[108.5,-6.4],[111.5,-6.7],[114.4,-7.9],[114.3,-8.7],[111.0,-8.3],[107.8,-7.5],[105.6,-6.9]],
-    [[114.5,-8.1],[115.7,-8.3],[115.5,-8.8],[114.6,-8.5]],
-    [[116.0,-8.3],[116.7,-8.4],[116.5,-8.9],[116.0,-8.8]],
-    [[116.8,-8.4],[119.1,-8.3],[119.0,-8.9],[116.9,-9.0]],
-    [[119.8,-8.4],[123.0,-8.2],[122.8,-8.8],[119.9,-8.8]],
-    [[123.5,-10.2],[127.3,-8.4],[127.0,-9.0],[124.2,-10.3]],
-    [[109.0,1.6],[112.0,2.5],[115.2,5.0],[117.5,6.8],[119.0,5.2],[117.8,2.2],[119.0,1.0],[117.2,-1.8],[116.2,-4.0],[114.5,-3.5],[111.6,-3.2],[110.2,-2.5],[109.2,-0.5]],
-    [[119.0,-5.5],[119.8,-3.5],[120.2,-0.5],[121.0,1.0],[124.8,1.5],[125.0,0.8],[122.5,0.4],[121.0,-0.2],[123.2,-1.0],[122.2,-1.6],[120.8,-1.5],[121.4,-3.2],[122.6,-4.5],[121.6,-4.8],[120.6,-3.0],[120.0,-5.4]],
-    [[127.5,1.8],[128.6,1.2],[128.0,-0.8],[127.2,0.5]],
-    [[128.0,-3.2],[130.8,-3.5],[130.5,-3.9],[128.0,-3.7]],
-    [[130.8,-1.5],[133.2,-0.8],[135.8,-2.0],[138.8,-2.4],[141.0,-2.6],[144.8,-4.2],[147.8,-6.8],[150.6,-10.2],[147.2,-9.5],[143.2,-8.4],[140.5,-8.5],[138.0,-8.2],[135.5,-4.5],[133.0,-3.8],[131.2,-2.5]],
-    [[114.0,-22.0],[118.5,-20.2],[122.2,-17.5],[126.5,-14.0],[130.8,-12.2],[135.8,-12.2],[136.8,-14.8],[141.0,-16.8],[142.2,-11.0],[145.5,-15.5],[148.8,-20.5],[153.2,-26.5],[153.4,-29.0],[150.8,-34.5],[149.8,-37.5],[145.0,-38.6],[140.8,-37.8],[137.5,-34.8],[134.5,-32.5],[131.0,-31.8],[124.5,-33.5],[118.5,-35.0],[115.0,-34.2],[113.5,-26.2]],
-    [[144.7,-40.8],[148.3,-41.0],[147.8,-43.3],[145.8,-43.4]],
-    [[172.7,-34.4],[175.0,-36.8],[178.4,-37.6],[176.8,-40.6],[174.8,-41.3],[174.0,-39.2],[173.2,-35.2]],
-    [[172.6,-40.8],[174.0,-41.8],[172.2,-44.0],[168.5,-46.6],[166.5,-45.8],[168.8,-43.6],[171.2,-42.0]]
-  ];
+  // Shared Natural Earth 110m TopoJSON cache with blue-globe.htm
+  const LS_WORLD = 'webtion_world_110m_v1';
+  let worldRings = [];
+
+  function decodeTopo(topo) {
+    const tf = topo.transform;
+    const decodedArcs = topo.arcs.map(arc => {
+      let x = 0, y = 0;
+      return arc.map(pt => {
+        x += pt[0]; y += pt[1];
+        return [x * tf.scale[0] + tf.translate[0], y * tf.scale[1] + tf.translate[1]];
+      });
+    });
+    const stitch = (indices) => {
+      const out = [];
+      for (const idx of indices) {
+        const arc = idx < 0 ? decodedArcs[~idx].slice().reverse() : decodedArcs[idx];
+        for (let i = (out.length ? 1 : 0); i < arc.length; i++) out.push(arc[i]);
+      }
+      return out;
+    };
+    const rings = [];
+    const geoms = (topo.objects.countries || topo.objects.land).geometries || [topo.objects.land];
+    for (const g of geoms) {
+      if (!g) continue;
+      if (g.type === 'Polygon') rings.push(stitch(g.arcs[0]));
+      else if (g.type === 'MultiPolygon') {
+        for (const poly of g.arcs) rings.push(stitch(poly[0]));
+      }
+    }
+    return rings;
+  }
+
+  async function loadWorld() {
+    try {
+      const cached = localStorage.getItem(LS_WORLD);
+      if (cached) {
+        worldRings = decodeTopo(JSON.parse(cached));
+        return;
+      }
+    } catch {}
+    try {
+      const r = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
+      if (r.ok) {
+        const topo = await r.json();
+        try { localStorage.setItem(LS_WORLD, JSON.stringify(topo)); } catch {}
+        worldRings = decodeTopo(topo);
+      }
+    } catch (e) {
+      console.warn('Could not load world-atlas coastlines:', e);
+    }
+  }
+  loadWorld();
 
   let s = api.getState();
   let currentCenterLon = s.homeCoord.lon;
@@ -433,6 +532,8 @@
       $('wmDistBar').style.display = 'flex';
       $('wmDistText').textContent = `Dist: ${s.distKm.toLocaleString()} km`;
       $('wmBearingText').textContent = `${s.bearing}°`;
+    } else {
+      $('wmDistBar').style.display = 'none';
     }
 
     if (s.talkerWeather && s.talkerWeather.temp !== null) {
@@ -472,40 +573,78 @@
 
   function project(lon, lat, w, h) {
     const isMobile = w <= 820;
-    const focusX = isMobile ? w * 0.5 : w * 0.56;
-    const focusY = isMobile ? h * 0.48 : h * 0.42;
-    const scaleX = (w * (isMobile ? 1.55 : 1.08)) / 360;
+    const focusX = isMobile ? w * 0.5 : w * 0.62;
+    const focusY = isMobile ? h * 0.48 : h * 0.44;
+    const scaleX = (w * (isMobile ? 1.55 : 1.05)) / 360;
     const scaleY = scaleX * 1.15;
-    return { x: focusX + shortestLonDelta(currentCenterLon, lon) * scaleX, y: focusY - (lat - currentCenterLat) * scaleY, scaleX };
+    return {
+      x: focusX + shortestLonDelta(currentCenterLon, lon) * scaleX,
+      y: focusY - (lat - currentCenterLat) * scaleY,
+      scaleX
+    };
+  }
+
+  // Great-circle interpolation between two [lat, lon] points
+  function gcPoint(a, b, t) {
+    const rad = Math.PI / 180, deg = 180 / Math.PI;
+    const lat1 = a.lat * rad, lon1 = a.lon * rad;
+    const lat2 = b.lat * rad, lon2 = b.lon * rad;
+    const x1 = Math.cos(lat1) * Math.cos(lon1), y1 = Math.cos(lat1) * Math.sin(lon1), z1 = Math.sin(lat1);
+    const x2 = Math.cos(lat2) * Math.cos(lon2), y2 = Math.cos(lat2) * Math.sin(lon2), z2 = Math.sin(lat2);
+    const dot = Math.max(-1, Math.min(1, x1 * x2 + y1 * y2 + z1 * z2));
+    const omega = Math.acos(dot);
+    if (omega < 1e-4) return { lat: a.lat, lon: a.lon };
+    const sinO = Math.sin(omega);
+    const k1 = Math.sin((1 - t) * omega) / sinO;
+    const k2 = Math.sin(t * omega) / sinO;
+    const x = k1 * x1 + k2 * x2, y = k1 * y1 + k2 * y2, z = k1 * z1 + k2 * z2;
+    return { lat: Math.atan2(z, Math.hypot(x, y)) * deg, lon: Math.atan2(y, x) * deg };
   }
 
   function drawFrame(nowMs) {
     const w = window.innerWidth, h = window.innerHeight;
     const target = s.coord || s.homeCoord;
     currentCenterLon = ((currentCenterLon + shortestLonDelta(currentCenterLon, target.lon) * 0.055 + 540) % 360) - 180;
-    currentCenterLat += (target.lat * 0.48 - currentCenterLat) * 0.055;
+    currentCenterLat += (target.lat * 0.45 - currentCenterLat) * 0.055;
 
-    const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 80, w * 0.5, h * 0.45, Math.max(w, h) * 0.9);
+    const bg = ctx.createRadialGradient(w * 0.55, h * 0.45, 80, w * 0.55, h * 0.45, Math.max(w, h) * 0.9);
     bg.addColorStop(0, '#0a1628');
     bg.addColorStop(1, '#050a14');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
+    // Faint 30° graticule lines
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.07)';
+    ctx.lineWidth = 0.7;
+    for (let lat = -60; lat <= 60; lat += 30) {
+      const y = project(currentCenterLon, lat, w, h).y;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    for (let lon = -180; lon < 180; lon += 30) {
+      const x = project(lon, 0, w, h).x;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+
+    // Accurate Natural Earth countries & islands with wrap-around
     const worldW = project(0, 0, w, h).scaleX * 360;
     ctx.fillStyle = 'rgba(20, 48, 76, 0.72)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+    ctx.lineWidth = 0.85;
     for (const shift of [-worldW, 0, worldW]) {
-      for (const poly of LAND_POLYGONS) {
+      for (const ring of worldRings) {
         ctx.beginPath();
-        let prevX = null;
-        poly.forEach(([lon, lat], i) => {
+        let prevX = null, prevLon = null;
+        for (let i = 0; i < ring.length; i++) {
+          const [lon, lat] = ring[i];
           const p = project(lon, lat, w, h);
           const x = p.x + shift;
-          if (i === 0 || (prevX !== null && Math.abs(x - prevX) > worldW * 0.45)) ctx.moveTo(x, p.y);
-          else ctx.lineTo(x, p.y);
-          prevX = x;
-        });
+          if (i === 0 || (prevLon !== null && Math.abs(lon - prevLon) > 180) || (prevX !== null && Math.abs(x - prevX) > worldW * 0.45)) {
+            ctx.moveTo(x, p.y);
+          } else {
+            ctx.lineTo(x, p.y);
+          }
+          prevX = x; prevLon = lon;
+        }
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
@@ -516,28 +655,38 @@
     const talkP = project(target.lon, target.lat, w, h);
     const { km, brg } = api.haversine(s.homeCoord, target);
 
+    // True Great-Circle TX path
     if (s.isTx && km > 15) {
-      const midX = (homeP.x + talkP.x) / 2;
-      const midY = (homeP.y + talkP.y) / 2 - Math.min(130, Math.max(35, Math.hypot(talkP.x - homeP.x, talkP.y - homeP.y) * 0.26));
       ctx.save();
       ctx.setLineDash([6, 6]);
       ctx.lineDashOffset = -(nowMs * 0.025);
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(talkP.x, talkP.y);
-      ctx.quadraticCurveTo(midX, midY, homeP.x, homeP.y);
+      const steps = 60;
+      let prevX = null;
+      for (let i = 0; i <= steps; i++) {
+        const pt = gcPoint(target, s.homeCoord, i / steps);
+        const p = project(pt.lon, pt.lat, w, h);
+        if (i === 0 || (prevX !== null && Math.abs(p.x - prevX) > worldW * 0.45)) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+        prevX = p.x;
+      }
       ctx.stroke();
       ctx.restore();
 
+      const midPt = gcPoint(target, s.homeCoord, 0.5);
+      const midP = project(midPt.lon, midPt.lat, w, h);
       const pillText = `${km.toLocaleString()} km • ${brg}°`;
       ctx.font = '500 12px "Segoe UI", sans-serif';
       const tw = ctx.measureText(pillText).width + 18;
-      ctx.fillStyle = 'rgba(9, 17, 32, 0.78)'; ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
-      ctx.beginPath(); ctx.roundRect(midX - tw / 2, midY - 12, tw, 24, 12); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#e0f2fe'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pillText, midX, midY);
+      ctx.fillStyle = 'rgba(9, 17, 32, 0.8)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.beginPath(); ctx.roundRect(midP.x - tw / 2, midP.y - 12, tw, 24, 12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e0f2fe'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(pillText, midP.x, midP.y);
 
-      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(homeP.x, homeP.y, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(homeP.x, homeP.y, 4, 0, Math.PI * 2); ctx.fill();
     }
 
     if (s.isTx) {
@@ -561,7 +710,7 @@
     if (s.label) {
       ctx.font = '500 12px "Segoe UI", sans-serif';
       const lw = ctx.measureText(s.label).width + 18;
-      ctx.fillStyle = 'rgba(9, 17, 32, 0.78)'; ctx.strokeStyle = 'rgba(52, 211, 153, 0.4)';
+      ctx.fillStyle = 'rgba(9, 17, 32, 0.8)'; ctx.strokeStyle = 'rgba(52, 211, 153, 0.42)';
       ctx.beginPath(); ctx.roundRect(talkP.x + 18, talkP.y - 12, lw, 24, 6); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ecfdf5'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(s.label, talkP.x + 27, talkP.y);
     }
