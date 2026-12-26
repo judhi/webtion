@@ -413,6 +413,39 @@
     }
   }
 
+  // Convert "blue-globe.htm" -> "Blue Globe"
+  function fileToLabel(file) {
+    return file
+      .replace(/\.html?$/i, '')
+      .replace(/[-_]+/g, ' ')
+      .replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  // Extract owner/repo from "https://judhi.github.io/webtion/"
+  function getRepoFromPagesUrl(url) {
+    const m = url.match(/^https?:\/\/([^.]+)\.github\.io\/([^/]+)/i);
+    return m ? `${m[1]}/${m[2]}` : null;
+  }
+
+  async function fetchRepoLayouts() {
+    const repo = getRepoFromPagesUrl(baseUrl());
+    if (!repo) return null;
+    try {
+      const r = await fetch(`https://api.github.com/repos/${repo}/contents/layouts?_=${Date.now()}`, {
+        cache: 'no-store'
+      });
+      if (!r.ok) return null;
+      const items = await r.json();
+      if (!Array.isArray(items)) return null;
+      const layouts = items
+        .filter(it => it.type === 'file' && /\.html?$/i.test(it.name))
+        .map(it => ({ file: it.name, name: fileToLabel(it.name) }));
+      return layouts.length ? layouts : null;
+    } catch {
+      return null;
+    }
+  }
+    
   function refreshDropdown() {
     const sel = document.getElementById('layout-select');
     if (!sel) return;
@@ -434,6 +467,11 @@
   async function refreshFromGitHub() {
     const st = document.getElementById('settings-status');
     const btn = document.getElementById('refresh-btn');
+    const autoLayouts = await fetchRepoLayouts();
+    if (autoLayouts) {
+      appData.layouts = autoLayouts;
+      localStorage.setItem(LS_DATA, JSON.stringify(appData));
+    }
     btn.disabled = true;
     st.textContent = 'Syncing data.json & layouts…';
 
