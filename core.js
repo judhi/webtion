@@ -124,6 +124,32 @@
     return min < 60 ? `${min}m` : `${Math.floor(min / 60)}h`;
   }
 
+  function parseMetricNumber(val) {
+    if (val === null || val === undefined || val === '') return null;
+    const n = parseFloat(String(val).replace(/[^0-9.]/g, ''));
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function getMetricLevel(kind, val) {
+    if (val === null || val === undefined || !Number.isFinite(val)) return 'none';
+    if (kind === 'ber') {
+      if (val > 3.0) return 'bad';
+      if (val > 1.0) return 'warn';
+      return 'ok';
+    }
+    if (val > 3) return 'bad';
+    if (val > 1) return 'warn';
+    return 'ok';
+  }
+
+  function formatMetrics(ber, loss, isLive) {
+    if (isLive) return 'LIVE';
+    if (ber === null && loss === null) return '';
+    const bStr = (ber !== null ? ber : 0).toFixed(1) + '%';
+    const lStr = Math.round(loss !== null ? loss : 0) + '%';
+    return `∿ ${bStr}  ⇣ ${lStr}`;
+  }
+
   function sanitizeHistoricalEntry(item, allowLive = false) {
     if (!item || typeof item !== 'object') return null;
     const mode = String(item.mode || 'DMR').trim().toUpperCase();
@@ -136,9 +162,23 @@
     const rawMetrics = String(item.metrics || '').trim();
     const rawDur = String(item.dur || '').trim();
 
+    let ber = parseMetricNumber(item.ber);
+    let loss = parseMetricNumber(item.loss);
+    if (ber === null && loss === null && rawMetrics && rawMetrics !== 'LIVE') {
+      const bm = rawMetrics.match(/B\s*([0-9.]+)|∿\s*([0-9.]+)/i);
+      const lm = rawMetrics.match(/L\s*([0-9.]+)|⇣\s*([0-9.]+)/i);
+      if (bm) ber = parseMetricNumber(bm[1] || bm[2]);
+      if (lm) loss = parseMetricNumber(lm[1] || lm[2]);
+    }
+
+    const berLevel = isLive ? 'none' : getMetricLevel('ber', ber);
+    const lossLevel = isLive ? 'none' : getMetricLevel('loss', loss);
+
     const metrics = isLive
-      ? (rawMetrics || 'LIVE')
-      : (rawMetrics === 'LIVE' || /^tx$/i.test(rawMetrics) ? '' : rawMetrics);
+      ? 'LIVE'
+      : (rawMetrics === 'LIVE' || /^tx$/i.test(rawMetrics)
+          ? formatMetrics(ber, loss, false)
+          : (rawMetrics || formatMetrics(ber, loss, false)));
 
     const dur = isLive
       ? (rawDur || 'TX')
@@ -157,6 +197,10 @@
       iso: item.iso || 'un',
       name: item.name || '',
       tg,
+      ber,
+      loss,
+      berLevel,
+      lossLevel,
       metrics,
       dur,
       ago: fmtCompactAgo(rawTime)
@@ -164,77 +208,74 @@
   }
 
   function isPlaceholderEntry(item) {
-  if (!item) return true;
-  const noMetrics = !String(item.metrics || '').trim();
-  const dur = String(item.dur || '').trim();
-  const noDur = !dur || dur === '—' || /^tx$/i.test(dur);
-  return Boolean(item.isLive || (noMetrics && noDur));
-}
-
-function mergeHistory(freshRows) {
-  const map = new Map();
-  const activeKeys = new Set(
-    freshRows.filter(r => r && r.isLive).map(r => r.key)
-  );
-
-  for (const raw of historyCache) {
-    const item = sanitizeHistoricalEntry(raw, false);
-    if (!item) continue;
-    map.set(item.key, item);
+    if (!item) return true;
+    const noMetrics = !String(item.metrics || '').trim();
+    const dur = String(item.dur || '').trim();
+    const noDur = !dur || dur === '—' || /^tx$/i.test(dur);
+    return Boolean(item.isLive || (noMetrics && noDur));
   }
 
-  for (const raw of freshRows) {
-    const isCurrentlyLive = Boolean(raw && raw.isLive);
-    const item = sanitizeHistoricalEntry(raw, isCurrentlyLive);
-    if (!item) continue;
+  function mergeHistory(freshRows) {
+    const map = new Map();
+    const activeKeys = new Set(
+      freshRows.filter(r => r && r.isLive).map(r => r.key)
+    );
 
-    // Remove duplicate/placeholder rows for the same call+mode+TG within ~3 minutes
-    for (const [k, existing] of Array.from(map.entries())) {
-      if (k === item.key) continue;
-      const sameTalk =
-        existing.mode === item.mode &&
-        existing.call === item.call &&
-        existing.tg === item.tg &&
-        Math.abs((item.ts || 0) - (existing.ts || 0)) < 180000;
+    for (const raw of historyCache) {
+      const item = sanitizeHistoricalEntry(raw, false);
+      if (!item) continue;
+      map.set(item.key, item);
+    }
 
-      if (!sameTalk) continue;
+    for (const raw of freshRows) {
+      const isCurrentlyLive = Boolean(raw && raw.isLive);
+      const item = sanitizeHistoricalEntry(raw, isCurrentlyLive);
+      if (!item) continue;
 
-      const existingIsPlaceholder = isPlaceholderEntry(existing);
-      const itemIsPlaceholder = isPlaceholderEntry(item);
+      for (const [k, existing] of Array.from(map.entries())) {
+        if (k === item.key) continue;
+        const sameTalk =
+          existing.mode === item.mode &&
+          existing.call === item.call &&
+          existing.tg === item.tg &&
+          Math.abs((item.ts || 0) - (existing.ts || 0)) < 180000;
 
-      // Prefer the completed/metric-bearing row over a blank or LIVE placeholder
-      if (!itemIsPlaceholder && existingIsPlaceholder) {
-        map.delete(k);
-      } else if (!item.isLive && existing.isLive) {
-        map.delete(k);
-      } else if (existing.rawTime === item.rawTime) {
-        map.delete(k);
+        if (!sameTalk) continue;
+
+        const existingIsPlaceholder = isPlaceholderEntry(existing);
+        const itemIsPlaceholder = isPlaceholderEntry(item);
+
+        if (!itemIsPlaceholder && existingIsPlaceholder) {
+          map.delete(k);
+        } else if (!item.isLive && existing.isLive) {
+          map.delete(k);
+        } else if (existing.rawTime === item.rawTime) {
+          map.delete(k);
+        }
       }
+
+      const prevSameKey = map.get(item.key);
+      if (prevSameKey && !isPlaceholderEntry(prevSameKey) && isPlaceholderEntry(item) && !item.isLive) {
+        continue;
+      }
+
+      map.set(item.key, item);
     }
 
-    // If an identical key already exists and the new one is a blank placeholder, keep the richer one
-    const prevSameKey = map.get(item.key);
-    if (prevSameKey && !isPlaceholderEntry(prevSameKey) && isPlaceholderEntry(item) && !item.isLive) {
-      continue;
-    }
+    const sorted = Array.from(map.values())
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+      .slice(0, MAX_HISTORY);
 
-    map.set(item.key, item);
+    historyCache = sorted.map(item => sanitizeHistoricalEntry(item, false)).filter(Boolean);
+    try {
+      localStorage.setItem(LS_HISTORY, JSON.stringify(historyCache));
+    } catch {}
+
+    return sorted.map(item => {
+      const stillLive = activeKeys.has(item.key) && item.isLive;
+      return sanitizeHistoricalEntry(item, stillLive);
+    }).filter(Boolean);
   }
-
-  const sorted = Array.from(map.values())
-    .sort((a, b) => (b.ts || 0) - (a.ts || 0))
-    .slice(0, MAX_HISTORY);
-
-  historyCache = sorted.map(item => sanitizeHistoricalEntry(item, false)).filter(Boolean);
-  try {
-    localStorage.setItem(LS_HISTORY, JSON.stringify(historyCache));
-  } catch {}
-
-  return sorted.map(item => {
-    const stillLive = activeKeys.has(item.key) && item.isLive;
-    return sanitizeHistoricalEntry(item, stillLive);
-  }).filter(Boolean);
-}
 
   function wmoToIcon(code, isDay) {
     if (code === 0) return isDay ? '☀️' : '🌙';
@@ -387,12 +428,10 @@ function mergeHistory(freshRows) {
         const merged = tdCells[5] && parseInt(tdCells[5].getAttribute('colspan') || '1', 10) >= 3;
         const rawLoss = (!merged && td[6]) ? td[6].replace(/\s+/g, '') : '';
         const rawBer  = (!merged && td[7]) ? td[7].replace(/\s+/g, '') : '';
-        const lossVal = rawLoss ? (rawLoss.endsWith('%') ? rawLoss : rawLoss + '%') : '';
-        const berVal  = rawBer  ? (rawBer.endsWith('%')  ? rawBer  : rawBer + '%')  : '';
-        const isLive = i === 0 && state.isTx;
-        const metrics = (berVal || lossVal)
-          ? `B${berVal || '0.0%'} L${lossVal || '0.0%'}`
-          : (isLive || merged ? 'LIVE' : '');
+        const berNum  = parseMetricNumber(rawBer);
+        const lossNum = parseMetricNumber(rawLoss);
+        const isLive  = i === 0 && state.isTx;
+        const metrics = formatMetrics(berNum, lossNum, isLive || merged);
         const tgFormatted = formatTg(td[3] || '');
         const parsedDur = td[5] && !/tx|listening/i.test(td[5]) ? td[5] : (isLive ? 'TX' : '—');
 
@@ -415,6 +454,10 @@ function mergeHistory(freshRows) {
           iso: callToIso(rCall, rCached.country),
           name: rCached.name || '',
           tg: tgFormatted,
+          ber: berNum,
+          loss: lossNum,
+          berLevel: getMetricLevel('ber', berNum),
+          lossLevel: getMetricLevel('loss', lossNum),
           metrics,
           dur: parsedDur,
           ago: fmtCompactAgo(rawTime)
