@@ -3,19 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Webtion v3.0 — Installer Wizard</title>
+<title>Webtion v3.0 — Installer</title>
 <style>
   :root {
-    --bg: #050a14;
-    --card: #0b1628;
-    --card-inner: #061020;
-    --border: rgba(56, 189, 248, 0.28);
-    --cyan: #38bdf8;
-    --emerald: #34d399;
-    --amber: #fbbf24;
-    --rose: #fb7185;
-    --text: #f1f5f9;
-    --muted: #94a3b8;
+    --bg: #eef2f6;
+    --card: #ffffff;
+    --panel: #f8fafc;
+    --border: #cbd5e1;
+    --border-strong: #94a3b8;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --primary-soft: #eff6ff;
+    --success: #15803d;
+    --success-soft: #f0fdf4;
+    --warn: #b45309;
+    --warn-soft: #fffbeb;
+    --danger: #b91c1c;
+    --danger-soft: #fef2f2;
+    --text: #0f172a;
+    --muted: #475569;
   }
   *, *::before, *::after { box-sizing: border-box; }
   body {
@@ -24,531 +30,532 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(circle at top, #0f2547 0%, var(--bg) 65%);
+    background: var(--bg);
     color: var(--text);
-    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-    padding: 20px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.5;
+    padding: 24px 16px;
   }
   .card {
     width: 100%;
-    max-width: 560px;
+    max-width: 640px;
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 26px 28px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    border-radius: 14px;
+    padding: 32px;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
   }
   .topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 14px;
+    margin-bottom: 18px;
   }
   h1 {
     margin: 0;
-    font-size: 1.32rem;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    white-space: nowrap;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
   }
-  h1 span { color: var(--cyan); }
   .lang-toggle {
     display: inline-flex;
-    background: #040912;
-    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: var(--panel);
+    border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 2px;
-    gap: 2px;
+    padding: 3px;
+    gap: 3px;
     flex-shrink: 0;
   }
   .lang-btn {
-    padding: 4px 10px;
+    padding: 6px 14px;
     border: none;
     border-radius: 6px;
     background: transparent;
     color: var(--muted);
-    font-size: 0.74rem;
+    font-size: 0.9rem;
     font-weight: 700;
     cursor: pointer;
-    letter-spacing: 0.04em;
   }
   .lang-btn.active {
-    background: var(--cyan);
-    color: #04101f;
+    background: var(--primary);
+    color: #ffffff;
   }
-  .progress-wrap {
-    margin-bottom: 20px;
+
+  /* Unsupported OS blocker */
+  .os-block {
+    display: none;
+    padding: 24px 20px;
+    border-radius: 10px;
+    background: var(--warn-soft);
+    border: 1px solid #f59e0b;
+    text-align: center;
   }
+  .os-block.active { display: block; }
+  .os-block h2 {
+    margin: 0 0 10px;
+    font-size: 1.3rem;
+    color: var(--warn);
+  }
+  .os-block p {
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--text);
+  }
+
+  /* Wizard */
+  .wizard-wrap.hidden { display: none; }
+  .progress-wrap { margin-bottom: 24px; }
   .progress-meta {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    font-size: 0.76rem;
-    color: var(--muted);
-    margin-bottom: 6px;
+    font-size: 0.92rem;
     font-weight: 600;
-    letter-spacing: 0.03em;
+    color: var(--muted);
+    margin-bottom: 8px;
   }
   .progress-track {
     width: 100%;
-    height: 6px;
-    background: rgba(148, 163, 184, 0.16);
+    height: 8px;
+    background: #e2e8f0;
     border-radius: 999px;
     overflow: hidden;
   }
   .progress-fill {
     height: 100%;
     width: 25%;
-    background: linear-gradient(90deg, var(--cyan), var(--emerald));
+    background: var(--primary);
     border-radius: 999px;
     transition: width 0.25s ease;
   }
   .step-page { display: none; }
   .step-page.active { display: block; }
   .step-title {
-    margin: 0 0 6px;
-    font-size: 1.14rem;
-    color: #fff;
+    margin: 0 0 8px;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text);
   }
   p.sub {
-    margin: 0 0 18px;
-    font-size: 0.87rem;
+    margin: 0 0 20px;
+    font-size: 1rem;
     color: var(--muted);
-    line-height: 1.5;
   }
   label.field-label {
     display: block;
-    font-size: 0.74rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #cbd5e1;
-    margin: 14px 0 6px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text);
+    margin: 16px 0 6px;
   }
   .input-row {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     align-items: stretch;
   }
   .input-row input { flex: 1; min-width: 0; }
   input[type="text"], input[type="password"] {
     width: 100%;
-    padding: 10px 12px;
+    padding: 13px 14px;
     border-radius: 8px;
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    background: #040912;
+    border: 1.5px solid var(--border-strong);
+    background: #ffffff;
     color: var(--text);
-    font-size: 0.94rem;
+    font-size: 1.05rem;
     outline: none;
   }
-  input:focus { border-color: var(--cyan); }
-  .hint {
-    font-size: 0.77rem;
-    color: var(--muted);
-    margin-top: 5px;
-    line-height: 1.45;
+  input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
   }
-  .hint.ok { color: var(--emerald); }
-  .hint.warn { color: var(--amber); }
-  .hint.err { color: var(--rose); }
+  .hint {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .hint.ok { color: var(--success); font-weight: 600; }
+  .hint.warn { color: var(--warn); font-weight: 600; }
   .hint a, .guide-box a {
-    color: var(--cyan);
+    color: var(--primary);
     text-decoration: underline;
+    font-weight: 600;
   }
   .action-inline {
-    padding: 0 13px;
+    padding: 0 18px;
     border-radius: 8px;
-    border: 1px solid rgba(56, 189, 248, 0.4);
-    background: rgba(56, 189, 248, 0.14);
-    color: var(--cyan);
-    font-size: 0.82rem;
-    font-weight: 600;
+    border: 1.5px solid var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 0.95rem;
+    font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
   }
-  .action-inline:hover {
-    background: rgba(56, 189, 248, 0.24);
-  }
+  .action-inline:hover { background: #dbeafe; }
+
   .verify-box {
-    margin-top: 16px;
-    padding: 12px 14px;
+    margin-top: 20px;
+    padding: 18px;
     border-radius: 10px;
-    background: var(--card-inner);
-    border: 1px solid rgba(56, 189, 248, 0.22);
-  }
-  .verify-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
   }
   .open-dash-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding: 9px 14px;
+    padding: 13px 20px;
+    margin-top: 10px;
     border-radius: 8px;
-    background: rgba(56, 189, 248, 0.16);
-    border: 1px solid rgba(56, 189, 248, 0.45);
-    color: var(--cyan);
-    font-size: 0.85rem;
-    font-weight: 600;
+    background: var(--primary-soft);
+    border: 1.5px solid var(--primary);
+    color: var(--primary);
+    font-size: 1rem;
+    font-weight: 700;
     text-decoration: none;
     cursor: pointer;
   }
-  .open-dash-btn:hover { background: rgba(56, 189, 248, 0.28); }
+  .open-dash-btn:hover { background: #dbeafe; }
   .check {
     display: flex;
     align-items: flex-start;
-    gap: 9px;
-    margin-top: 12px;
-    font-size: 0.85rem;
-    color: #e2e8f0;
-    line-height: 1.4;
+    gap: 12px;
+    margin-top: 16px;
+    font-size: 1rem;
+    color: var(--text);
     cursor: pointer;
   }
   .check input[type="checkbox"] {
-    margin-top: 2px;
-    accent-color: var(--cyan);
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    accent-color: var(--primary);
     flex-shrink: 0;
   }
   .check.disabled {
-    opacity: 0.55;
+    opacity: 0.5;
     cursor: not-allowed;
   }
-  .os-note {
-    margin-top: 14px;
-    padding: 9px 12px;
-    border-radius: 8px;
-    background: rgba(148, 163, 184, 0.08);
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    font-size: 0.78rem;
-    color: #cbd5e1;
-    line-height: 1.45;
-  }
+
   .guide-box {
-    margin-top: 12px;
-    padding: 11px 14px;
+    margin-top: 16px;
+    padding: 14px 18px;
     border-radius: 10px;
-    background: var(--card-inner);
-    border: 1px solid rgba(56, 189, 248, 0.22);
-    font-size: 0.8rem;
-    color: #cbd5e1;
-    line-height: 1.5;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    font-size: 0.95rem;
+    color: var(--text);
   }
   .guide-box ol {
-    margin: 6px 0 0;
-    padding-left: 18px;
+    margin: 8px 0 0;
+    padding-left: 22px;
   }
-  .guide-box li { margin-bottom: 3px; }
-  .guide-box li:last-child { margin-bottom: 0; }
+  .guide-box li { margin-bottom: 4px; }
+
   .summary-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin: 10px 0 14px;
+    gap: 10px;
+    margin: 12px 0 16px;
   }
   .summary-item {
-    background: var(--card-inner);
-    border: 1px solid rgba(148, 163, 184, 0.18);
-    border-radius: 9px;
-    padding: 8px 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
   }
   .summary-k {
-    font-size: 0.68rem;
+    font-size: 0.78rem;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     color: var(--muted);
-    margin-bottom: 2px;
+    font-weight: 700;
   }
   .summary-v {
-    font-size: 0.86rem;
-    font-weight: 600;
-    color: #f8fafc;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
     word-break: break-word;
   }
-  .rec-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin: 4px 0 10px;
-    padding: 5px 10px;
-    border-radius: 999px;
-    background: rgba(52, 211, 153, 0.12);
-    border: 1px solid rgba(52, 211, 153, 0.35);
-    color: var(--emerald);
-    font-size: 0.78rem;
-    font-weight: 600;
-  }
+
   .btns {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
-    gap: 10px;
-    margin-top: 8px;
+    gap: 12px;
+    margin-top: 18px;
   }
   button {
-    padding: 11px 12px;
-    border-radius: 9px;
+    padding: 14px 18px;
+    border-radius: 8px;
     border: none;
-    font-size: 0.86rem;
-    font-weight: 600;
+    font-size: 1rem;
+    font-weight: 700;
     cursor: pointer;
-    transition: transform 0.1s ease, opacity 0.15s ease, border-color 0.15s ease;
   }
-  button:active:not(:disabled) { transform: scale(0.98); }
-  button:disabled { opacity: 0.42; cursor: not-allowed; }
-  .btn-primary { background: var(--cyan); color: #04101f; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--primary);
+    color: #ffffff;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
   .btn-secondary {
-    background: rgba(148, 163, 184, 0.14);
+    background: #ffffff;
     color: var(--text);
-    border: 1px solid rgba(148, 163, 184, 0.28);
+    border: 1.5px solid var(--border-strong);
   }
+  .btn-secondary:hover:not(:disabled) { background: var(--panel); }
+
   .btn-dl {
-    position: relative;
-    background: rgba(148, 163, 184, 0.12);
-    color: #e2e8f0;
-    border: 1px solid rgba(148, 163, 184, 0.28);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    padding: 11px 8px;
+    gap: 3px;
+    background: #ffffff;
+    color: var(--text);
+    border: 1.5px solid var(--border-strong);
+    padding: 14px 10px;
   }
   .btn-dl.recommended {
-    background: var(--cyan);
-    color: #04101f;
-    border-color: var(--cyan);
-    box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
   }
   .btn-dl small {
-    font-size: 0.65rem;
-    font-weight: 700;
+    font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    opacity: 0.85;
+    opacity: 0.9;
   }
-  .nav-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-top: 22px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(148, 163, 184, 0.14);
-  }
-  .nav-right {
-    display: flex;
-    gap: 8px;
-  }
+
   .status {
-    margin-top: 10px;
-    font-size: 0.83rem;
-    color: var(--emerald);
-    min-height: 1.2em;
-    word-break: break-word;
+    margin-top: 12px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--success);
+    min-height: 1.3em;
   }
-  .status.err { color: var(--rose); }
-  .preview-wrap { margin-top: 12px; }
+  .status.err { color: var(--danger); }
+
+  .preview-wrap { margin-top: 14px; }
   .preview-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 6px;
-    font-size: 0.76rem;
+    font-size: 0.88rem;
     color: var(--muted);
+    font-weight: 600;
   }
   .copy-btn {
-    padding: 4px 10px;
-    font-size: 0.75rem;
+    padding: 6px 14px;
+    font-size: 0.85rem;
     border-radius: 6px;
-    background: rgba(56, 189, 248, 0.15);
-    color: var(--cyan);
-    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: var(--primary-soft);
+    color: var(--primary);
+    border: 1px solid var(--primary);
   }
   textarea {
     width: 100%;
-    height: 150px;
-    padding: 10px;
-    border-radius: 8px;
-    border: 1px solid rgba(148, 163, 184, 0.24);
-    background: #040912;
-    color: #cbd5e1;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.75rem;
-    resize: vertical;
-  }
-  .note {
-    margin-top: 12px;
+    height: 130px;
     padding: 10px 12px;
     border-radius: 8px;
-    background: rgba(52, 211, 153, 0.08);
-    border: 1px solid rgba(52, 211, 153, 0.25);
-    font-size: 0.79rem;
-    color: #d1fae5;
-    line-height: 1.5;
+    border: 1px solid var(--border-strong);
+    background: var(--panel);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem;
+    resize: vertical;
   }
-  @media (max-width: 480px) {
-    .card { padding: 20px 18px; }
-    .summary-grid { grid-template-columns: 1fr; }
-    .btns { grid-template-columns: 1fr; }
+
+  .note {
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: var(--success-soft);
+    border: 1px solid #86efac;
+    font-size: 0.92rem;
+    color: #14532d;
+  }
+
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 26px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+  .nav-right {
+    display: flex;
+    gap: 10px;
+  }
+
+  @media (max-width: 600px) {
+    body { padding: 14px 10px; font-size: 16px; }
+    .card { padding: 22px 18px; }
+    .input-row { flex-direction: column; }
+    .action-inline { padding: 12px; }
+    .summary-grid, .btns { grid-template-columns: 1fr; }
+    .nav-row { flex-wrap: wrap; }
   }
 </style>
 </head>
 <body>
   <div class="card">
     <div class="topbar">
-      <h1>((<span>•</span>)) Webtion Installer</h1>
+      <h1>Webtion Installer</h1>
       <div class="lang-toggle" role="group" aria-label="Language">
         <button type="button" class="lang-btn" id="langEn" data-lang="en">EN</button>
         <button type="button" class="lang-btn" id="langId" data-lang="id">ID</button>
       </div>
     </div>
 
-    <div class="progress-wrap">
-      <div class="progress-meta">
-        <span id="stepLabel">Step 1 of 4</span>
-        <span id="stepName">Connect</span>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="progressFill"></div>
-      </div>
+    <!-- Unsupported OS stop screen -->
+    <div class="os-block" id="osBlock">
+      <h2 data-i18n="unsupported_title"></h2>
+      <p data-i18n="unsupported_msg"></p>
     </div>
 
-    <!-- PAGE 1: CONNECT & VERIFY -->
-    <section class="step-page active" id="page1">
-      <h2 class="step-title" data-i18n="p1_title"></h2>
-      <p class="sub" data-i18n="p1_sub"></p>
+    <!-- Main 4-step wizard -->
+    <div class="wizard-wrap" id="wizardWrap">
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="stepLabel"></span>
+          <span id="stepName"></span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
 
-      <label class="field-label" for="host" data-i18n="host_label"></label>
-      <input type="text" id="host" placeholder="pi-star.local or 192.168.1.50" autocomplete="off">
-      <div class="hint" data-i18n="host_hint"></div>
+      <!-- STEP 1 -->
+      <section class="step-page active" id="page1">
+        <h2 class="step-title" data-i18n="p1_title"></h2>
+        <p class="sub" data-i18n="p1_sub"></p>
 
-      <label class="field-label" for="user" data-i18n="user_label"></label>
-      <input type="text" id="user" placeholder="pi-star" autocomplete="off">
-      <div class="hint" data-i18n="user_hint"></div>
+        <label class="field-label" for="host" data-i18n="host_label"></label>
+        <input type="text" id="host" placeholder="pi-star.local or 192.168.1.50" autocomplete="off">
 
-      <div class="verify-box">
-        <div class="hint" style="margin-top:0;color:#e2e8f0" data-i18n="verify_prompt"></div>
-        <div class="verify-actions">
+        <label class="field-label" for="user" data-i18n="user_label"></label>
+        <input type="text" id="user" placeholder="pi-star" autocomplete="off">
+        <div class="hint" data-i18n="user_hint"></div>
+
+        <div class="verify-box">
+          <div data-i18n="verify_prompt"></div>
           <a class="open-dash-btn" id="openDashBtn" href="http://pi-star.local/" target="_blank" rel="noopener noreferrer" data-i18n="open_dash"></a>
+          <label class="check disabled" id="confirmLabel">
+            <input type="checkbox" id="dashboardConfirmed" disabled>
+            <span data-i18n="confirm_dash"></span>
+          </label>
         </div>
-        <label class="check disabled" id="confirmLabel">
-          <input type="checkbox" id="dashboardConfirmed" disabled>
-          <span data-i18n="confirm_dash"></span>
+      </section>
+
+      <!-- STEP 2 -->
+      <section class="step-page" id="page2">
+        <h2 class="step-title" data-i18n="p2_title"></h2>
+        <p class="sub" data-i18n="p2_sub"></p>
+
+        <label class="field-label" for="grid" data-i18n="grid_label"></label>
+        <div class="input-row">
+          <input type="text" id="grid" placeholder="LL75NB" maxlength="8" autocomplete="off">
+          <button type="button" class="action-inline" id="geoBtn" data-i18n="use_loc"></button>
+        </div>
+        <div class="hint" id="gridStatus"></div>
+        <div class="hint">
+          <a href="https://www.levinecentral.com/ham/grid_square.php" target="_blank" rel="noopener noreferrer" data-i18n="grid_lookup_link"></a>
+        </div>
+      </section>
+
+      <!-- STEP 3 -->
+      <section class="step-page" id="page3">
+        <h2 class="step-title" data-i18n="p3_title"></h2>
+        <p class="sub" data-i18n="p3_sub"></p>
+
+        <label class="field-label" for="bmKey" data-i18n="bm_label"></label>
+        <div class="input-row">
+          <input type="password" id="bmKey" autocomplete="off">
+          <button type="button" class="action-inline" id="toggleBmKey" data-i18n="show"></button>
+        </div>
+        <div class="hint" data-i18n="bm_hint"></div>
+
+        <div class="guide-box">
+          <strong data-i18n="bm_guide_title"></strong>
+          <ol>
+            <li><a href="https://brandmeister.network/#/profile/edit" target="_blank" rel="noopener noreferrer">BrandMeister SelfCare</a> — <span data-i18n="bm_step1"></span></li>
+            <li data-i18n="bm_step2"></li>
+            <li data-i18n="bm_step3"></li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- STEP 4 -->
+      <section class="step-page" id="page4">
+        <h2 class="step-title" data-i18n="p4_title"></h2>
+        <p class="sub" data-i18n="p4_sub"></p>
+
+        <div class="summary-grid">
+          <div class="summary-item">
+            <div class="summary-k" data-i18n="sum_host"></div>
+            <div class="summary-v" id="sumHost">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-k" data-i18n="sum_user"></div>
+            <div class="summary-v" id="sumUser">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-k" data-i18n="sum_grid"></div>
+            <div class="summary-v" id="sumGrid">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-k" data-i18n="sum_bm"></div>
+            <div class="summary-v" id="sumBm">—</div>
+          </div>
+        </div>
+
+        <label class="check" style="margin-top:8px">
+          <input type="checkbox" id="openBrowser" checked>
+          <span data-i18n="open_browser"></span>
         </label>
-        <div class="hint" id="step1GateHint" data-i18n="gate_hint_click"></div>
-      </div>
 
-      <div class="os-note" id="osSshNote"></div>
-    </section>
-
-    <!-- PAGE 2: QTH LOCATOR -->
-    <section class="step-page" id="page2">
-      <h2 class="step-title" data-i18n="p2_title"></h2>
-      <p class="sub" data-i18n="p2_sub"></p>
-
-      <label class="field-label" for="grid" data-i18n="grid_label"></label>
-      <div class="input-row">
-        <input type="text" id="grid" placeholder="LL75NB" maxlength="8" autocomplete="off">
-        <button type="button" class="action-inline" id="geoBtn" data-i18n="use_loc"></button>
-      </div>
-      <div class="hint" id="gridStatus"></div>
-      <div class="hint">
-        <span data-i18n="grid_lookup_prefix"></span>
-        <a href="https://www.levinecentral.com/ham/grid_square.php" target="_blank" rel="noopener noreferrer" data-i18n="grid_lookup_link"></a>
-      </div>
-    </section>
-
-    <!-- PAGE 3: BRANDMEISTER API KEY -->
-    <section class="step-page" id="page3">
-      <h2 class="step-title" data-i18n="p3_title"></h2>
-      <p class="sub" data-i18n="p3_sub"></p>
-
-      <label class="field-label" for="bmKey" data-i18n="bm_label"></label>
-      <div class="input-row">
-        <input type="password" id="bmKey" placeholder="" autocomplete="off">
-        <button type="button" class="action-inline" id="toggleBmKey" data-i18n="show"></button>
-      </div>
-      <div class="hint" data-i18n="bm_hint"></div>
-
-      <div class="guide-box">
-        <strong data-i18n="bm_guide_title"></strong>
-        <ol>
-          <li><span data-i18n="bm_step1_a"></span> <a href="https://brandmeister.network/#/profile/edit" target="_blank" rel="noopener noreferrer">BrandMeister SelfCare</a><span data-i18n="bm_step1_b"></span></li>
-          <li data-i18n="bm_step2"></li>
-          <li data-i18n="bm_step3"></li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- PAGE 4: GENERATE & DOWNLOAD -->
-    <section class="step-page" id="page4">
-      <h2 class="step-title" data-i18n="p4_title"></h2>
-      <p class="sub" data-i18n="p4_sub"></p>
-
-      <div class="summary-grid">
-        <div class="summary-item">
-          <div class="summary-k" data-i18n="sum_host"></div>
-          <div class="summary-v" id="sumHost">—</div>
+        <div class="btns">
+          <button type="button" class="btn-dl" id="dlBat">
+            <span>Windows .BAT</span>
+            <small id="tagBat"></small>
+          </button>
+          <button type="button" class="btn-dl" id="dlPs1">
+            <span>Windows .PS1</span>
+            <small id="tagPs1"></small>
+          </button>
+          <button type="button" class="btn-dl" id="dlSh">
+            <span>Mac / Linux .SH</span>
+            <small id="tagSh"></small>
+          </button>
         </div>
-        <div class="summary-item">
-          <div class="summary-k" data-i18n="sum_user"></div>
-          <div class="summary-v" id="sumUser">—</div>
+
+        <div class="status" id="status"></div>
+
+        <div class="preview-wrap">
+          <div class="preview-bar">
+            <span id="previewLabel" data-i18n="preview_label"></span>
+            <button type="button" class="copy-btn" id="copyBtn" data-i18n="copy_btn"></button>
+          </div>
+          <textarea id="preview" readonly></textarea>
         </div>
-        <div class="summary-item">
-          <div class="summary-k" data-i18n="sum_grid"></div>
-          <div class="summary-v" id="sumGrid">—</div>
+
+        <div class="note" id="runNote"></div>
+      </section>
+
+      <div class="nav-row">
+        <button type="button" class="btn-secondary" id="backBtn" data-i18n="back"></button>
+        <div class="nav-right">
+          <button type="button" class="btn-secondary" id="skipBtn" data-i18n="skip"></button>
+          <button type="button" class="btn-primary" id="nextBtn" data-i18n="next"></button>
+          <button type="button" class="btn-secondary" id="restartBtn" data-i18n="start_over"></button>
         </div>
-        <div class="summary-item">
-          <div class="summary-k" data-i18n="sum_bm"></div>
-          <div class="summary-v" id="sumBm">—</div>
-        </div>
-      </div>
-
-      <label class="check" style="margin-top:6px">
-        <input type="checkbox" id="openBrowser" checked>
-        <span data-i18n="open_browser"></span>
-      </label>
-
-      <div class="rec-badge" id="recBadge"></div>
-      <div class="btns">
-        <button type="button" class="btn-dl" id="dlBat" data-kind="bat">
-          <span>Windows .BAT</span>
-          <small id="tagBat"></small>
-        </button>
-        <button type="button" class="btn-dl" id="dlPs1" data-kind="ps1">
-          <span>Windows .PS1</span>
-          <small id="tagPs1"></small>
-        </button>
-        <button type="button" class="btn-dl" id="dlSh" data-kind="sh">
-          <span>Mac/Linux .SH</span>
-          <small id="tagSh"></small>
-        </button>
-      </div>
-
-      <div class="status" id="status"></div>
-
-      <div class="preview-wrap">
-        <div class="preview-bar">
-          <span id="previewLabel" data-i18n="preview_label"></span>
-          <button type="button" class="copy-btn" id="copyBtn" data-i18n="copy_btn"></button>
-        </div>
-        <textarea id="preview" readonly></textarea>
-      </div>
-
-      <div class="note" id="runNote"></div>
-    </section>
-
-    <div class="nav-row">
-      <button type="button" class="btn-secondary" id="backBtn" data-i18n="back"></button>
-      <div class="nav-right">
-        <button type="button" class="btn-secondary" id="skipBtn" data-i18n="skip"></button>
-        <button type="button" class="btn-primary" id="nextBtn" data-i18n="next"></button>
-        <button type="button" class="btn-secondary" id="restartBtn" data-i18n="start_over"></button>
       </div>
     </div>
   </div>
@@ -560,75 +567,60 @@
 
   const I18N = {
     en: {
-      step_names: ['Connect', 'Locator', 'BrandMeister', 'Install'],
+      unsupported_title: 'Unsupported Device',
+      unsupported_msg: 'Please open this page on a Windows 10/11 PC, Mac, or Linux computer on the same Wi-Fi network as your Pi-Star.',
+      step_names: ['Connect', 'Locator', 'BrandMeister', 'Download'],
       step_of: (cur, total) => `Step ${cur} of ${total}`,
-      p1_title: 'Connect & Verify Pi-Star',
-      p1_sub: 'Make sure this computer is on the same Wi-Fi/LAN as your Pi-Star hotspot.',
+
+      p1_title: 'Connect to Pi-Star',
+      p1_sub: 'Make sure this computer is on the same network as your Pi-Star.',
       host_label: 'Pi-Star Host / IP',
-      host_hint: 'Usually pi-star.local or your router IP (for example 192.168.1.50).',
       user_label: 'SSH Username',
-      user_hint: 'Default is pi-star (some forks use root). We never ask for or store your password.',
-      verify_prompt: 'Open your Pi-Star dashboard in a new tab to confirm you can reach it:',
+      user_hint: 'Usually pi-star (some forks use root). Password is not stored.',
+      verify_prompt: 'Open your Pi-Star dashboard to verify the connection:',
       open_dash: 'Open Pi-Star Dashboard ↗',
-      confirm_dash: 'Yes, I can see my Pi-Star dashboard on the same network.',
-      gate_hint_click: 'Click "Open Pi-Star Dashboard" first to unlock the confirmation box.',
-      gate_hint_check: 'Check the box above once you confirm the dashboard opens.',
-      gate_hint_ok: 'Verified! You can continue to the next step.',
-      os_win: 'Detected Windows: OpenSSH Client is usually built into Windows 10/11. The generated script will check for ssh automatically.',
-      os_mac: 'Detected macOS: ssh is built in. Your installer script will verify it automatically.',
-      os_linux: 'Detected Linux: ssh is usually preinstalled. Your installer script will verify it automatically.',
-      os_mobile: 'Mobile device detected: for the easiest setup, run the downloaded script on a Windows PC, Mac, or Linux computer on the same Wi-Fi.',
-      os_unknown: 'The generated script will check automatically if OpenSSH (ssh) is installed on your computer.',
+      confirm_dash: 'I can see my Pi-Star dashboard.',
 
       p2_title: 'QTH Locator (Optional)',
-      p2_sub: 'Used to calculate distance and bearing to the current talker.',
-      grid_label: 'Maidenhead Grid Square',
+      p2_sub: 'Used to calculate distance and bearing.',
+      grid_label: 'Grid Square',
       use_loc: 'Use My Location',
-      grid_valid: (g, lat, lon) => `Valid grid ${g} (${lat}, ${lon})`,
-      grid_invalid: 'Enter a valid 4- or 6-character Maidenhead grid (e.g. LL75NB).',
-      grid_empty: 'Optional — you can skip this and set it later in Webtion Settings.',
-      grid_geo_denied: 'Location permission denied or unavailable. Enter your grid manually.',
-      grid_geo_ok: (g) => `Filled from your browser location: ${g}`,
-      grid_lookup_prefix: "Setting up for another location? Look it up at ",
-      grid_lookup_link: 'Grid Square Locator',
+      grid_valid: (g) => `Valid: ${g}`,
+      grid_invalid: 'Use a 4- or 6-character grid (e.g. LL75NB).',
+      grid_geo_denied: 'Location unavailable. Enter manually.',
+      grid_lookup_link: 'Look up grid square ↗',
 
       p3_title: 'BrandMeister API Key (Optional)',
-      p3_sub: 'Only needed for DMR users who want the DISCONNECT button to drop busy Talkgroups. YSF, D-STAR, NXDN, and P25 users can skip this.',
-      bm_label: 'BrandMeister API Key',
-      bm_placeholder: 'Paste your BrandMeister API key (optional)',
+      p3_sub: 'Only needed for DMR DISCONNECT button.',
+      bm_label: 'API Key',
+      bm_placeholder: 'Paste API key (optional)',
       show: 'Show',
       hide: 'Hide',
-      bm_hint: 'Never saved in browser storage. Included only in the script you download now.',
-      bm_guide_title: 'How to get your key:',
-      bm_step1_a: 'Sign in to',
-      bm_step1_b: ' with your DMR ID/account.',
-      bm_step2: 'Open API Keys / Profile Security and generate a new token.',
-      bm_step3: 'Copy the token and paste it above (line breaks are stripped automatically).',
+      bm_hint: 'Not saved in your browser.',
+      bm_guide_title: 'How to get a key:',
+      bm_step1: 'Sign in with your DMR account.',
+      bm_step2: 'Open API Keys and generate a token.',
+      bm_step3: 'Copy and paste it above.',
 
-      p4_title: 'Download & Run Installer',
-      p4_sub: 'Review your setup, download the script, and run it once. You will enter your Pi-Star SSH password locally when prompted.',
-      sum_host: 'Pi-Star Host',
+      p4_title: 'Download Installer',
+      p4_sub: 'Download the script and run it once on this computer.',
+      sum_host: 'Host',
       sum_user: 'SSH User',
-      sum_grid: 'QTH Locator',
-      sum_bm: 'BrandMeister Key',
+      sum_grid: 'Locator',
+      sum_bm: 'BM Key',
       sum_skipped: 'Skipped',
-      sum_set: 'Provided (not stored)',
-      open_browser: 'Open Webtion in browser after install',
-      rec_win: 'Recommended for your device: Windows .BAT',
-      rec_mac: 'Recommended for your device: Mac/Linux .SH',
-      rec_linux: 'Recommended for your device: Mac/Linux .SH',
-      rec_other: 'Choose the script matching your computer',
+      sum_set: 'Provided',
+      open_browser: 'Open Webtion after install',
       rec_tag: 'Recommended',
-      alt_tag: 'Alternative',
-      preview_label: 'Generated Script Preview',
-      preview_placeholder: 'Click a download button above to generate your installer script...',
-      copy_btn: 'Copy Script',
-      status_dl: (f) => `Generated and downloaded ${f}.`,
-      status_err: (m) => `Failed to generate script: ${m}`,
-      status_copy_empty: 'Generate a script first before copying.',
-      status_copy_ok: 'Copied script to clipboard.',
-      note_win: '<strong>Windows:</strong> Double-click <code>install-webtion.bat</code>.<br><strong>Mac / Linux:</strong> <code>chmod +x install-webtion.sh && ./install-webtion.sh</code>.<br><em>Delete the script afterward if it contains your API key.</em>',
-      note_unix: '<strong>Mac / Linux:</strong> <code>chmod +x install-webtion.sh && ./install-webtion.sh</code>.<br><strong>Windows:</strong> Double-click <code>install-webtion.bat</code>.<br><em>Delete the script afterward if it contains your API key.</em>',
+      alt_tag: 'Other',
+      preview_label: 'Script Preview',
+      copy_btn: 'Copy',
+      status_dl: (f) => `Downloaded ${f}.`,
+      status_err: (m) => `Error: ${m}`,
+      status_copy_empty: 'Download a script first.',
+      status_copy_ok: 'Copied.',
+      note_win: '<strong>Windows:</strong> Double-click <code>install-webtion.bat</code>. Delete afterward if it contains an API key.',
+      note_unix: '<strong>Mac / Linux:</strong> Run <code>chmod +x install-webtion.sh && ./install-webtion.sh</code>. Delete afterward if it contains an API key.',
 
       back: '← Back',
       next: 'Next →',
@@ -636,80 +628,65 @@
       start_over: 'Start Over'
     },
     id: {
-      step_names: ['Koneksi', 'Locator', 'BrandMeister', 'Instal'],
+      unsupported_title: 'Perangkat Tidak Didukung',
+      unsupported_msg: 'Silakan buka halaman ini di PC Windows 10/11, Mac, atau Linux pada jaringan Wi-Fi yang sama dengan Pi-Star Anda.',
+      step_names: ['Koneksi', 'Locator', 'BrandMeister', 'Unduh'],
       step_of: (cur, total) => `Langkah ${cur} dari ${total}`,
-      p1_title: 'Hubungkan & Cek Pi-Star',
-      p1_sub: 'Pastikan komputer ini terhubung ke Wi-Fi/LAN yang sama dengan hotspot Pi-Star Anda.',
+
+      p1_title: 'Hubungkan ke Pi-Star',
+      p1_sub: 'Pastikan komputer ini berada di jaringan yang sama dengan Pi-Star.',
       host_label: 'Host / IP Pi-Star',
-      host_hint: 'Biasanya pi-star.local atau IP dari router (contoh: 192.168.1.50).',
       user_label: 'Username SSH',
-      user_hint: 'Standarnya pi-star (beberapa fork memakai root). Kami tidak pernah meminta atau menyimpan password Anda.',
-      verify_prompt: 'Buka dashboard Pi-Star di tab baru untuk memastikan bisa diakses:',
+      user_hint: 'Biasanya pi-star (beberapa fork memakai root). Password tidak disimpan.',
+      verify_prompt: 'Buka dashboard Pi-Star untuk memastikan koneksi:',
       open_dash: 'Buka Dashboard Pi-Star ↗',
-      confirm_dash: 'Ya, dashboard Pi-Star saya tampil di jaringan yang sama.',
-      gate_hint_click: 'Klik "Buka Dashboard Pi-Star" terlebih dahulu untuk mengaktifkan centang konfirmasi.',
-      gate_hint_check: 'Centang kotak di atas setelah dashboard terbuka.',
-      gate_hint_ok: 'Terverifikasi! Anda bisa lanjut ke langkah berikutnya.',
-      os_win: 'Terdeteksi Windows: OpenSSH Client biasanya sudah ada di Windows 10/11. Script akan mengecek ssh secara otomatis.',
-      os_mac: 'Terdeteksi macOS: ssh sudah tersedia. Script installer akan memverifikasinya secara otomatis.',
-      os_linux: 'Terdeteksi Linux: ssh biasanya sudah terinstal. Script installer akan memverifikasinya secara otomatis.',
-      os_mobile: 'Terdeteksi perangkat mobile: untuk cara termudah, jalankan script di PC Windows, Mac, atau Linux pada Wi-Fi yang sama.',
-      os_unknown: 'Script yang dibuat akan mengecek otomatis apakah OpenSSH (ssh) tersedia di komputer Anda.',
+      confirm_dash: 'Dashboard Pi-Star sudah tampil.',
 
       p2_title: 'QTH Locator (Opsional)',
-      p2_sub: 'Digunakan untuk menghitung jarak dan arah (bearing) ke stasiun lawan bicara.',
-      grid_label: 'Grid Square Maidenhead',
-      use_loc: 'Pakai Lokasi Saya',
-      grid_valid: (g, lat, lon) => `Grid valid ${g} (${lat}, ${lon})`,
-      grid_invalid: 'Masukkan grid Maidenhead 4 atau 6 karakter (contoh: LL75NB).',
-      grid_empty: 'Opsional — bisa dilewati dan diatur nanti di Pengaturan Webtion.',
-      grid_geo_denied: 'Izin lokasi ditolak atau tidak tersedia. Masukkan grid secara manual.',
-      grid_geo_ok: (g) => `Terisi otomatis dari lokasi browser: ${g}`,
-      grid_lookup_prefix: 'Mengatur untuk lokasi lain? Cek di ',
-      grid_lookup_link: 'Grid Square Locator',
+      p2_sub: 'Digunakan untuk menghitung jarak dan arah.',
+      grid_label: 'Grid Square',
+      use_loc: 'Lokasi Saya',
+      grid_valid: (g) => `Valid: ${g}`,
+      grid_invalid: 'Gunakan grid 4 atau 6 karakter (contoh: LL75NB).',
+      grid_geo_denied: 'Lokasi tidak tersedia. Isi manual.',
+      grid_lookup_link: 'Cari grid square ↗',
 
       p3_title: 'API Key BrandMeister (Opsional)',
-      p3_sub: 'Hanya diperlukan untuk mode DMR agar tombol DISCONNECT bisa keluar dari Talkgroup yang ramai. Pengguna YSF, D-STAR, NXDN, dan P25 bisa melewati langkah ini.',
-      bm_label: 'API Key BrandMeister',
-      bm_placeholder: 'Tempel API key BrandMeister (opsional)',
+      p3_sub: 'Hanya diperlukan untuk tombol DISCONNECT mode DMR.',
+      bm_label: 'API Key',
+      bm_placeholder: 'Tempel API key (opsional)',
       show: 'Lihat',
       hide: 'Tutup',
-      bm_hint: 'Tidak disimpan di browser. Hanya disertakan pada script yang Anda unduh sekarang.',
-      bm_guide_title: 'Cara mendapatkan API key:',
-      bm_step1_a: 'Login ke',
-      bm_step1_b: ' dengan akun/DMR ID Anda.',
-      bm_step2: 'Buka menu API Keys / keamanan profil lalu buat token baru.',
-      bm_step3: 'Salin dan tempel di atas (spasi/baris baru dibersihkan otomatis).',
+      bm_hint: 'Tidak disimpan di browser.',
+      bm_guide_title: 'Cara mendapatkan key:',
+      bm_step1: 'Login dengan akun DMR Anda.',
+      bm_step2: 'Buka API Keys lalu buat token baru.',
+      bm_step3: 'Salin dan tempel di atas.',
 
-      p4_title: 'Unduh & Jalankan Installer',
-      p4_sub: 'Cek ringkasan, unduh script, lalu jalankan sekali. Anda akan memasukkan password SSH Pi-Star secara lokal saat diminta.',
-      sum_host: 'Host Pi-Star',
+      p4_title: 'Unduh Installer',
+      p4_sub: 'Unduh script lalu jalankan sekali di komputer ini.',
+      sum_host: 'Host',
       sum_user: 'User SSH',
-      sum_grid: 'QTH Locator',
-      sum_bm: 'Key BrandMeister',
+      sum_grid: 'Locator',
+      sum_bm: 'Key BM',
       sum_skipped: 'Dilewati',
-      sum_set: 'Diisi (tidak disimpan)',
-      open_browser: 'Buka Webtion di browser setelah instalasi',
-      rec_win: 'Rekomendasi untuk perangkat Anda: Windows .BAT',
-      rec_mac: 'Rekomendasi untuk perangkat Anda: Mac/Linux .SH',
-      rec_linux: 'Rekomendasi untuk perangkat Anda: Mac/Linux .SH',
-      rec_other: 'Pilih script sesuai sistem operasi komputer Anda',
+      sum_set: 'Diisi',
+      open_browser: 'Buka Webtion setelah instalasi',
       rec_tag: 'Rekomendasi',
-      alt_tag: 'Alternatif',
+      alt_tag: 'Lainnya',
       preview_label: 'Pratinjau Script',
-      preview_placeholder: 'Klik salah satu tombol unduh di atas untuk membuat script installer...',
-      copy_btn: 'Salin Script',
-      status_dl: (f) => `Berhasil membuat dan mengunduh ${f}.`,
-      status_err: (m) => `Gagal membuat script: ${m}`,
-      status_copy_empty: 'Buat script terlebih dahulu sebelum menyalin.',
-      status_copy_ok: 'Script berhasil disalin ke clipboard.',
-      note_win: '<strong>Windows:</strong> Klik dua kali <code>install-webtion.bat</code>.<br><strong>Mac / Linux:</strong> <code>chmod +x install-webtion.sh && ./install-webtion.sh</code>.<br><em>Hapus file script setelah selesai jika berisi API key Anda.</em>',
-      note_unix: '<strong>Mac / Linux:</strong> <code>chmod +x install-webtion.sh && ./install-webtion.sh</code>.<br><strong>Windows:</strong> Klik dua kali <code>install-webtion.bat</code>.<br><em>Hapus file script setelah selesai jika berisi API key Anda.</em>',
+      copy_btn: 'Salin',
+      status_dl: (f) => `Berhasil mengunduh ${f}.`,
+      status_err: (m) => `Error: ${m}`,
+      status_copy_empty: 'Unduh script terlebih dahulu.',
+      status_copy_ok: 'Disalin.',
+      note_win: '<strong>Windows:</strong> Klik dua kali <code>install-webtion.bat</code>. Hapus setelah selesai jika berisi API key.',
+      note_unix: '<strong>Mac / Linux:</strong> Jalankan <code>chmod +x install-webtion.sh && ./install-webtion.sh</code>. Hapus setelah selesai jika berisi API key.',
 
       back: '← Kembali',
       next: 'Lanjut →',
       skip: 'Lewati',
-      start_over: 'Mulai Ulang'
+      start_over: 'Ulangi'
     }
   };
 
@@ -718,18 +695,25 @@
     return list.some(l => String(l).toLowerCase().startsWith('id')) ? 'id' : 'en';
   }
 
-  function detectOS() {
+  function detectSupportedOS() {
     const uaData = navigator.userAgentData && navigator.userAgentData.platform ? navigator.userAgentData.platform.toLowerCase() : '';
     const ua = (navigator.userAgent || '').toLowerCase();
-    const isMobile = /android|iphone|ipad|ipod/.test(ua);
-    if (isMobile) return 'mobile';
-    if (uaData.includes('win') || ua.includes('windows')) return 'windows';
-    if (uaData.includes('mac') || ua.includes('macintosh') || ua.includes('mac os')) return 'macos';
-    if (uaData.includes('linux') || uaData.includes('chrome os') || ua.includes('linux') || ua.includes('cros')) return 'linux';
-    return 'unknown';
+
+    // Block mobile / tablet / ChromeOS explicitly
+    if (/android|iphone|ipad|ipod|windows phone|cros/.test(ua) || uaData.includes('android') || uaData.includes('ios') || uaData.includes('chrome os')) {
+      return 'unsupported';
+    }
+    // Windows 10/11 (NT 10.0)
+    if (uaData.includes('win') || ua.includes('windows')) {
+      if (ua.includes('windows nt 10.0') || uaData.includes('win')) return 'windows';
+      return 'unsupported';
+    }
+    if (uaData.includes('mac') || ua.includes('macintosh') || ua.includes('mac os x')) return 'macos';
+    if (uaData.includes('linux') || ua.includes('linux')) return 'linux';
+    return 'unsupported';
   }
 
-  const os = detectOS();
+  const os = detectSupportedOS();
 
   const defaults = {
     lang: detectLang(),
@@ -774,55 +758,28 @@
   const t = () => I18N[state.lang] || I18N.en;
 
   function normalizeHost(raw) {
-    return String(raw || '')
-      .trim()
-      .replace(/^https?:\/\//i, '')
-      .replace(/\/.*$/, '')
-      .trim() || 'pi-star.local';
+    return String(raw || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').trim() || 'pi-star.local';
   }
 
   function latLonToGrid(lat, lon) {
-    const L = lon + 180;
-    const A = lat + 90;
-    const c1 = String.fromCharCode(65 + Math.floor(L / 20));
-    const c2 = String.fromCharCode(65 + Math.floor(A / 10));
-    const c3 = Math.floor((L % 20) / 2);
-    const c4 = Math.floor(A % 10);
-    const c5 = String.fromCharCode(97 + Math.floor(((L % 2) / 2) * 24));
-    const c6 = String.fromCharCode(97 + Math.floor((A % 1) * 24));
-    return `${c1}${c2}${c3}${c4}${c5}${c6}`.toUpperCase();
-  }
-
-  function gridToLatLon(grid) {
-    const g = grid.toUpperCase();
-    if (!/^[A-R]{2}[0-9]{2}([A-X]{2})?$/.test(g)) return null;
-    let lon = (g.charCodeAt(0) - 65) * 20 - 180 + parseInt(g[2], 10) * 2;
-    let lat = (g.charCodeAt(1) - 65) * 10 - 90 + parseInt(g[3], 10);
-    if (g.length === 6) {
-      lon += (g.charCodeAt(4) - 65) * (2 / 24) + (1 / 24);
-      lat += (g.charCodeAt(5) - 65) * (1 / 24) + (1 / 48);
-    } else {
-      lon += 1;
-      lat += 0.5;
-    }
-    return {
-      lat: `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'}`,
-      lon: `${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`
-    };
+    const L = lon + 180, A = lat + 90;
+    return (
+      String.fromCharCode(65 + Math.floor(L / 20)) +
+      String.fromCharCode(65 + Math.floor(A / 10)) +
+      Math.floor((L % 20) / 2) +
+      Math.floor(A % 10) +
+      String.fromCharCode(97 + Math.floor(((L % 2) / 2) * 24)) +
+      String.fromCharCode(97 + Math.floor((A % 1) * 24))
+    ).toUpperCase();
   }
 
   function updateGridFeedback() {
     const tr = t();
     const g = ($('grid').value || '').trim().toUpperCase();
     const el = $('gridStatus');
-    if (!g) {
-      el.textContent = tr.grid_empty;
-      el.className = 'hint';
-      return;
-    }
-    const ll = gridToLatLon(g);
-    if (ll) {
-      el.textContent = tr.grid_valid(g, ll.lat, ll.lon);
+    if (!g) { el.textContent = ''; el.className = 'hint'; return; }
+    if (/^[A-R]{2}[0-9]{2}([A-X]{2})?$/.test(g)) {
+      el.textContent = tr.grid_valid(g);
       el.className = 'hint ok';
     } else {
       el.textContent = tr.grid_invalid;
@@ -831,56 +788,20 @@
   }
 
   function updateDashLink() {
-    const h = normalizeHost($('host').value);
-    $('openDashBtn').href = `http://${h}/`;
+    $('openDashBtn').href = `http://${normalizeHost($('host').value)}/`;
   }
 
   function updateStep1Gate() {
-    const tr = t();
     const cb = $('dashboardConfirmed');
-    const lbl = $('confirmLabel');
-    const hint = $('step1GateHint');
     cb.disabled = !state.dashboardOpened;
-    lbl.classList.toggle('disabled', !state.dashboardOpened);
+    $('confirmLabel').classList.toggle('disabled', !state.dashboardOpened);
     cb.checked = state.dashboardOpened && state.dashboardConfirmed;
-
-    if (!state.dashboardOpened) {
-      hint.textContent = tr.gate_hint_click;
-      hint.className = 'hint';
-    } else if (!state.dashboardConfirmed) {
-      hint.textContent = tr.gate_hint_check;
-      hint.className = 'hint warn';
-    } else {
-      hint.textContent = tr.gate_hint_ok;
-      hint.className = 'hint ok';
-    }
-
-    if (state.step === 1) {
-      $('nextBtn').disabled = !(state.dashboardOpened && state.dashboardConfirmed);
-    } else {
-      $('nextBtn').disabled = false;
-    }
+    $('nextBtn').disabled = state.step === 1 && !(state.dashboardOpened && state.dashboardConfirmed);
   }
 
   function updateOsUi() {
     const tr = t();
-    const noteMap = {
-      windows: tr.os_win,
-      macos: tr.os_mac,
-      linux: tr.os_linux,
-      mobile: tr.os_mobile,
-      unknown: tr.os_unknown
-    };
-    $('osSshNote').textContent = noteMap[os] || tr.os_unknown;
-
-    const recKind = os === 'windows' ? 'bat' : (os === 'macos' || os === 'linux' ? 'sh' : null);
-    const recText = {
-      windows: tr.rec_win,
-      macos: tr.rec_mac,
-      linux: tr.rec_linux
-    }[os] || tr.rec_other;
-    $('recBadge').textContent = recText;
-
+    const recKind = os === 'windows' ? 'bat' : 'sh';
     ['bat', 'ps1', 'sh'].forEach(k => {
       const btn = $(k === 'bat' ? 'dlBat' : k === 'ps1' ? 'dlPs1' : 'dlSh');
       const tag = $(k === 'bat' ? 'tagBat' : k === 'ps1' ? 'tagPs1' : 'tagSh');
@@ -888,20 +809,15 @@
       btn.classList.toggle('recommended', isRec);
       tag.textContent = isRec ? tr.rec_tag : tr.alt_tag;
     });
-
     $('runNote').innerHTML = os === 'windows' ? tr.note_win : tr.note_unix;
   }
 
   function updateSummary() {
     const tr = t();
-    const host = normalizeHost(state.host);
-    const user = (state.user || '').trim() || 'pi-star';
-    const grid = (state.grid || '').trim().toUpperCase();
     const bmKey = ($('bmKey').value || '').replace(/\s+/g, '');
-
-    $('sumHost').textContent = host;
-    $('sumUser').textContent = user;
-    $('sumGrid').textContent = grid || tr.sum_skipped;
+    $('sumHost').textContent = normalizeHost(state.host);
+    $('sumUser').textContent = (state.user || '').trim() || 'pi-star';
+    $('sumGrid').textContent = (state.grid || '').trim().toUpperCase() || tr.sum_skipped;
     $('sumBm').textContent = bmKey ? tr.sum_set : tr.sum_skipped;
   }
 
@@ -910,19 +826,15 @@
     document.documentElement.lang = state.lang;
     $('langEn').classList.toggle('active', state.lang === 'en');
     $('langId').classList.toggle('active', state.lang === 'id');
-
     document.querySelectorAll('[data-i18n]').forEach(el => {
       const key = el.getAttribute('data-i18n');
       if (typeof tr[key] === 'string') el.textContent = tr[key];
     });
     $('bmKey').placeholder = tr.bm_placeholder;
-    $('preview').placeholder = tr.preview_placeholder;
     $('toggleBmKey').textContent = $('bmKey').type === 'password' ? tr.show : tr.hide;
-
     $('stepLabel').textContent = tr.step_of(state.step, 4);
     $('stepName').textContent = tr.step_names[state.step - 1] || '';
     $('progressFill').style.width = `${(state.step / 4) * 100}%`;
-
     updateGridFeedback();
     updateStep1Gate();
     updateOsUi();
@@ -944,15 +856,21 @@
     applyI18n();
   }
 
-  // Hydrate inputs
-  $('host').value = state.host;
-  $('user').value = state.user;
-  $('grid').value = state.grid;
-  $('openBrowser').checked = !!state.openBrowser;
-  updateDashLink();
-  renderStep();
+  // Gate unsupported OS immediately
+  if (os === 'unsupported') {
+    $('osBlock').classList.add('active');
+    $('wizardWrap').classList.add('hidden');
+  } else {
+    $('host').value = state.host;
+    $('user').value = state.user;
+    $('grid').value = state.grid;
+    $('openBrowser').checked = !!state.openBrowser;
+    updateDashLink();
+    renderStep();
+  }
 
-  // Language buttons
+  applyI18n();
+
   document.querySelectorAll('.lang-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       state.lang = btn.getAttribute('data-lang');
@@ -961,7 +879,8 @@
     });
   });
 
-  // Step 1 events
+  if (os === 'unsupported') return;
+
   $('host').addEventListener('input', () => {
     const newHost = normalizeHost($('host').value);
     if (newHost !== state.host) {
@@ -973,10 +892,7 @@
       updateStep1Gate();
     }
   });
-  $('user').addEventListener('input', () => {
-    state.user = $('user').value;
-    saveState();
-  });
+  $('user').addEventListener('input', () => { state.user = $('user').value; saveState(); });
   $('openDashBtn').addEventListener('click', () => {
     state.host = normalizeHost($('host').value);
     state.dashboardOpened = true;
@@ -990,7 +906,6 @@
     updateStep1Gate();
   });
 
-  // Step 2 events
   $('grid').addEventListener('input', () => {
     state.grid = $('grid').value.toUpperCase();
     $('grid').value = state.grid;
@@ -1006,12 +921,10 @@
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const g = latLonToGrid(pos.coords.latitude, pos.coords.longitude);
-        state.grid = g;
-        $('grid').value = g;
+        state.grid = latLonToGrid(pos.coords.latitude, pos.coords.longitude);
+        $('grid').value = state.grid;
         saveState();
-        $('gridStatus').textContent = tr.grid_geo_ok(g);
-        $('gridStatus').className = 'hint ok';
+        updateGridFeedback();
       },
       () => {
         $('gridStatus').textContent = tr.grid_geo_denied;
@@ -1021,7 +934,6 @@
     );
   });
 
-  // Step 3 events
   $('toggleBmKey').addEventListener('click', () => {
     const inp = $('bmKey');
     const isPw = inp.type === 'password';
@@ -1029,16 +941,9 @@
     $('toggleBmKey').textContent = isPw ? t().hide : t().show;
   });
 
-  // Step 4 events
-  $('openBrowser').addEventListener('change', () => {
-    state.openBrowser = $('openBrowser').checked;
-    saveState();
-  });
+  $('openBrowser').addEventListener('change', () => { state.openBrowser = $('openBrowser').checked; saveState(); });
 
-  // Navigation
-  $('backBtn').addEventListener('click', () => {
-    if (state.step > 1) { state.step--; saveState(); renderStep(); }
-  });
+  $('backBtn').addEventListener('click', () => { if (state.step > 1) { state.step--; saveState(); renderStep(); } });
   $('nextBtn').addEventListener('click', () => {
     if (state.step === 1 && !(state.dashboardOpened && state.dashboardConfirmed)) return;
     if (state.step < 4) { state.step++; saveState(); renderStep(); }
@@ -1048,13 +953,8 @@
     if (state.step === 3) { $('bmKey').value = ''; }
     if (state.step < 4) { state.step++; saveState(); renderStep(); }
   });
-  $('restartBtn').addEventListener('click', () => {
-    state.step = 1;
-    saveState();
-    renderStep();
-  });
+  $('restartBtn').addEventListener('click', () => { state.step = 1; saveState(); renderStep(); });
 
-  // Script builders
   function shEscape(str) { return String(str || '').replace(/'/g, "'\\''"); }
   function psEscape(str) { return String(str || '').replace(/'/g, "''"); }
   function bytesToBase64(bytes) {
@@ -1100,8 +1000,7 @@
       '  sudo chmod 644 index.php'
     ];
     if (cfg.bmKey) {
-      const keyB64 = utf8ToBase64(cfg.bmKey);
-      lines.push(`  printf '%s' '${shEscape(keyB64)}' | base64 -d | sudo tee api.key >/dev/null`);
+      lines.push(`  printf '%s' '${shEscape(utf8ToBase64(cfg.bmKey))}' | base64 -d | sudo tee api.key >/dev/null`);
       lines.push('  sudo chown www-data:www-data api.key');
       lines.push('  sudo chmod 600 api.key');
     }
@@ -1120,86 +1019,51 @@
 
   function buildSh(cfg) {
     const url = `http://${cfg.host}/webtion/`;
-    const remoteScript = buildRemoteScript(cfg);
     return `#!/usr/bin/env bash
-# Webtion v3.0 — Mac / Linux Installer
 set -euo pipefail
-
 if ! command -v ssh >/dev/null 2>&1; then
-  echo "ERROR: OpenSSH (ssh) is not installed on this computer." >&2
-  echo "macOS: install Xcode Command Line Tools (xcode-select --install)." >&2
-  echo "Linux: install openssh-client (e.g. sudo apt install openssh-client)." >&2
+  echo "ERROR: OpenSSH (ssh) is not installed." >&2
   exit 1
 fi
-
 HOST='${shEscape(cfg.host)}'
 USER='${shEscape(cfg.user)}'
 GRID='${shEscape(cfg.grid)}'
 URL='${shEscape(url)}'
-
 echo "==> Installing Webtion on $USER@$HOST..."
 ssh "$USER@$HOST" 'bash -s' <<'EOF'
-${remoteScript}
+${buildRemoteScript(cfg)}
 EOF
-
-echo ""
-echo "==> Verified! Webtion is ready at: $URL"
-if [[ -n "$GRID" ]]; then
-  echo "    Tip: Open Webtion Settings (gear icon) and set QTH Locator to $GRID."
-fi
-${cfg.openBrowser ? `if command -v open >/dev/null 2>&1; then
-  open "$URL"
-elif command -v xdg-open >/dev/null 2>&1; then
-  xdg-open "$URL" >/dev/null 2>&1 || true
-fi` : ''}
+echo "==> Done: $URL"
+${cfg.openBrowser ? `if command -v open >/dev/null 2>&1; then open "$URL"; elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$URL" >/dev/null 2>&1 || true; fi` : ''}
 `;
   }
 
   function buildPs1(cfg) {
     const url = `http://${cfg.host}/webtion/`;
-    const remoteScript = buildRemoteScript(cfg).replace(/\r?\n/g, '\n');
-    return `# Webtion v3.0 — Windows PC Installer
-$ErrorActionPreference = "Stop"
-
+    return `$ErrorActionPreference = "Stop"
 if (-not (Get-Command ssh -ErrorAction SilentlyContinue)) {
-  Write-Host "ERROR: OpenSSH Client (ssh) was not found on this PC." -ForegroundColor Red
-  Write-Host "Enable it via: Settings -> Apps -> Optional features -> Add OpenSSH Client." -ForegroundColor Yellow
+  Write-Host "ERROR: OpenSSH Client (ssh) not found." -ForegroundColor Red
   exit 1
 }
-
 $HostName = '${psEscape(cfg.host)}'
 $User     = '${psEscape(cfg.user)}'
-$Grid     = '${psEscape(cfg.grid)}'
 $Url      = '${psEscape(url)}'
-
 $RemoteScript = @'
-${remoteScript}
+${buildRemoteScript(cfg).replace(/\r?\n/g, '\n')}
 '@
-
-Write-Host "==> Installing Webtion on $User@$HostName..." -ForegroundColor Cyan
+Write-Host "==> Installing Webtion on $User@$HostName..."
 $RemoteScript | ssh "$User@$HostName" "bash -s"
-if ($LASTEXITCODE -ne 0) {
-  throw "SSH installation failed with exit code $LASTEXITCODE"
-}
-
-Write-Host ""
-Write-Host "==> Verified! Webtion is ready at: $Url" -ForegroundColor Green
-if ($Grid) {
-  Write-Host "    Tip: Open Webtion Settings (gear icon) and set QTH Locator to $Grid." -ForegroundColor Gray
-}
+if ($LASTEXITCODE -ne 0) { throw "SSH failed ($LASTEXITCODE)" }
+Write-Host "==> Done: $Url"
 ${cfg.openBrowser ? 'Start-Process $Url' : ''}
 `;
   }
 
   function buildBat(ps1) {
-    const b64 = utf16LeBase64(ps1);
     return [
       '@echo off',
-      'title Webtion v3.0 Installer',
-      'echo Starting Webtion v3.0 Installer...',
-      'echo.',
-      `powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${b64}`,
-      'echo.',
+      'title Webtion Installer',
+      `powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${utf16LeBase64(ps1)}`,
       'pause',
       ''
     ].join('\r\n');
@@ -1220,32 +1084,17 @@ ${cfg.openBrowser ? 'Start-Process $Url' : ''}
     a.style.display = 'none';
     document.body.appendChild(a);
     a.click();
-    setTimeout(() => {
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 1500);
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
   }
 
   function generate(kind) {
     const tr = t();
     try {
       const cfg = getConfig();
-      let filename = '';
-      let content = '';
-      let mime = 'text/plain;charset=utf-8';
-
-      if (kind === 'ps1') {
-        filename = 'install-webtion.ps1';
-        content = buildPs1(cfg);
-      } else if (kind === 'bat') {
-        filename = 'install-webtion.bat';
-        content = buildBat(buildPs1(cfg));
-      } else {
-        filename = 'install-webtion.sh';
-        content = buildSh(cfg);
-        mime = 'text/x-shellscript;charset=utf-8';
-      }
-
+      let filename = '', content = '', mime = 'text/plain;charset=utf-8';
+      if (kind === 'ps1') { filename = 'install-webtion.ps1'; content = buildPs1(cfg); }
+      else if (kind === 'bat') { filename = 'install-webtion.bat'; content = buildBat(buildPs1(cfg)); }
+      else { filename = 'install-webtion.sh'; content = buildSh(cfg); mime = 'text/x-shellscript;charset=utf-8'; }
       $('previewLabel').textContent = `${tr.preview_label} (${filename})`;
       $('preview').value = content;
       download(filename, content, mime);
@@ -1263,14 +1112,8 @@ ${cfg.openBrowser ? 'Start-Process $Url' : ''}
     const tr = t();
     const ta = $('preview');
     if (!ta.value) { setStatus(tr.status_copy_empty, true); return; }
-    try {
-      await navigator.clipboard.writeText(ta.value);
-      setStatus(tr.status_copy_ok);
-    } catch {
-      ta.select();
-      document.execCommand('copy');
-      setStatus(tr.status_copy_ok);
-    }
+    try { await navigator.clipboard.writeText(ta.value); setStatus(tr.status_copy_ok); }
+    catch { ta.select(); document.execCommand('copy'); setStatus(tr.status_copy_ok); }
   });
 })();
 </script>
