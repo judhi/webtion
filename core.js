@@ -501,21 +501,27 @@
     }
     refreshDropdown();
 
-    // 3. Refresh cached core.js (if index.php caches it in localStorage) and reload
-    let coreUpdated = false;
+    // 3. Refresh cached core.js ONLY if it actually changed
+    let coreChanged = false;
     try {
       const r = await fetch(baseUrl() + 'core.js?_=' + Date.now(), { cache: 'no-store' });
       if (r.ok) {
         const freshCore = await r.text();
-        localStorage.setItem('webtion_core_v2', freshCore);
-        coreUpdated = true;
+        const prevCore = localStorage.getItem('webtion_core_v2');
+        if (freshCore !== prevCore) {
+          localStorage.setItem('webtion_core_v2', freshCore);
+          coreChanged = true;
+        }
       }
     } catch {}
 
-    st.textContent = `Updated data.json, ${ok} layout(s)${coreUpdated ? ', and core.js — reloading…' : '.'}`;
+    st.textContent = coreChanged
+      ? `Updated data.json, ${ok} layout(s), and core.js — reloading…`
+      : `Updated data.json & ${ok} layout(s). Ready to select a theme!`;
     btn.disabled = false;
 
-    if (coreUpdated) {
+    if (coreChanged) {
+      sessionStorage.setItem('webtion_reopen_settings', '1');
       setTimeout(() => location.reload(), 600);
     }
   }
