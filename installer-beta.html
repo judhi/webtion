@@ -15,7 +15,7 @@
     --text: #f1f5f9;
     --muted: #94a3b8;
   }
-  * { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: border-box; }
   body {
     margin: 0;
     min-height: 100vh;
@@ -277,7 +277,7 @@
       </div>
     </div>
     <input type="password" id="bmKey" placeholder="Paste key to write api.key on Pi-Star">
-    <div class="hint">Written to <code>/var/www/dashboard/webtion/api.key</code> if provided.</div>
+    <div class="hint">Written to <code>/var/www/dashboard/webtion/api.key</code> if provided (whitespace/line breaks are stripped before encoding).</div>
 
     <label class="check">
       <input type="checkbox" id="openBrowser" checked>
@@ -340,7 +340,8 @@ function getConfig() {
   const user = (document.getElementById('user').value || '').trim() || 'pi-star';
   const grid = (document.getElementById('grid').value || '').trim().toUpperCase();
   const baseUrl = ((document.getElementById('baseUrl').value || '').trim() || 'https://judhi.github.io/webtion/').replace(/\/+$/, '/');
-  const bmKey = (document.getElementById('bmKey').value || '').trim();
+  // Strip any whitespace/CR/LF from pasted JWT tokens so line wraps never corrupt api.key
+  const bmKey = (document.getElementById('bmKey').value || '').replace(/\s+/g, '');
   const openBrowser = document.getElementById('openBrowser').checked;
 
   const m = baseUrl.match(/^https?:\/\/([^.]+)\.github\.io\/([^/]+)/i);
@@ -359,6 +360,20 @@ function psEscape(str) {
   return String(str || '').replace(/'/g, "''");
 }
 
+function bytesToBase64(bytes) {
+  const chunkSize = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(String(str || ''));
+  return bytesToBase64(bytes);
+}
+
 function buildRemoteScript() {
   const { host, bmKey, rawIndexUrl } = getConfig();
   const url = `http://${host}/webtion/`;
@@ -375,7 +390,8 @@ function buildRemoteScript() {
   ];
 
   if (bmKey) {
-    lines.push(`  printf '%s\\n' '${shEscape(bmKey)}' | sudo tee api.key >/dev/null`);
+    const keyB64 = utf8ToBase64(bmKey);
+    lines.push(`  printf '%s' '${shEscape(keyB64)}' | base64 -d | sudo tee api.key >/dev/null`);
     lines.push('  sudo chmod 600 api.key');
   }
 
@@ -464,12 +480,7 @@ function utf16LeBase64(str) {
     bytes[i * 2] = code & 0xff;
     bytes[i * 2 + 1] = code >>> 8;
   }
-  const chunkSize = 0x8000;
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
-  }
-  return btoa(binary);
+  return bytesToBase64(bytes);
 }
 
 function buildBat(ps1) {
