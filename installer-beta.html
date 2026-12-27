@@ -11,6 +11,7 @@
     --border: rgba(56, 189, 248, 0.28);
     --cyan: #38bdf8;
     --emerald: #34d399;
+    --rose: #fb7185;
     --text: #f1f5f9;
     --muted: #94a3b8;
   }
@@ -28,7 +29,7 @@
   }
   .card {
     width: 100%;
-    max-width: 480px;
+    max-width: 540px;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 16px;
@@ -113,6 +114,45 @@
     color: var(--emerald);
     border: 1px solid rgba(52, 211, 153, 0.38);
   }
+  .status {
+    margin-top: 12px;
+    font-size: 0.84rem;
+    color: var(--emerald);
+    min-height: 1.2em;
+    word-break: break-word;
+  }
+  .status.err { color: var(--rose); }
+  .preview-wrap {
+    margin-top: 14px;
+  }
+  .preview-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .copy-btn {
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    border-radius: 6px;
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--cyan);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+  textarea {
+    width: 100%;
+    height: 150px;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: #040912;
+    color: #cbd5e1;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.76rem;
+    resize: vertical;
+  }
   .note {
     margin-top: 16px;
     padding: 10px 12px;
@@ -122,12 +162,6 @@
     font-size: 0.8rem;
     color: #d1fae5;
     line-height: 1.5;
-  }
-  .ok {
-    margin-top: 12px;
-    font-size: 0.82rem;
-    color: var(--emerald);
-    min-height: 1.2em;
   }
   @media (max-width: 480px) {
     .btns { grid-template-columns: 1fr; }
@@ -163,12 +197,20 @@
     </label>
 
     <div class="btns">
-      <button class="btn-primary" id="dlBat">Windows .BAT</button>
-      <button class="btn-secondary" id="dlPs1">Windows .PS1</button>
-      <button class="btn-unix" id="dlSh">Mac/Linux .SH</button>
+      <button type="button" class="btn-primary" id="dlBat">Windows .BAT</button>
+      <button type="button" class="btn-secondary" id="dlPs1">Windows .PS1</button>
+      <button type="button" class="btn-unix" id="dlSh">Mac/Linux .SH</button>
     </div>
 
-    <div class="ok" id="status"></div>
+    <div class="status" id="status"></div>
+
+    <div class="preview-wrap">
+      <div class="preview-bar">
+        <span id="previewLabel">Generated Script Preview</span>
+        <button type="button" class="copy-btn" id="copyBtn">Copy Script</button>
+      </div>
+      <textarea id="preview" readonly placeholder="Click a button above to generate and download your installer script..."></textarea>
+    </div>
 
     <div class="note">
       <strong>Windows:</strong> Double-click <code>install-webtion.bat</code>.<br>
@@ -179,11 +221,11 @@
 
 <script>
 function getConfig() {
-  const host = document.getElementById('host').value.trim() || 'pi-star.local';
-  const user = document.getElementById('user').value.trim() || 'pi-star';
-  const grid = document.getElementById('grid').value.trim().toUpperCase();
-  const baseUrl = (document.getElementById('baseUrl').value.trim() || 'https://judhi.github.io/webtion/').replace(/\/+$/, '/');
-  const bmKey = document.getElementById('bmKey').value.trim();
+  const host = (document.getElementById('host').value || '').trim() || 'pi-star.local';
+  const user = (document.getElementById('user').value || '').trim() || 'pi-star';
+  const grid = (document.getElementById('grid').value || '').trim().toUpperCase();
+  const baseUrl = ((document.getElementById('baseUrl').value || '').trim() || 'https://judhi.github.io/webtion/').replace(/\/+$/, '/');
+  const bmKey = (document.getElementById('bmKey').value || '').trim();
   const openBrowser = document.getElementById('openBrowser').checked;
 
   const m = baseUrl.match(/^https?:\/\/([^.]+)\.github\.io\/([^/]+)/i);
@@ -203,27 +245,29 @@ function psEscape(str) {
 }
 
 function buildRemoteScript() {
-  const { host, grid, bmKey, rawIndexUrl } = getConfig();
+  const { host, bmKey, rawIndexUrl } = getConfig();
   const url = `http://${host}/webtion/`;
 
   const keyBlock = bmKey
     ? `printf '%s\\n' '${shEscape(bmKey)}' | sudo tee api.key >/dev/null\nsudo chmod 600 api.key\n`
     : '';
 
-  return `set -e
-rpi-rw
-sudo mkdir -p /var/www/dashboard/webtion/
-cd /var/www/dashboard/webtion/
-sudo wget -q '${shEscape(rawIndexUrl)}' -O index.php
-if [ -s index.php ]; then
-  sudo chmod 644 index.php
-  ${keyBlock}  ls -lh index.php
-  echo "WEBTION_URL=${shEscape(url)}"
-else
-  echo "ERROR: index.php was not downloaded or is empty." >&2
-  exit 1
-fi
-`;
+  return [
+    'set -e',
+    'rpi-rw',
+    'sudo mkdir -p /var/www/dashboard/webtion/',
+    'cd /var/www/dashboard/webtion/',
+    `sudo wget -q '${shEscape(rawIndexUrl)}' -O index.php`,
+    'if [ -s index.php ]; then',
+    '  sudo chmod 644 index.php',
+    keyBlock.trimEnd(),
+    '  ls -lh index.php',
+    `  echo "WEBTION_URL=${shEscape(url)}"`,
+    'else',
+    '  echo "ERROR: index.php was not downloaded or is empty." >&2',
+    '  exit 1',
+    'fi'
+  ].filter(Boolean).join('\n');
 }
 
 function buildSh() {
@@ -250,8 +294,7 @@ echo "==> Verified! Webtion is ready at: $URL"
 if [[ -n "$GRID" ]]; then
   echo "    Tip: Open Webtion Settings (gear icon) and set Home Grid to $GRID."
 fi
-${openBrowser ? `
-if command -v open >/dev/null 2>&1; then
+${openBrowser ? `if command -v open >/dev/null 2>&1; then
   open "$URL"
 elif command -v xdg-open >/dev/null 2>&1; then
   xdg-open "$URL" >/dev/null 2>&1 || true
@@ -291,49 +334,101 @@ ${openBrowser ? 'Start-Process $Url' : ''}
 `;
 }
 
-function buildBat(ps1) {
-  const buf = new Uint8Array(ps1.length * 2);
-  for (let i = 0; i < ps1.length; i++) {
-    const code = ps1.charCodeAt(i);
-    buf[i * 2] = code & 0xff;
-    buf[i * 2 + 1] = code >> 8;
+function utf16LeBase64(str) {
+  const bytes = new Uint8Array(str.length * 2);
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i) & 0xffff;
+    bytes[i * 2] = code & 0xff;
+    bytes[i * 2 + 1] = code >>> 8;
   }
-  let bin = '';
-  for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
-  const b64 = btoa(bin);
+  const chunkSize = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
 
-  return `@echo off
-title Webtion v3.0 Installer
-echo Starting Webtion v3.0 Installer...
-echo.
-powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${b64}
-echo.
-pause
-`;
+function buildBat(ps1) {
+  const b64 = utf16LeBase64(ps1);
+  return [
+    '@echo off',
+    'title Webtion v3.0 Installer',
+    'echo Starting Webtion v3.0 Installer...',
+    'echo.',
+    `powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${b64}`,
+    'echo.',
+    'pause',
+    ''
+  ].join('\r\n');
+}
+
+function setStatus(msg, isErr = false) {
+  const el = document.getElementById('status');
+  el.textContent = msg;
+  el.className = isErr ? 'status err' : 'status';
 }
 
 function download(filename, content, mime) {
   const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
   a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 1500);
 }
 
-document.getElementById('dlPs1').addEventListener('click', () => {
-  download('install-webtion.ps1', buildPs1(), 'text/plain;charset=utf-8');
-  document.getElementById('status').textContent = 'Downloaded install-webtion.ps1';
-});
+function generate(kind) {
+  try {
+    let filename = '';
+    let content = '';
+    let mime = 'text/plain;charset=utf-8';
 
-document.getElementById('dlBat').addEventListener('click', () => {
-  download('install-webtion.bat', buildBat(buildPs1()), 'text/plain;charset=utf-8');
-  document.getElementById('status').textContent = 'Downloaded install-webtion.bat — double-click to run!';
-});
+    if (kind === 'ps1') {
+      filename = 'install-webtion.ps1';
+      content = buildPs1();
+    } else if (kind === 'bat') {
+      filename = 'install-webtion.bat';
+      content = buildBat(buildPs1());
+    } else {
+      filename = 'install-webtion.sh';
+      content = buildSh();
+      mime = 'text/x-shellscript;charset=utf-8';
+    }
 
-document.getElementById('dlSh').addEventListener('click', () => {
-  download('install-webtion.sh', buildSh(), 'text/x-shellscript;charset=utf-8');
-  document.getElementById('status').textContent = 'Downloaded install-webtion.sh — run with chmod +x and ./install-webtion.sh';
+    document.getElementById('previewLabel').textContent = `Generated Script Preview (${filename})`;
+    document.getElementById('preview').value = content;
+    download(filename, content, mime);
+    setStatus(`Generated and triggered download for ${filename}.`);
+  } catch (err) {
+    setStatus(`Failed to generate script: ${err && err.message ? err.message : String(err)}`, true);
+  }
+}
+
+document.getElementById('dlBat').addEventListener('click', () => generate('bat'));
+document.getElementById('dlPs1').addEventListener('click', () => generate('ps1'));
+document.getElementById('dlSh').addEventListener('click', () => generate('sh'));
+
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  const ta = document.getElementById('preview');
+  if (!ta.value) {
+    setStatus('Generate a script first before copying.', true);
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(ta.value);
+    setStatus('Copied script to clipboard.');
+  } catch {
+    ta.select();
+    document.execCommand('copy');
+    setStatus('Selected/copied script to clipboard.');
+  }
 });
 </script>
 </body>
