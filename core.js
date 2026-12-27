@@ -259,7 +259,7 @@
       const isMergedTx = topCells[5] && parseInt(topCells[5].getAttribute('colspan') || '1', 10) >= 3;
       state.isTx = isMergedTx || /tx|listening/i.test(dur);
 
-      state.history = rows.slice(0, 10).map((tr, i) => {
+      state.history = rows.slice(0, 100).map((tr, i) => {
         const tdCells = Array.from(tr.querySelectorAll('td'));
         const td = tdCells.map(x => x.textContent.trim());
         const rCall = (td[2] || '').split(/\s+/)[0].toUpperCase();
