@@ -171,7 +171,7 @@
     <div class="ok" id="status"></div>
 
     <div class="note">
-      <strong>Windows:</strong> Double-click <code>install-webtion.bat</code>.<br>
+      <strong>Windows:</strong> Double-click <code>install-webtion.bat</code> (single SSH login).<br>
       <strong>Mac / Linux:</strong> Run <code>chmod +x install-webtion.sh && ./install-webtion.sh</code> in Terminal.<br>
       <em>Delete the script afterward if it contains your API key.</em>
     </div>
@@ -205,7 +205,7 @@ function shEscape(str) {
 function buildPs1() {
   const { host, user, grid, bmKey, openBrowser, rawIndexUrl } = getConfig();
 
-  return `# Webtion v3.0 — Windows PC Installer
+  return `# Webtion v3.0 — Windows PC Installer (single SSH session)
 $ErrorActionPreference = "Stop"
 
 $HostName = '${psEscape(host)}'
@@ -219,22 +219,28 @@ $TmpFile  = Join-Path $env:TEMP 'webtion_index.php'
 Write-Host "==> Downloading latest index.php..." -ForegroundColor Cyan
 Invoke-WebRequest -Uri $RawUrl -OutFile $TmpFile -UseBasicParsing
 
-Write-Host "==> Preparing Pi-Star ($User@$HostName)..." -ForegroundColor Cyan
-ssh "$User@$HostName" "sudo rpi-rw && sudo mkdir -p $Target && sudo chown $User $Target"
+$IndexB64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($TmpFile))
+$KeyB64   = if ([string]::IsNullOrWhiteSpace($BmKey)) { '' } else { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($BmKey)) }
 
-Write-Host "==> Uploading index.php..." -ForegroundColor Cyan
-scp $TmpFile "\${User}@\${HostName}:\${Target}/index.php"
+$RemoteCmd = @"
+set -e
+if command -v rpi-rw >/dev/null 2>&1; then sudo rpi-rw; else sudo mount -o remount,rw /; fi
+sudo mkdir -p $Target
+printf '%s' '$IndexB64' | base64 -d > /tmp/webtion_index.php
+sudo install -m 644 /tmp/webtion_index.php $Target/index.php
+rm -f /tmp/webtion_index.php
+if [ -n '$KeyB64' ]; then
+  printf '%s' '$KeyB64' | base64 -d > /tmp/webtion_api.key
+  sudo install -m 600 /tmp/webtion_api.key $Target/api.key
+  rm -f /tmp/webtion_api.key
+fi
+sudo chown www-data:www-data $Target/index.php || true
+if [ -f $Target/api.key ]; then sudo chown www-data:www-data $Target/api.key || true; fi
+if command -v rpi-ro >/dev/null 2>&1; then sudo rpi-ro; else sudo mount -o remount,ro / || true; fi
+"@
 
-if (-not [string]::IsNullOrWhiteSpace($BmKey)) {
-  Write-Host "==> Uploading BrandMeister api.key..." -ForegroundColor Cyan
-  $TmpKey = Join-Path $env:TEMP 'webtion_api.key'
-  Set-Content -Path $TmpKey -Value $BmKey -NoNewline
-  scp $TmpKey "\${User}@\${HostName}:\${Target}/api.key"
-  Remove-Item $TmpKey -Force
-}
-
-Write-Host "==> Setting permissions and restoring read-only mode..." -ForegroundColor Cyan
-ssh "$User@$HostName" "sudo chown -R www-data:www-data $Target && sudo chmod 644 $Target/index.php && (test -f $Target/api.key && sudo chmod 600 $Target/api.key || true) && sudo rpi-ro"
+Write-Host "==> Installing on Pi-Star ($User@$HostName) — enter SSH password once..." -ForegroundColor Cyan
+ssh "$User@$HostName" $RemoteCmd
 
 Remove-Item $TmpFile -Force
 
@@ -273,7 +279,7 @@ function buildSh() {
   const { host, user, grid, bmKey, openBrowser, rawIndexUrl } = getConfig();
 
   return `#!/usr/bin/env bash
-# Webtion v3.0 — Mac / Linux Installer
+# Webtion v3.0 — Mac / Linux Installer (single SSH session via ControlMaster)
 set -euo pipefail
 
 HOST='${shEscape(host)}'
@@ -284,9 +290,11 @@ RAW_URL='${shEscape(rawIndexUrl)}'
 TARGET='/var/www/dashboard/webtion'
 TMP_FILE="$(mktemp -t webtion_index.XXXXXX.php)"
 TMP_KEY=""
+SOCK="/tmp/webtion_ssh_$$"
 
 cleanup() {
-  rm -f "$TMP_FILE"
+  ssh -o ControlPath="$SOCK" -O exit "$USER@$HOST" 2>/dev/null || true
+  rm -f "$SOCK" "$TMP_FILE"
   if [[ -n "$TMP_KEY" ]]; then rm -f "$TMP_KEY"; fi
 }
 trap cleanup EXIT
@@ -301,21 +309,42 @@ else
   exit 1
 fi
 
-echo "==> Preparing Pi-Star ($USER@$HOST)..."
-ssh "$USER@$HOST" "sudo rpi-rw && sudo mkdir -p $TARGET && sudo chown $USER $TARGET"
+echo "==> Opening SSH session to $USER@$HOST (enter password once)..."
+ssh -o ControlMaster=yes -o ControlPersist=60 -o ControlPath="$SOCK" -N -f "$USER@$HOST"
+
+SSH_CMD=(ssh -o ControlPath="$SOCK")
+SCP_CMD=(scp -o ControlPath="$SOCK")
+
+echo "==> Preparing Pi-Star filesystem..."
+"${SSH_CMD[@]}" "$USER@$HOST" "
+  set -e
+  if command -v rpi-rw >/dev/null 2>&1; then sudo rpi-rw; else sudo mount -o remount,rw /; fi
+  sudo mkdir -p $TARGET
+"
 
 echo "==> Uploading index.php..."
-scp "$TMP_FILE" "$USER@$HOST:$TARGET/index.php"
+"${SCP_CMD[@]}" "$TMP_FILE" "$USER@$HOST:/tmp/webtion_index.php"
 
 if [[ -n "$BM_KEY" ]]; then
   echo "==> Uploading BrandMeister api.key..."
   TMP_KEY="$(mktemp -t webtion_api.XXXXXX.key)"
   printf '%s' "$BM_KEY" > "$TMP_KEY"
-  scp "$TMP_KEY" "$USER@$HOST:$TARGET/api.key"
+  "${SCP_CMD[@]}" "$TMP_KEY" "$USER@$HOST:/tmp/webtion_api.key"
 fi
 
-echo "==> Setting permissions and restoring read-only mode..."
-ssh "$USER@$HOST" "sudo chown -R www-data:www-data $TARGET && sudo chmod 644 $TARGET/index.php && (test -f $TARGET/api.key && sudo chmod 600 $TARGET/api.key || true) && sudo rpi-ro"
+echo "==> Installing files and restoring read-only mode..."
+"${SSH_CMD[@]}" "$USER@$HOST" "
+  set -e
+  sudo install -m 644 /tmp/webtion_index.php $TARGET/index.php
+  rm -f /tmp/webtion_index.php
+  if [ -f /tmp/webtion_api.key ]; then
+    sudo install -m 600 /tmp/webtion_api.key $TARGET/api.key
+    rm -f /tmp/webtion_api.key
+  fi
+  sudo chown www-data:www-data $TARGET/index.php || true
+  if [ -f $TARGET/api.key ]; then sudo chown www-data:www-data $TARGET/api.key || true; fi
+  if command -v rpi-ro >/dev/null 2>&1; then sudo rpi-ro; else sudo mount -o remount,ro / || true; fi
+"
 
 URL="http://$HOST/webtion/"
 echo ""
