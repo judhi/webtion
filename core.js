@@ -16,9 +16,9 @@
     --rose: #fb7185;
     --text: #f1f5f9;
     --muted: #94a3b8;
-  }
+  }  
   *, *::before, *::after { box-sizing: border-box; }
-  body {
+  body {  
     margin: 0;
     min-height: 100vh;
     background: radial-gradient(circle at top, #0f2547 0%, var(--bg) 65%);
