@@ -1,480 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webtion v3.1 — Pi-Star / MMDVM Display</title>
+<style>
+  :root {
+    --bg: #050a14;
+    --panel: #0b1628;
+    --panel-2: #081120;
+    --border: rgba(56, 189, 248, 0.25);
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }  
+  *, *::before, *::after { box-sizing: border-box; }
+  body {  
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #0f2547 0%, var(--bg) 65%);
+    color: var(--text);
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    padding: 18px;
+  }
+  .shell {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: grid;
+    gap: 14px;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+  }
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .version-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #04101f;
+    background: var(--cyan);
+  }
+  .title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  select, button, input {
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.86rem;
+  }
+  select, input {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    padding: 8px 10px;
+  }
+  button {
+    border: none;
+    padding: 8px 13px;
+    font-weight: 600;
+    cursor: pointer;
+    background: rgba(148, 163, 184, 0.16);
+    color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-disconnect {
+    background: rgba(251, 113, 133, 0.18);
+    color: #fecdd3;
+    border-color: rgba(251, 113, 133, 0.5);
+  }
+  .btn-disconnect.is-alert {
+    background: var(--rose);
+    color: #1f060c;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1.1fr 1.4fr;
+    gap: 14px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .tx-call {
+    font-size: 2.1rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--emerald);
+    line-height: 1.1;
+  }
+  .tx-meta {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .quality-line {
+    margin-top: 12px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: var(--panel-2);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--emerald);
+  }
+  .quality-line.is-bad {
+    color: #ffe4e6;
+    background: rgba(251, 113, 133, 0.18);
+    border-color: rgba(251, 113, 133, 0.75);
+  }
+  .status-msg {
+    margin-top: 10px;
+    min-height: 1.2em;
+    font-size: 0.84rem;
+    color: var(--cyan);
+  }
+  .status-msg.err { color: var(--rose); }
+  .heard-toolbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .heard-toolbar input { flex: 1; }
+  .table-wrap {
+    max-height: 460px;
+    overflow: auto;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+  }
+  th, td {
+    padding: 7px 10px;
+    text-align: left;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    white-space: nowrap;
+  }
+  th {
+    position: sticky;
+    top: 0;
+    background: #071121;
+    color: var(--muted);
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .bad-val {
+    color: var(--rose);
+    font-weight: 700;
+  }
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 14, 0.75);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 460px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    display: grid;
+    gap: 10px;
+  }
+  .modal label {
+    font-size: 0.76rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  @media (max-width: 820px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <span class="version-badge" id="version-badge">v3.1</span>
+        <h1 class="title">Webtion Dashboard</h1>
+      </div>
+      <div class="controls">
+        <label for="mode-select" class="sr-only" style="position:absolute;left:-9999px;">Mode</label>
+        <select id="mode-select">
+          <option value="DMR">DMR</option>
+          <option value="DSTAR">D-STAR</option>
+          <option value="YSF">YSF / C4FM</option>
+          <option value="NXDN">NXDN</option>
+        </select>
+        <button type="button" id="disconnect-btn" class="btn-disconnect">DISCONNECT</button>
+        <button type="button" id="sim-tx-btn">Simulate TX</button>
+        <button type="button" id="open-settings-btn">Settings</button>
+      </div>
+    </header>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">Active / Latest Talker</h2>
+          <span id="active-mode-pill" style="font-size:0.78rem;color:var(--cyan);font-weight:700;">DMR</span>
+        </div>
+        <div class="tx-call" id="tx-call">A65IV</div>
+        <div class="tx-meta" id="tx-meta">TG 424 · TS2 · Ready</div>
+
+        <div class="quality-line" id="quality-line">BER: 0.0% - LOSS: 0.0%</div>
+        <div class="status-msg" id="action-status">Mode-routed disconnect active (no broadcast fan-out).</div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">Last Heard (Max 100)</h2>
+          <span id="heard-count" style="font-size:0.78rem;color:var(--muted);">0 / 100</span>
+        </div>
+        <div class="heard-toolbar">
+          <input type="text" id="heard-filter" placeholder="Filter by callsign, mode, or TG...">
+          <button type="button" id="clear-heard-btn">Clear</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Time</th>
+                <th>Mode</th>
+                <th>Callsign</th>
+                <th>Target</th>
+                <th>Quality</th>
+              </tr>
+            </thead>
+            <tbody id="heard-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="settings-modal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Webtion Settings">
+      <h2 class="card-title" style="color:var(--text);font-size:0.95rem;">Settings — Webtion v3.1</h2>
+      <label for="cfg-ber-max">Max Acceptable BER (%)</label>
+      <input type="number" id="cfg-ber-max" step="0.1" min="0" value="1.0">
+      <label for="cfg-loss-max">Max Acceptable LOSS (%)</label>
+      <input type="number" id="cfg-loss-max" step="0.1" min="0" value="1.0">
+      <label for="cfg-grid">QTH Locator</label>
+      <input type="text" id="cfg-grid" value="LL75NB">
+      <div class="modal-actions">
+        <button type="button" id="save-settings-btn">Save</button>
+        <button type="button" id="close-settings-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+<script>
 (() => {
   const VERSION = 'v3.1';
   const MAX_LAST_HEARD = 100;
-
-  const LS_CFG = 'webtion_cfg_v2';
-  const LS_DATA = 'webtion_data_v2';
-  const LS_LAYOUTS = 'webtion_layouts_v2';
-  const LS_CORE = 'webtion_core_v2';
-  const LS_HEARD = 'webtion_last_heard_v2';
-  const SS_REOPEN_SETTINGS = 'webtion_reopen_settings';
-
-  const DEFAULT_BASE_URL = 'https://judhi.github.io/webtion/';
-  const DEFAULT_HOME_GRID = 'LL75NB';
+  const LS_HEARD = 'webtion_last_heard_v31';
+  const LS_CFG = 'webtion_cfg_v31';
 
   const DEFAULT_CFG = {
-    baseUrl: DEFAULT_BASE_URL,
-    homeGrid: DEFAULT_HOME_GRID,
-    layout: 'emerald-globe.htm',
-    currentMode: 'DMR',
     berMax: 1.0,
     lossMax: 1.0,
-    pollMs: 2500
+    grid: 'LL75NB',
+    mode: 'DMR'
   };
 
-  let cfg = loadJson(LS_CFG, DEFAULT_CFG);
-  cfg = { ...DEFAULT_CFG, ...cfg };
+  let cfg = loadCfg();
+  let lastHeard = loadHeard();
 
-  let appData = loadJson(LS_DATA, { layouts: [] });
-  let cachedLayouts = loadJson(LS_LAYOUTS, {});
-  let lastHeard = normalizeHeardList(loadJson(LS_HEARD, []));
-  let latestTx = lastHeard[0] || null;
-  let pollTimer = null;
+  const els = {
+    versionBadge: document.getElementById('version-badge'),
+    modeSelect: document.getElementById('mode-select'),
+    activeModePill: document.getElementById('active-mode-pill'),
+    disconnectBtn: document.getElementById('disconnect-btn'),
+    simTxBtn: document.getElementById('sim-tx-btn'),
+    openSettingsBtn: document.getElementById('open-settings-btn'),
+    closeSettingsBtn: document.getElementById('close-settings-btn'),
+    saveSettingsBtn: document.getElementById('save-settings-btn'),
+    settingsModal: document.getElementById('settings-modal'),
+    cfgBerMax: document.getElementById('cfg-ber-max'),
+    cfgLossMax: document.getElementById('cfg-loss-max'),
+    cfgGrid: document.getElementById('cfg-grid'),
+    txCall: document.getElementById('tx-call'),
+    txMeta: document.getElementById('tx-meta'),
+    qualityLine: document.getElementById('quality-line'),
+    actionStatus: document.getElementById('action-status'),
+    heardCount: document.getElementById('heard-count'),
+    heardFilter: document.getElementById('heard-filter'),
+    clearHeardBtn: document.getElementById('clear-heard-btn'),
+    heardTbody: document.getElementById('heard-tbody')
+  };
 
-  function loadJson(key, fallback) {
+  els.versionBadge.textContent = VERSION;
+  document.title = `Webtion ${VERSION} — Pi-Star / MMDVM Display`;
+
+  function loadCfg() {
     try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return fallback;
-      const parsed = JSON.parse(raw);
-      return parsed ?? fallback;
+      return { ...DEFAULT_CFG, ...(JSON.parse(localStorage.getItem(LS_CFG)) || {}) };
     } catch {
-      return fallback;
+      return { ...DEFAULT_CFG };
     }
   }
 
-  function saveJson(key, value) {
+  function saveCfg() {
+    localStorage.setItem(LS_CFG, JSON.stringify(cfg));
+  }
+
+  function loadHeard() {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      const arr = JSON.parse(localStorage.getItem(LS_HEARD));
+      return Array.isArray(arr) ? arr.slice(0, MAX_LAST_HEARD) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveHeard() {
+    try {
+      localStorage.setItem(LS_HEARD, JSON.stringify(lastHeard.slice(0, MAX_LAST_HEARD)));
     } catch {}
-  }
-
-  function baseUrl() {
-    return (cfg.baseUrl || DEFAULT_BASE_URL).trim().replace(/\/+$/, '/') || DEFAULT_BASE_URL;
-  }
-
-  function normalizeMode(mode) {
-    const m = String(mode || '').trim().toUpperCase();
-    if (m === 'D-STAR' || m === 'DSTAR') return 'DSTAR';
-    if (m === 'C4FM' || m === 'YSF') return 'YSF';
-    return m || 'DMR';
-  }
-
-  function normalizeHeardEntry(entry) {
-    const e = entry || {};
-    const ber = Number.isFinite(Number(e.ber)) ? Number(e.ber) : 0;
-    const loss = Number.isFinite(Number(e.loss)) ? Number(e.loss) : 0;
-    return {
-      time: e.time || new Date().toLocaleTimeString([], { hour12: false }),
-      mode: normalizeMode(e.mode || cfg.currentMode || 'DMR'),
-      callsign: String(e.callsign || e.call || 'N0CALL').trim().toUpperCase(),
-      target: String(e.target || e.tg || e.reflector || '').trim(),
-      ber,
-      loss
-    };
-  }
-
-  function normalizeHeardList(list) {
-    if (!Array.isArray(list)) return [];
-    return list.map(normalizeHeardEntry).slice(0, MAX_LAST_HEARD);
   }
 
   function formatQuality(ber, loss) {
     const b = Number.isFinite(Number(ber)) ? Number(ber) : 0;
     const l = Number.isFinite(Number(loss)) ? Number(loss) : 0;
-    const isBad = b > (Number(cfg.berMax) || 0) || l > (Number(cfg.lossMax) || 0);
+    const isBad = b > cfg.berMax || l > cfg.lossMax;
     return {
       text: `BER: ${b.toFixed(1)}% - LOSS: ${l.toFixed(1)}%`,
       isBad
     };
   }
 
-  function getSearchRoots() {
-    const roots = [document];
-    document.querySelectorAll('*').forEach((el) => {
-      if (el.shadowRoot) roots.push(el.shadowRoot);
-    });
-    return roots;
+  function setStatus(msg, isErr = false) {
+    els.actionStatus.textContent = msg;
+    els.actionStatus.className = isErr ? 'status-msg err' : 'status-msg';
   }
 
-  function queryAllDeep(selector) {
-    const out = new Set();
-    getSearchRoots().forEach((root) => {
-      root.querySelectorAll(selector).forEach((node) => out.add(node));
-    });
-    return Array.from(out);
-  }
+  function syncDisconnectButtonState() {
+    const mode = cfg.mode;
+    els.modeSelect.value = mode;
+    els.activeModePill.textContent = mode;
 
-  function getLatestHeardMode() {
-    if (Array.isArray(lastHeard) && lastHeard.length > 0) {
-      return normalizeMode(lastHeard[0].mode);
-    }
-    return normalizeMode(cfg.currentMode);
-  }
-
-  /**
-   * Hide DISCONNECT whenever the latest Last Heard entry is not DMR.
-   */
-  function syncDisconnectVisibility() {
-    const latestMode = getLatestHeardMode();
-    const isDmr = latestMode === 'DMR';
-
-    const buttons = queryAllDeep('#disconnect-btn, [data-action="disconnect"], .disconnect-btn');
-    buttons.forEach((btn) => {
-      btn.style.display = isDmr ? '' : 'none';
-      btn.disabled = !isDmr;
-      btn.setAttribute('aria-hidden', String(!isDmr));
-      btn.title = isDmr
-        ? 'Disconnect active BrandMeister DMR link'
-        : `Hidden: latest Last Heard mode is ${latestMode} (DMR only)`;
-    });
-
-    return isDmr;
-  }
-
-  function setActionStatus(msg, isErr = false) {
-    const targets = queryAllDeep('#action-status, #settings-status');
-    targets.forEach((el) => {
-      el.textContent = msg;
-      el.classList.toggle('err', Boolean(isErr));
-    });
-  }
-
-  function recordLastHeard(entryOrList) {
-    if (Array.isArray(entryOrList)) {
-      lastHeard = normalizeHeardList(entryOrList);
-    } else if (entryOrList) {
-      const item = normalizeHeardEntry(entryOrList);
-      lastHeard = [item, ...lastHeard].slice(0, MAX_LAST_HEARD);
+    // Mode-routed disconnect: only DMR uses BrandMeister API; other modes are explicitly guarded.
+    if (mode === 'DMR') {
+      els.disconnectBtn.disabled = false;
+      els.disconnectBtn.textContent = 'DISCONNECT (BM)';
+      els.disconnectBtn.title = 'Drop active BrandMeister DMR link via api.key';
+    } else if (mode === 'DSTAR') {
+      els.disconnectBtn.disabled = false;
+      els.disconnectBtn.textContent = 'UNLINK (D-STAR)';
+      els.disconnectBtn.title = 'Route to local D-STAR unlink handler (not BrandMeister)';
     } else {
-      lastHeard = lastHeard.slice(0, MAX_LAST_HEARD);
+      els.disconnectBtn.disabled = true;
+      els.disconnectBtn.textContent = `DISCONNECT (${mode})`;
+      els.disconnectBtn.title = `${mode} disconnect is not wired`;
     }
-
-    latestTx = lastHeard[0] || null;
-    if (latestTx) {
-      cfg.currentMode = latestTx.mode;
-      saveJson(LS_CFG, cfg);
-    }
-    saveJson(LS_HEARD, lastHeard);
-    renderLastHeard();
-    renderActiveQuality();
-    syncDisconnectVisibility();
   }
 
-  function renderActiveQuality() {
-    const current = latestTx || lastHeard[0] || { callsign: 'IDLE', mode: cfg.currentMode, target: '', ber: 0, loss: 0 };
-    const q = formatQuality(current.ber, current.loss);
+  // Mode-routed disconnect (never fans out to BM + D-STAR + YSF + NXDN at once)
+  async function disconnectActiveMode() {
+    const mode = cfg.mode;
+    els.disconnectBtn.disabled = true;
+    try {
+      if (mode === 'DMR') {
+        const res = await fetch('index.php?action=bm_disconnect', { method: 'POST' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setStatus('BrandMeister DMR disconnect sent.');
+      } else if (mode === 'DSTAR') {
+        const res = await fetch('index.php?action=dstar_unlink', { method: 'POST' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setStatus('Local D-STAR unlink sent.');
+      } else {
+        setStatus(`${mode} disconnect is not supported on this build.`, true);
+      }
+    } catch (err) {
+      setStatus(`${mode} disconnect ERR: ${err && err.message ? err.message : 'request failed'}`, true);
+    } finally {
+      syncDisconnectButtonState();
+    }
+  }
 
-    queryAllDeep('#tx-call').forEach((el) => { el.textContent = current.callsign; });
-    queryAllDeep('#tx-meta').forEach((el) => {
-      el.textContent = current.target ? `${current.mode} · ${current.target}` : current.mode;
-    });
-    queryAllDeep('#quality-line, .quality-line').forEach((el) => {
-      el.textContent = q.text;
-      el.classList.toggle('is-bad', q.isBad);
-    });
+  function pushTalker(entry) {
+    const normalized = {
+      time: entry.time || new Date().toLocaleTimeString([], { hour12: false }),
+      mode: String(entry.mode || cfg.mode || 'DMR').toUpperCase(),
+      callsign: String(entry.callsign || 'N0CALL').toUpperCase(),
+      target: String(entry.target || 'TG 91'),
+      ber: Number.isFinite(Number(entry.ber)) ? Number(entry.ber) : 0,
+      loss: Number.isFinite(Number(entry.loss)) ? Number(entry.loss) : 0
+    };
+
+    lastHeard = [normalized, ...lastHeard].slice(0, MAX_LAST_HEARD);
+    saveHeard();
+    renderAll(normalized);
+  }
+
+  function renderQuality(ber, loss) {
+    const q = formatQuality(ber, loss);
+    els.qualityLine.textContent = q.text;
+    els.qualityLine.classList.toggle('is-bad', q.isBad);
+    els.disconnectBtn.classList.toggle('is-alert', q.isBad);
   }
 
   function renderLastHeard() {
-    const filterInputs = queryAllDeep('#heard-filter');
-    const query = (filterInputs[0]?.value || '').trim().toLowerCase();
-
-    const rows = query
-      ? lastHeard.filter((r) =>
+    const query = (els.heardFilter.value || '').trim().toLowerCase();
+    const filtered = query
+      ? lastHeard.filter(r =>
           r.callsign.toLowerCase().includes(query) ||
           r.mode.toLowerCase().includes(query) ||
           r.target.toLowerCase().includes(query)
         )
       : lastHeard;
 
-    queryAllDeep('#heard-count').forEach((el) => {
-      el.textContent = `${lastHeard.length} / ${MAX_LAST_HEARD}`;
-    });
+    els.heardCount.textContent = `${lastHeard.length} / ${MAX_LAST_HEARD}`;
 
-    const tbodies = queryAllDeep('#heard-tbody');
-    tbodies.forEach((tbody) => {
-      const frag = document.createDocumentFragment();
-      rows.slice(0, MAX_LAST_HEARD).forEach((row, i) => {
-        const tr = document.createElement('tr');
-        const q = formatQuality(row.ber, row.loss);
+    const frag = document.createDocumentFragment();
+    filtered.slice(0, MAX_LAST_HEARD).forEach((row, idx) => {
+      const tr = document.createElement('tr');
+      const q = formatQuality(row.ber, row.loss);
 
-        [String(i + 1), row.time, row.mode, row.callsign, row.target].forEach((val) => {
-          const td = document.createElement('td');
-          td.textContent = val;
-          tr.appendChild(td);
-        });
-
-        const qTd = document.createElement('td');
-        qTd.textContent = q.text;
-        if (q.isBad) qTd.className = 'bad-val';
-        tr.appendChild(qTd);
-
-        frag.appendChild(tr);
+      const cells = [
+        String(idx + 1),
+        row.time,
+        row.mode,
+        row.callsign,
+        row.target
+      ];
+      cells.forEach(text => {
+        const td = document.createElement('td');
+        td.textContent = text;
+        tr.appendChild(td);
       });
-      tbody.replaceChildren(frag);
+
+      const qTd = document.createElement('td');
+      qTd.textContent = q.text;
+      if (q.isBad) qTd.className = 'bad-val';
+      tr.appendChild(qTd);
+
+      frag.appendChild(tr);
     });
+
+    els.heardTbody.replaceChildren(frag);
   }
 
-  function applyLayout(htmlText) {
-    if (!htmlText) return;
-    const host = document.getElementById('layout-root') || document.getElementById('webtion-root');
-    if (host) {
-      if (host.shadowRoot) {
-        host.shadowRoot.innerHTML = htmlText;
-      } else {
-        host.innerHTML = htmlText;
-      }
-    }
-    renderActiveQuality();
+  function renderAll(latest = null) {
+    const top = latest || lastHeard[0] || {
+      callsign: 'A65IV',
+      mode: cfg.mode,
+      target: 'TG 424',
+      ber: 0,
+      loss: 0
+    };
+    els.txCall.textContent = top.callsign;
+    els.txMeta.textContent = `${top.mode} · ${top.target}`;
+    renderQuality(top.ber, top.loss);
     renderLastHeard();
-    syncDisconnectVisibility();
   }
 
-  function refreshDropdown() {
-    const selects = queryAllDeep('#layout-select, #theme-select');
-    const files = (appData.layouts || [])
-      .map((l) => (typeof l === 'string' ? l : l && l.file))
-      .filter(Boolean);
-
-    const keys = files.length ? files : Object.keys(cachedLayouts);
-    selects.forEach((sel) => {
-      sel.innerHTML = '';
-      keys.forEach((file) => {
-        const opt = document.createElement('option');
-        opt.value = file;
-        opt.textContent = file;
-        if (file === cfg.layout) opt.selected = true;
-        sel.appendChild(opt);
-      });
-    });
-  }
-
-  async function fetchDataJson(bustCache = false) {
-    try {
-      const qs = bustCache ? `?_=${Date.now()}` : '';
-      const r = await fetch(`${baseUrl()}data.json${qs}`, { cache: 'no-store' });
-      if (!r.ok) return null;
-      const json = await r.json();
-      if (json && typeof json === 'object') {
-        appData = { ...appData, ...json };
-        saveJson(LS_DATA, appData);
-      }
-      return appData;
-    } catch {
-      return null;
-    }
-  }
-
-  async function fetchRepoLayouts() {
-    try {
-      const r = await fetch(`${baseUrl()}layouts/manifest.json?_=${Date.now()}`, { cache: 'no-store' });
-      if (!r.ok) return null;
-      const data = await r.json();
-      return Array.isArray(data) ? data : (Array.isArray(data.layouts) ? data.layouts : null);
-    } catch {
-      return null;
-    }
-  }
-
-  async function refreshFromGitHub() {
-    const st = document.getElementById('settings-status');
-    const btn = document.getElementById('refresh-btn');
-    if (btn) btn.disabled = true;
-    if (st) st.textContent = 'Syncing core.js, data.json & layouts…';
-
-    const baseInput = document.getElementById('base-url');
-    const gridInput = document.getElementById('home-grid');
-    if (baseInput) {
-      cfg.baseUrl = baseInput.value.trim().replace(/\/+$/, '/') || DEFAULT_BASE_URL;
-    }
-    if (gridInput) {
-      cfg.homeGrid = gridInput.value.trim().toUpperCase() || cfg.homeGrid || DEFAULT_HOME_GRID;
-    }
-    saveJson(LS_CFG, cfg);
-
-    await fetchDataJson(true);
-
-    const autoLayouts = await fetchRepoLayouts();
-    if (autoLayouts) {
-      appData.layouts = autoLayouts;
-      saveJson(LS_DATA, appData);
-    }
-
-    const list = (appData.layouts || [])
-      .map((l) => (typeof l === 'string' ? l : l && l.file))
-      .filter(Boolean);
-
-    let ok = 0;
-    const fresh = {};
-    for (const file of list) {
-      try {
-        const r = await fetch(`${baseUrl()}layouts/${file}?_=${Date.now()}`, { cache: 'no-store' });
-        if (r.ok) {
-          fresh[file] = await r.text();
-          ok++;
-        }
-      } catch {}
-    }
-
-    if (ok > 0) {
-      cachedLayouts = fresh;
-      saveJson(LS_LAYOUTS, cachedLayouts);
-      if (fresh[cfg.layout]) applyLayout(fresh[cfg.layout]);
-    }
-    refreshDropdown();
-
-    let coreChanged = false;
-    try {
-      const r = await fetch(`${baseUrl()}core.js?_=${Date.now()}`, { cache: 'no-store' });
-      if (r.ok) {
-        const freshCore = await r.text();
-        const prevCore = localStorage.getItem(LS_CORE);
-        if (freshCore !== prevCore) {
-          localStorage.setItem(LS_CORE, freshCore);
-          coreChanged = true;
-        }
-      }
-    } catch {}
-
-    if (st) {
-      st.textContent = coreChanged
-        ? `Updated data.json, ${ok} layout(s), and core.js — reloading…`
-        : `Updated data.json & ${ok} layout(s). Ready to select a theme!`;
-    }
-    if (btn) btn.disabled = false;
-
-    if (coreChanged) {
-      sessionStorage.setItem(SS_REOPEN_SETTINGS, '1');
-      setTimeout(() => location.reload(), 600);
-    }
-  }
-
-  async function handleDisconnectClick() {
-    if (getLatestHeardMode() !== 'DMR') {
-      syncDisconnectVisibility();
-      return;
-    }
-
-    const buttons = queryAllDeep('#disconnect-btn, [data-action="disconnect"], .disconnect-btn');
-    buttons.forEach((b) => { b.disabled = true; });
-
-    try {
-      const res = await fetch('index.php?action=bm_disconnect', { method: 'POST' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setActionStatus('BrandMeister DMR disconnect sent.');
-    } catch (err) {
-      setActionStatus(`DMR disconnect ERR: ${err && err.message ? err.message : 'request failed'}`, true);
-    } finally {
-      syncDisconnectVisibility();
-    }
-  }
-
-  async function pollTelemetry() {
-    try {
-      const res = await fetch(`index.php?action=state&_=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (Array.isArray(data.lastHeard)) {
-        recordLastHeard(data.lastHeard);
-      } else if (data.latest) {
-        recordLastHeard(data.latest);
-      } else {
-        syncDisconnectVisibility();
-      }
-    } catch {}
-  }
-
-  function openSettings() {
-    const modal = document.getElementById('settings-modal');
-    if (!modal) return;
-    const baseInput = document.getElementById('base-url');
-    const gridInput = document.getElementById('home-grid');
-    if (baseInput) baseInput.value = cfg.baseUrl;
-    if (gridInput) gridInput.value = cfg.homeGrid;
-    modal.classList.add('open');
-    modal.setAttribute('aria-hidden', 'false');
-  }
-
-  function closeSettings() {
-    const modal = document.getElementById('settings-modal');
-    if (!modal) return;
-    modal.classList.remove('open');
-    modal.setAttribute('aria-hidden', 'true');
-  }
-
-  function bindEvents() {
-    document.addEventListener('click', (e) => {
-      const target = e.target;
-      if (!target || !target.isConnected) return;
-
-      if (target.closest('#disconnect-btn, [data-action="disconnect"], .disconnect-btn')) {
-        e.preventDefault();
-        handleDisconnectClick();
-      } else if (target.closest('#refresh-btn')) {
-        e.preventDefault();
-        refreshFromGitHub();
-      } else if (target.closest('#open-settings-btn')) {
-        openSettings();
-      } else if (target.closest('#close-settings-btn')) {
-        closeSettings();
-      } else if (target.closest('#clear-heard-btn')) {
-        lastHeard = [];
-        latestTx = null;
-        saveJson(LS_HEARD, lastHeard);
-        renderLastHeard();
-        renderActiveQuality();
-        syncDisconnectVisibility();
-      }
-    });
-
-    document.addEventListener('input', (e) => {
-      if (e.target && e.target.id === 'heard-filter') {
-        renderLastHeard();
-      }
-    });
-
-    document.addEventListener('change', (e) => {
-      const t = e.target;
-      if (!t) return;
-      if (t.id === 'layout-select' || t.id === 'theme-select') {
-        cfg.layout = t.value;
-        saveJson(LS_CFG, cfg);
-        if (cachedLayouts[cfg.layout]) applyLayout(cachedLayouts[cfg.layout]);
-      }
-    });
-  }
-
-  function init() {
-    bindEvents();
-    refreshDropdown();
-    if (cachedLayouts[cfg.layout]) {
-      applyLayout(cachedLayouts[cfg.layout]);
-    }
-    renderLastHeard();
-    renderActiveQuality();
-    syncDisconnectVisibility();
-
-    if (sessionStorage.getItem(SS_REOPEN_SETTINGS) === '1') {
-      sessionStorage.removeItem(SS_REOPEN_SETTINGS);
-      openSettings();
-    }
-
-    pollTelemetry();
-    pollTimer = setInterval(pollTelemetry, Math.max(1000, Number(cfg.pollMs) || 2500));
-  }
-
-  window.WebtionCore = Object.freeze({
-    version: VERSION,
-    maxLastHeard: MAX_LAST_HEARD,
-    recordLastHeard,
-    syncDisconnectVisibility,
-    refreshFromGitHub,
-    openSettings,
-    closeSettings
+  els.modeSelect.addEventListener('change', () => {
+    cfg.mode = els.modeSelect.value;
+    saveCfg();
+    syncDisconnectButtonState();
+    setStatus(`Switched active mode to ${cfg.mode}.`);
   });
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
+  els.disconnectBtn.addEventListener('click', disconnectActiveMode);
+
+  els.simTxBtn.addEventListener('click', () => {
+    const sampleCalls = ['A65IV', 'YD1BCL', 'JH1AAA', 'K2XYZ', 'G4ABC', 'VK3DEF'];
+    const call = sampleCalls[Math.floor(Math.random() * sampleCalls.length)];
+    const ber = Number((Math.random() * 2.4).toFixed(1));
+    const loss = Number((Math.random() * 2.2).toFixed(1));
+    const target = cfg.mode === 'DSTAR' ? 'REF001C' : cfg.mode === 'YSF' ? 'FCS002' : 'TG 424';
+    pushTalker({ callsign: call, mode: cfg.mode, target, ber, loss });
+  });
+
+  els.heardFilter.addEventListener('input', renderLastHeard);
+
+  els.clearHeardBtn.addEventListener('click', () => {
+    lastHeard = [];
+    saveHeard();
+    renderLastHeard();
+    setStatus('Cleared Last Heard buffer.');
+  });
+
+  els.openSettingsBtn.addEventListener('click', () => {
+    els.cfgBerMax.value = cfg.berMax;
+    els.cfgLossMax.value = cfg.lossMax;
+    els.cfgGrid.value = cfg.grid;
+    els.settingsModal.classList.add('open');
+    els.settingsModal.setAttribute('aria-hidden', 'false');
+  });
+
+  function closeSettings() {
+    els.settingsModal.classList.remove('open');
+    els.settingsModal.setAttribute('aria-hidden', 'true');
   }
+
+  els.closeSettingsBtn.addEventListener('click', closeSettings);
+  els.saveSettingsBtn.addEventListener('click', () => {
+    cfg.berMax = Math.max(0, Number(els.cfgBerMax.value) || 0);
+    cfg.lossMax = Math.max(0, Number(els.cfgLossMax.value) || 0);
+    cfg.grid = (els.cfgGrid.value || 'LL75NB').trim().toUpperCase();
+    saveCfg();
+    closeSettings();
+    renderAll();
+    setStatus(`Saved thresholds (BER <= ${cfg.berMax.toFixed(1)}%, LOSS <= ${cfg.lossMax.toFixed(1)}%).`);
+  });
+
+  // Expose a clean hook for your polling/WebSocket bridge in core.js or index.php
+  window.WebtionDisplay = Object.freeze({
+    version: VERSION,
+    pushTalker,
+    setMode(mode) {
+      cfg.mode = String(mode || 'DMR').toUpperCase();
+      saveCfg();
+      syncDisconnectButtonState();
+    }
+  });
+
+  syncDisconnectButtonState();
+  renderAll();
 })();
+</script>
+</body>
+</html>
