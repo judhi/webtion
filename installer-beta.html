@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webtion v3.0 — PC Installer Builder</title>
+<style>
+  :root {
+    --bg: #050a14;
+    --card: #0b1628;
+    --border: rgba(56, 189, 248, 0.28);
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at top, #0f2547 0%, var(--bg) 65%);
+    color: var(--text);
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    padding: 20px;
+  }
+  .card {
+    width: 100%;
+    max-width: 480px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 1.4rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  h1 span { color: var(--cyan); }
+  p.sub {
+    margin: 0 0 22px;
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  label {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #cbd5e1;
+    margin: 14px 0 6px;
+  }
+  input[type="text"], input[type="password"] {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: #040912;
+    color: var(--text);
+    font-size: 0.94rem;
+    outline: none;
+  }
+  input:focus { border-color: var(--cyan); }
+  .hint {
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    font-size: 0.86rem;
+    color: #cbd5e1;
+    cursor: pointer;
+  }
+  .btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-top: 22px;
+  }
+  button {
+    padding: 11px 10px;
+    border-radius: 9px;
+    border: none;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s ease, opacity 0.15s ease;
+  }
+  button:active { transform: scale(0.98); }
+  .btn-primary {
+    background: var(--cyan);
+    color: #04101f;
+  }
+  .btn-secondary {
+    background: rgba(148, 163, 184, 0.16);
+    color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+  }
+  .btn-unix {
+    background: rgba(52, 211, 153, 0.16);
+    color: var(--emerald);
+    border: 1px solid rgba(52, 211, 153, 0.38);
+  }
+  .note {
+    margin-top: 16px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(52, 211, 153, 0.08);
+    border: 1px solid rgba(52, 211, 153, 0.25);
+    font-size: 0.8rem;
+    color: #d1fae5;
+    line-height: 1.5;
+  }
+  .ok {
+    margin-top: 12px;
+    font-size: 0.82rem;
+    color: var(--emerald);
+    min-height: 1.2em;
+  }
+  @media (max-width: 480px) {
+    .btns { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>((<span>•</span>)) Webtion Installer</h1>
+    <p class="sub">
+      Runs 100% locally in your browser. Nothing is uploaded — it generates a ready-to-run Windows or Mac/Linux installer script with your settings baked in.
+    </p>
+
+    <label for="host">Pi-Star Host / IP</label>
+    <input type="text" id="host" value="pi-star.local" placeholder="pi-star.local or 192.168.1.50">
+
+    <label for="user">SSH Username</label>
+    <input type="text" id="user" value="pi-star" placeholder="pi-star">
+
+    <label for="grid">Home Maidenhead Grid (Optional)</label>
+    <input type="text" id="grid" value="LL75NB" placeholder="LL75NB">
+
+    <label for="baseUrl">GitHub Pages Base URL</label>
+    <input type="text" id="baseUrl" value="https://judhi.github.io/webtion/">
+
+    <label for="bmKey">BrandMeister API Key (Optional)</label>
+    <input type="password" id="bmKey" placeholder="Paste key to enable DISCONNECT button">
+    <div class="hint">Stored only in the downloaded script and written to <code>api.key</code> on your Pi-Star.</div>
+
+    <label class="check">
+      <input type="checkbox" id="openBrowser" checked>
+      Open Webtion in browser after install
+    </label>
+
+    <div class="btns">
+      <button class="btn-primary" id="dlBat">Windows .BAT</button>
+      <button class="btn-secondary" id="dlPs1">Windows .PS1</button>
+      <button class="btn-unix" id="dlSh">Mac/Linux .SH</button>
+    </div>
+
+    <div class="ok" id="status"></div>
+
+    <div class="note">
+      <strong>Windows:</strong> Double-click <code>install-webtion.bat</code>.<br>
+      <strong>Mac / Linux:</strong> Run <code>chmod +x install-webtion.sh && ./install-webtion.sh</code> in Terminal.<br>
+      <em>Delete the script afterward if it contains your API key.</em>
+    </div>
+  </div>
+
+<script>
+function getConfig() {
+  const host = document.getElementById('host').value.trim() || 'pi-star.local';
+  const user = document.getElementById('user').value.trim() || 'pi-star';
+  const grid = document.getElementById('grid').value.trim().toUpperCase();
+  const baseUrl = (document.getElementById('baseUrl').value.trim() || 'https://judhi.github.io/webtion/').replace(/\/+$/, '/');
+  const bmKey = document.getElementById('bmKey').value.trim();
+  const openBrowser = document.getElementById('openBrowser').checked;
+
+  const m = baseUrl.match(/^https?:\/\/([^.]+)\.github\.io\/([^/]+)/i);
+  const rawIndexUrl = m
+    ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}/refs/heads/main/index.php`
+    : 'https://raw.githubusercontent.com/judhi/webtion/refs/heads/main/index.php';
+
+  return { host, user, grid, baseUrl, bmKey, openBrowser, rawIndexUrl };
+}
+
+function psEscape(str) {
+  return String(str || '').replace(/'/g, "''");
+}
+
+function shEscape(str) {
+  return String(str || '').replace(/'/g, "'\\''");
+}
+
+function buildPs1() {
+  const { host, user, grid, bmKey, openBrowser, rawIndexUrl } = getConfig();
+
+  return `# Webtion v3.0 — Windows PC Installer
+$ErrorActionPreference = "Stop"
+
+$HostName = '${psEscape(host)}'
+$User     = '${psEscape(user)}'
+$Grid     = '${psEscape(grid)}'
+$BmKey    = '${psEscape(bmKey)}'
+$RawUrl   = '${psEscape(rawIndexUrl)}'
+$Target   = '/var/www/dashboard/webtion'
+$TmpFile  = Join-Path $env:TEMP 'webtion_index.php'
+
+Write-Host "==> Downloading latest index.php..." -ForegroundColor Cyan
+Invoke-WebRequest -Uri $RawUrl -OutFile $TmpFile -UseBasicParsing
+
+Write-Host "==> Preparing Pi-Star ($User@$HostName)..." -ForegroundColor Cyan
+ssh "$User@$HostName" "sudo rpi-rw && sudo mkdir -p $Target && sudo chown $User $Target"
+
+Write-Host "==> Uploading index.php..." -ForegroundColor Cyan
+scp $TmpFile "\${User}@\${HostName}:\${Target}/index.php"
+
+if (-not [string]::IsNullOrWhiteSpace($BmKey)) {
+  Write-Host "==> Uploading BrandMeister api.key..." -ForegroundColor Cyan
+  $TmpKey = Join-Path $env:TEMP 'webtion_api.key'
+  Set-Content -Path $TmpKey -Value $BmKey -NoNewline
+  scp $TmpKey "\${User}@\${HostName}:\${Target}/api.key"
+  Remove-Item $TmpKey -Force
+}
+
+Write-Host "==> Setting permissions and restoring read-only mode..." -ForegroundColor Cyan
+ssh "$User@$HostName" "sudo chown -R www-data:www-data $Target && sudo chmod 644 $Target/index.php && (test -f $Target/api.key && sudo chmod 600 $Target/api.key || true) && sudo rpi-ro"
+
+Remove-Item $TmpFile -Force
+
+$Url = "http://$HostName/webtion/"
+Write-Host ""
+Write-Host "==> Done! Webtion is ready at: $Url" -ForegroundColor Green
+if ($Grid) {
+  Write-Host "    Tip: Open Webtion Settings (gear icon) and set Home Grid to $Grid." -ForegroundColor Gray
+}
+${openBrowser ? 'Start-Process $Url' : ''}
+`;
+}
+
+function buildBat(ps1) {
+  const buf = new Uint8Array(ps1.length * 2);
+  for (let i = 0; i < ps1.length; i++) {
+    const code = ps1.charCodeAt(i);
+    buf[i * 2] = code & 0xff;
+    buf[i * 2 + 1] = code >> 8;
+  }
+  let bin = '';
+  for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+  const b64 = btoa(bin);
+
+  return `@echo off
+title Webtion v3.0 Installer
+echo Starting Webtion v3.0 Installer...
+echo.
+powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${b64}
+echo.
+pause
+`;
+}
+
+function buildSh() {
+  const { host, user, grid, bmKey, openBrowser, rawIndexUrl } = getConfig();
+
+  return `#!/usr/bin/env bash
+# Webtion v3.0 — Mac / Linux Installer
+set -euo pipefail
+
+HOST='${shEscape(host)}'
+USER='${shEscape(user)}'
+GRID='${shEscape(grid)}'
+BM_KEY='${shEscape(bmKey)}'
+RAW_URL='${shEscape(rawIndexUrl)}'
+TARGET='/var/www/dashboard/webtion'
+TMP_FILE="$(mktemp -t webtion_index.XXXXXX.php)"
+TMP_KEY=""
+
+cleanup() {
+  rm -f "$TMP_FILE"
+  if [[ -n "$TMP_KEY" ]]; then rm -f "$TMP_KEY"; fi
+}
+trap cleanup EXIT
+
+echo "==> Downloading latest index.php..."
+if command -v curl >/dev/null 2>&1; then
+  curl -fsSL "$RAW_URL" -o "$TMP_FILE"
+elif command -v wget >/dev/null 2>&1; then
+  wget -qO "$TMP_FILE" "$RAW_URL"
+else
+  echo "Error: neither curl nor wget is installed." >&2
+  exit 1
+fi
+
+echo "==> Preparing Pi-Star ($USER@$HOST)..."
+ssh "$USER@$HOST" "sudo rpi-rw && sudo mkdir -p $TARGET && sudo chown $USER $TARGET"
+
+echo "==> Uploading index.php..."
+scp "$TMP_FILE" "$USER@$HOST:$TARGET/index.php"
+
+if [[ -n "$BM_KEY" ]]; then
+  echo "==> Uploading BrandMeister api.key..."
+  TMP_KEY="$(mktemp -t webtion_api.XXXXXX.key)"
+  printf '%s' "$BM_KEY" > "$TMP_KEY"
+  scp "$TMP_KEY" "$USER@$HOST:$TARGET/api.key"
+fi
+
+echo "==> Setting permissions and restoring read-only mode..."
+ssh "$USER@$HOST" "sudo chown -R www-data:www-data $TARGET && sudo chmod 644 $TARGET/index.php && (test -f $TARGET/api.key && sudo chmod 600 $TARGET/api.key || true) && sudo rpi-ro"
+
+URL="http://$HOST/webtion/"
+echo ""
+echo "==> Done! Webtion is ready at: $URL"
+if [[ -n "$GRID" ]]; then
+  echo "    Tip: Open Webtion Settings (gear icon) and set Home Grid to $GRID."
+fi
+${openBrowser ? `
+if command -v open >/dev/null 2>&1; then
+  open "$URL"
+elif command -v xdg-open >/dev/null 2>&1; then
+  xdg-open "$URL" >/dev/null 2>&1 || true
+fi` : ''}
+`;
+}
+
+function download(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+document.getElementById('dlPs1').addEventListener('click', () => {
+  download('install-webtion.ps1', buildPs1(), 'text/plain;charset=utf-8');
+  document.getElementById('status').textContent = 'Downloaded install-webtion.ps1';
+});
+
+document.getElementById('dlBat').addEventListener('click', () => {
+  download('install-webtion.bat', buildBat(buildPs1()), 'text/plain;charset=utf-8');
+  document.getElementById('status').textContent = 'Downloaded install-webtion.bat — double-click to run!';
+});
+
+document.getElementById('dlSh').addEventListener('click', () => {
+  download('install-webtion.sh', buildSh(), 'text/x-shellscript;charset=utf-8');
+  document.getElementById('status').textContent = 'Downloaded install-webtion.sh — run with chmod +x and ./install-webtion.sh';
+});
+</script>
+</body>
+</html>
