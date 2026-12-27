@@ -392,6 +392,7 @@ function buildRemoteScript() {
   if (bmKey) {
     const keyB64 = utf8ToBase64(bmKey);
     lines.push(`  printf '%s' '${shEscape(keyB64)}' | base64 -d | sudo tee api.key >/dev/null`);
+    lines.push('  sudo chown www-data:www-data api.key');
     lines.push('  sudo chmod 600 api.key');
   }
 
