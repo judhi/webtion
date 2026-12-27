@@ -1,591 +1,586 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Webtion v3.1 — Pi-Star / MMDVM Display</title>
-<style>
-  :root {
-    --bg: #050a14;
-    --panel: #0b1628;
-    --panel-2: #081120;
-    --border: rgba(56, 189, 248, 0.25);
-    --cyan: #38bdf8;
-    --emerald: #34d399;
-    --amber: #fbbf24;
-    --rose: #fb7185;
-    --text: #f1f5f9;
-    --muted: #94a3b8;
-  }  
-  *, *::before, *::after { box-sizing: border-box; }
-  body {  
-    margin: 0;
-    min-height: 100vh;
-    background: radial-gradient(circle at top, #0f2547 0%, var(--bg) 65%);
-    color: var(--text);
-    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-    padding: 18px;
-  }
-  .shell {
-    max-width: 1080px;
-    margin: 0 auto;
-    display: grid;
-    gap: 14px;
-  }
-  .topbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 14px 18px;
-  }
-  .brand-wrap {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .version-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 9px;
-    border-radius: 999px;
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    color: #04101f;
-    background: var(--cyan);
-  }
-  .title {
-    margin: 0;
-    font-size: 1.15rem;
-    font-weight: 700;
-  }
-  .controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-  select, button, input {
-    border-radius: 8px;
-    font-family: inherit;
-    font-size: 0.86rem;
-  }
-  select, input {
-    background: var(--panel-2);
-    color: var(--text);
-    border: 1px solid rgba(148, 163, 184, 0.3);
-    padding: 8px 10px;
-  }
-  button {
-    border: none;
-    padding: 8px 13px;
-    font-weight: 600;
-    cursor: pointer;
-    background: rgba(148, 163, 184, 0.16);
-    color: var(--text);
-    border: 1px solid rgba(148, 163, 184, 0.28);
-  }
-  button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-  .btn-disconnect {
-    background: rgba(251, 113, 133, 0.18);
-    color: #fecdd3;
-    border-color: rgba(251, 113, 133, 0.5);
-  }
-  .btn-disconnect.is-alert {
-    background: var(--rose);
-    color: #1f060c;
-  }
-  .grid-2 {
-    display: grid;
-    grid-template-columns: 1.1fr 1.4fr;
-    gap: 14px;
-  }
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 16px 18px;
-  }
-  .card-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-  .card-title {
-    margin: 0;
-    font-size: 0.82rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-  }
-  .tx-call {
-    font-size: 2.1rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    color: var(--emerald);
-    line-height: 1.1;
-  }
-  .tx-meta {
-    margin-top: 6px;
-    color: var(--muted);
-    font-size: 0.9rem;
-  }
-  .quality-line {
-    margin-top: 12px;
-    padding: 9px 12px;
-    border-radius: 9px;
-    background: var(--panel-2);
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--emerald);
-  }
-  .quality-line.is-bad {
-    color: #ffe4e6;
-    background: rgba(251, 113, 133, 0.18);
-    border-color: rgba(251, 113, 133, 0.75);
-  }
-  .status-msg {
-    margin-top: 10px;
-    min-height: 1.2em;
-    font-size: 0.84rem;
-    color: var(--cyan);
-  }
-  .status-msg.err { color: var(--rose); }
-  .heard-toolbar {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-  .heard-toolbar input { flex: 1; }
-  .table-wrap {
-    max-height: 460px;
-    overflow: auto;
-    border: 1px solid rgba(148, 163, 184, 0.18);
-    border-radius: 10px;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.84rem;
-  }
-  th, td {
-    padding: 7px 10px;
-    text-align: left;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-    white-space: nowrap;
-  }
-  th {
-    position: sticky;
-    top: 0;
-    background: #071121;
-    color: var(--muted);
-    font-size: 0.74rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-  .bad-val {
-    color: var(--rose);
-    font-weight: 700;
-  }
-  .modal-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(2, 6, 14, 0.75);
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 50;
-  }
-  .modal-backdrop.open { display: flex; }
-  .modal {
-    width: 100%;
-    max-width: 460px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 20px;
-    display: grid;
-    gap: 10px;
-  }
-  .modal label {
-    font-size: 0.76rem;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-  .modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 8px;
-  }
-  @media (max-width: 820px) {
-    .grid-2 { grid-template-columns: 1fr; }
-  }
-</style>
-</head>
-<body>
-  <div class="shell">
-    <header class="topbar">
-      <div class="brand-wrap">
-        <span class="version-badge" id="version-badge">v3.1</span>
-        <h1 class="title">Webtion Dashboard</h1>
-      </div>
-      <div class="controls">
-        <label for="mode-select" class="sr-only" style="position:absolute;left:-9999px;">Mode</label>
-        <select id="mode-select">
-          <option value="DMR">DMR</option>
-          <option value="DSTAR">D-STAR</option>
-          <option value="YSF">YSF / C4FM</option>
-          <option value="NXDN">NXDN</option>
-        </select>
-        <button type="button" id="disconnect-btn" class="btn-disconnect">DISCONNECT</button>
-        <button type="button" id="sim-tx-btn">Simulate TX</button>
-        <button type="button" id="open-settings-btn">Settings</button>
-      </div>
-    </header>
-
-    <div class="grid-2">
-      <section class="card">
-        <div class="card-head">
-          <h2 class="card-title">Active / Latest Talker</h2>
-          <span id="active-mode-pill" style="font-size:0.78rem;color:var(--cyan);font-weight:700;">DMR</span>
-        </div>
-        <div class="tx-call" id="tx-call">A65IV</div>
-        <div class="tx-meta" id="tx-meta">TG 424 · TS2 · Ready</div>
-
-        <div class="quality-line" id="quality-line">BER: 0.0% - LOSS: 0.0%</div>
-        <div class="status-msg" id="action-status">Mode-routed disconnect active (no broadcast fan-out).</div>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <h2 class="card-title">Last Heard (Max 100)</h2>
-          <span id="heard-count" style="font-size:0.78rem;color:var(--muted);">0 / 100</span>
-        </div>
-        <div class="heard-toolbar">
-          <input type="text" id="heard-filter" placeholder="Filter by callsign, mode, or TG...">
-          <button type="button" id="clear-heard-btn">Clear</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Time</th>
-                <th>Mode</th>
-                <th>Callsign</th>
-                <th>Target</th>
-                <th>Quality</th>
-              </tr>
-            </thead>
-            <tbody id="heard-tbody"></tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="settings-modal" aria-hidden="true">
-    <div class="modal" role="dialog" aria-modal="true" aria-label="Webtion Settings">
-      <h2 class="card-title" style="color:var(--text);font-size:0.95rem;">Settings — Webtion v3.1</h2>
-      <label for="cfg-ber-max">Max Acceptable BER (%)</label>
-      <input type="number" id="cfg-ber-max" step="0.1" min="0" value="1.0">
-      <label for="cfg-loss-max">Max Acceptable LOSS (%)</label>
-      <input type="number" id="cfg-loss-max" step="0.1" min="0" value="1.0">
-      <label for="cfg-grid">QTH Locator</label>
-      <input type="text" id="cfg-grid" value="LL75NB">
-      <div class="modal-actions">
-        <button type="button" id="save-settings-btn">Save</button>
-        <button type="button" id="close-settings-btn">Close</button>
-      </div>
-    </div>
-  </div>
-
-<script>
 (() => {
-  const VERSION = 'v3.1';
-  const MAX_LAST_HEARD = 100;
-  const LS_HEARD = 'webtion_last_heard_v31';
-  const LS_CFG = 'webtion_cfg_v31';
+  const DEFAULT_BASE_URL = (window.__WEBTIONS_BOOT && window.__WEBTIONS_BOOT.defaultBaseUrl) || 'https://judhi.github.io/webtion/';
+  const DEFAULT_LAYOUT = 'world-map.htm';
+  const DEFAULT_HOME_GRID = 'LL75NB';
 
-  const DEFAULT_CFG = {
-    berMax: 1.0,
-    lossMax: 1.0,
-    grid: 'LL75NB',
-    mode: 'DMR'
+  const LS_CFG = 'webtion_cfg_v2';
+  const LS_DATA = 'webtion_data_v2';
+  const LS_LAYOUTS = 'webtion_layouts_v2';
+  const LS_OPS = 'webtion_ops_v3';
+
+  let cfg = Object.assign({
+    baseUrl: DEFAULT_BASE_URL,
+    layout: DEFAULT_LAYOUT,
+    homeGrid: DEFAULT_HOME_GRID
+  }, JSON.parse(localStorage.getItem(LS_CFG) || '{}'));
+
+  let appData = JSON.parse(localStorage.getItem(LS_DATA) || 'null') || {
+    layouts: [{ file: 'world-map.htm', name: 'World Map' }],
+    defaults: { homeGrid: DEFAULT_HOME_GRID, homeCoords: { lat: 25.075, lon: 55.145 } },
+    TG_NAMES: {},
+    PREFIX_MAP: {},
+    COUNTRY_NAMES_TO_ISO: {},
+    COUNTRY_COORDS: {}
   };
 
-  let cfg = loadCfg();
-  let lastHeard = loadHeard();
+  let cachedLayouts = JSON.parse(localStorage.getItem(LS_LAYOUTS) || '{}');
+  let opCache = JSON.parse(localStorage.getItem(LS_OPS) || '{}');
+  const weatherCache = new Map();
 
-  const els = {
-    versionBadge: document.getElementById('version-badge'),
-    modeSelect: document.getElementById('mode-select'),
-    activeModePill: document.getElementById('active-mode-pill'),
-    disconnectBtn: document.getElementById('disconnect-btn'),
-    simTxBtn: document.getElementById('sim-tx-btn'),
-    openSettingsBtn: document.getElementById('open-settings-btn'),
-    closeSettingsBtn: document.getElementById('close-settings-btn'),
-    saveSettingsBtn: document.getElementById('save-settings-btn'),
-    settingsModal: document.getElementById('settings-modal'),
-    cfgBerMax: document.getElementById('cfg-ber-max'),
-    cfgLossMax: document.getElementById('cfg-loss-max'),
-    cfgGrid: document.getElementById('cfg-grid'),
-    txCall: document.getElementById('tx-call'),
-    txMeta: document.getElementById('tx-meta'),
-    qualityLine: document.getElementById('quality-line'),
-    actionStatus: document.getElementById('action-status'),
-    heardCount: document.getElementById('heard-count'),
-    heardFilter: document.getElementById('heard-filter'),
-    clearHeardBtn: document.getElementById('clear-heard-btn'),
-    heardTbody: document.getElementById('heard-tbody')
+  let currentRoot = null;
+  let updateListener = null;
+  let activeCall = '';
+  let lastTalkerKey = '';
+
+  const state = {
+    isTx: false,
+    mode: 'DMR',
+    modeKey: 'dmr',
+    freq: '-- MHz',
+    homeGrid: cfg.homeGrid || DEFAULT_HOME_GRID,
+    homeCoord: { lat: 25.075, lon: 55.145 },
+    homeWeather: null,
+    homeClock: '',
+    call: '—',
+    name: 'Standby',
+    location: 'Waiting for transmission…',
+    dmrId: '',
+    iso: 'un',
+    tg: 'TG —',
+    coord: { lat: 25.075, lon: 55.145 },
+    label: '',
+    distKm: null,
+    bearing: null,
+    talkerWeather: null,
+    talkerTz: null,
+    talkerTime: '--:--',
+    talkerDate: '—',
+    history: []
   };
 
-  els.versionBadge.textContent = VERSION;
-  document.title = `Webtion ${VERSION} — Pi-Star / MMDVM Display`;
+  function baseUrl() {
+    return (cfg.baseUrl || DEFAULT_BASE_URL).replace(/\/+$/, '/');
+  }
 
-  function loadCfg() {
-    try {
-      return { ...DEFAULT_CFG, ...(JSON.parse(localStorage.getItem(LS_CFG)) || {}) };
-    } catch {
-      return { ...DEFAULT_CFG };
+  function gridToLatLon(grid) {
+    if (!grid || grid.length < 4) return null;
+    const g = grid.trim().toUpperCase();
+    if (!/^[A-R]{2}[0-9]{2}/.test(g)) return null;
+    const lon = (g.charCodeAt(0) - 65) * 20 - 180 + parseInt(g[2], 10) * 2 + (g.length >= 6 ? (g.charCodeAt(4) - 65 + 0.5) * (2 / 24) : 1);
+    const lat = (g.charCodeAt(1) - 65) * 10 - 90 + parseInt(g[3], 10) * 1 + (g.length >= 6 ? (g.charCodeAt(5) - 65 + 0.5) * (1 / 24) : 0.5);
+    return { lat, lon };
+  }
+
+  function haversine(a, b) {
+    const R = 6371, rad = Math.PI / 180, deg = 180 / Math.PI;
+    const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+    const km = Math.round(2 * R * Math.asin(Math.min(1, Math.sqrt(h))));
+    const y = Math.sin(dLon) * Math.cos(b.lat * rad);
+    const x = Math.cos(a.lat * rad) * Math.sin(b.lat * rad) - Math.sin(a.lat * rad) * Math.cos(b.lat * rad) * Math.cos(dLon);
+    return { km, brg: Math.round((Math.atan2(y, x) * deg + 360) % 360) };
+  }
+
+  function countryToIso(country) {
+    if (!country) return null;
+    const key = country.trim().toLowerCase();
+    return (appData.COUNTRY_NAMES_TO_ISO && appData.COUNTRY_NAMES_TO_ISO[key]) || null;
+  }
+
+  function callToIso(call, countryHint) {
+    const clean = (call || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const baseCall = (call || '').toUpperCase().split('/')[0].trim();
+    const map = appData.PREFIX_MAP || {};
+    for (const len of [3, 2, 1]) {
+      if (map[clean.slice(0, len)]) return map[clean.slice(0, len)];
+    }
+    if (opCache[baseCall] && opCache[baseCall].iso) return opCache[baseCall].iso;
+    return countryToIso(countryHint) || 'un';
+  }
+
+  function formatTg(raw) {
+    if (!raw) return '—';
+    const names = appData.TG_NAMES || {};
+    const m = raw.match(/TG\s*(\d+)/i);
+    if (m && names[m[1]]) return names[m[1]];
+    return raw.replace(/\u00a0/g, ' ').trim();
+  }
+
+  function fmtCompactAgo(timeStr) {
+    if (!timeStr) return '—';
+    const m = timeStr.match(/(\d{2}):(\d{2}):(\d{2})/);
+    if (!m) return timeStr;
+    const now = new Date();
+    const d = new Date(now);
+    d.setHours(parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10), 0);
+    let sec = Math.floor((now - d) / 1000);
+    if (sec < 0) sec += 86400;
+    if (sec < 60) return `${sec}s`;
+    const min = Math.floor(sec / 60);
+    return min < 60 ? `${min}m` : `${Math.floor(min / 60)}h`;
+  }
+
+  function wmoToIcon(code, isDay) {
+    if (code === 0) return isDay ? '☀️' : '🌙';
+    if (code <= 2) return isDay ? '⛅' : '☁️';
+    if (code === 3) return '☁️';
+    if (code >= 45 && code <= 48) return '🌫️';
+    if (code >= 51 && code <= 67) return '🌧️';
+    if (code >= 71 && code <= 77) return '❄️';
+    if (code >= 80 && code <= 82) return '🌦️';
+    if (code >= 95) return '⛈️';
+    return isDay ? '🌤️' : '🌙';
+  }
+
+  function emit() {
+    if (typeof updateListener === 'function') {
+      try { updateListener(state); } catch (e) { console.error('Layout render error:', e); }
     }
   }
 
-  function saveCfg() {
-    localStorage.setItem(LS_CFG, JSON.stringify(cfg));
+  async function fetchWeather(lat, lon) {
+    const key = `${lat.toFixed(1)},${lon.toFixed(1)}`;
+    const cached = weatherCache.get(key);
+    if (cached && Date.now() - cached.ts < 20 * 60 * 1000) return cached;
+    try {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&current=temperature_2m,weather_code,is_day&timezone=auto`);
+      if (!r.ok) return null;
+      const j = await r.json();
+      const c = j.current || {};
+      const data = {
+        ts: Date.now(),
+        temp: typeof c.temperature_2m === 'number' ? Math.round(c.temperature_2m) : null,
+        icon: wmoToIcon(c.weather_code ?? 0, c.is_day ?? 1),
+        tz: j.timezone || null
+      };
+      weatherCache.set(key, data);
+      return data;
+    } catch { return null; }
   }
 
-  function loadHeard() {
-    try {
-      const arr = JSON.parse(localStorage.getItem(LS_HEARD));
-      return Array.isArray(arr) ? arr.slice(0, MAX_LAST_HEARD) : [];
-    } catch {
-      return [];
+  async function updateHomeWeather() {
+    const w = await fetchWeather(state.homeCoord.lat, state.homeCoord.lon);
+    if (w && w.temp !== null) {
+      state.homeWeather = w;
+      emit();
     }
   }
 
-  function saveHeard() {
+  function tickClocks() {
+    const now = new Date();
+    const dayDate = now.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' }).replace(',', '');
+    state.homeClock = `${dayDate} ${now.toLocaleTimeString('en-GB', { hour12: false })}`;
+    if (state.talkerTz) {
+      try {
+        state.talkerTime = new Intl.DateTimeFormat('en-GB', { timeZone: state.talkerTz, hour: '2-digit', minute: '2-digit', hour12: false }).format(now);
+        state.talkerDate = new Intl.DateTimeFormat('en-GB', { timeZone: state.talkerTz, weekday: 'short', day: '2-digit', month: 'short' }).format(now).replace(',', '');
+      } catch {}
+    }
+    emit();
+  }
+
+  async function lookupOp(call) {
+    const clean = (call || '').toUpperCase().split('/')[0].trim();
+    if (!clean || /^\d+$/.test(clean)) return null;
+    if (opCache[clean] && opCache[clean].id && opCache[clean].iso) return opCache[clean];
+
+    const info = { name: '', location: '', country: '', iso: '', id: '', grid: '' };
     try {
-      localStorage.setItem(LS_HEARD, JSON.stringify(lastHeard.slice(0, MAX_LAST_HEARD)));
+      const r = await fetch(`index.php?lookup=${encodeURIComponent(clean)}`, { cache: 'no-store' });
+      if (r.ok) {
+        const d = await r.json();
+        if (d.results && d.results[0]) {
+          const u = d.results[0];
+          info.name = [u.fname, u.surname].filter(Boolean).join(' ').trim();
+          info.country = u.country || '';
+          info.location = [u.city, u.state, u.country].filter(Boolean).join(', ');
+          if (u.id) info.id = `DMR ID: ${u.id}`;
+        }
+      }
+    } catch {}
+    try {
+      const r = await fetch(`https://api.hamdb.org/v1/${encodeURIComponent(clean)}/json/webtion`);
+      if (r.ok) {
+        const d = await r.json();
+        const c = d.hamdb && d.hamdb.callsign;
+        if (c && c.call && c.call !== 'NOT_FOUND') {
+          if (!info.name) info.name = [c.fname, c.name].filter(Boolean).join(' ').trim();
+          if (!info.country) info.country = c.country || '';
+          if (!info.location) info.location = [c.addr2, c.state, c.country].filter(Boolean).join(', ');
+          if (c.grid) info.grid = c.grid;
+        }
+      }
+    } catch {}
+
+    info.iso = callToIso(clean, info.country);
+    if (info.name || info.location || info.grid || info.id) {
+      opCache[clean] = info;
+      localStorage.setItem(LS_OPS, JSON.stringify(opCache));
+    }
+    return info;
+  }
+
+  async function disconnectActive() {
+    const slot = state.modeKey === 'dmr' ? '&slot=0' : '';
+    const r = await fetch(`index.php?mode=${encodeURIComponent(state.modeKey)}${slot}`, { cache: 'no-store' });
+    return await r.json();
+  }
+
+  async function pollFreq() {
+    try {
+      const html = await (await fetch('/mmdvmhost/repeaterinfo.php?_=' + Date.now(), { cache: 'no-store' })).text();
+      const txt = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+      const m = txt.match(/(\d{2,3}\.\d{3,6})\s*MHz/i) || txt.match(/(?:RX|TX|Freq(?:uency)?)\s*:?\s*(\d{2,3}\.\d{3,6})/i);
+      if (m) {
+        state.freq = `${parseFloat(m[1]).toFixed(3)} MHz`;
+        emit();
+      }
     } catch {}
   }
 
-  function formatQuality(ber, loss) {
-    const b = Number.isFinite(Number(ber)) ? Number(ber) : 0;
-    const l = Number.isFinite(Number(loss)) ? Number(loss) : 0;
-    const isBad = b > cfg.berMax || l > cfg.lossMax;
-    return {
-      text: `BER: ${b.toFixed(1)}% - LOSS: ${l.toFixed(1)}%`,
-      isBad
-    };
-  }
-
-  function setStatus(msg, isErr = false) {
-    els.actionStatus.textContent = msg;
-    els.actionStatus.className = isErr ? 'status-msg err' : 'status-msg';
-  }
-
-  function syncDisconnectButtonState() {
-    const mode = cfg.mode;
-    els.modeSelect.value = mode;
-    els.activeModePill.textContent = mode;
-
-    // Mode-routed disconnect: only DMR uses BrandMeister API; other modes are explicitly guarded.
-    if (mode === 'DMR') {
-      els.disconnectBtn.disabled = false;
-      els.disconnectBtn.textContent = 'DISCONNECT (BM)';
-      els.disconnectBtn.title = 'Drop active BrandMeister DMR link via api.key';
-    } else if (mode === 'DSTAR') {
-      els.disconnectBtn.disabled = false;
-      els.disconnectBtn.textContent = 'UNLINK (D-STAR)';
-      els.disconnectBtn.title = 'Route to local D-STAR unlink handler (not BrandMeister)';
-    } else {
-      els.disconnectBtn.disabled = true;
-      els.disconnectBtn.textContent = `DISCONNECT (${mode})`;
-      els.disconnectBtn.title = `${mode} disconnect is not wired`;
-    }
-  }
-
-  // Mode-routed disconnect (never fans out to BM + D-STAR + YSF + NXDN at once)
-  async function disconnectActiveMode() {
-    const mode = cfg.mode;
-    els.disconnectBtn.disabled = true;
+  async function pollPiStar() {
     try {
-      if (mode === 'DMR') {
-        const res = await fetch('index.php?action=bm_disconnect', { method: 'POST' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        setStatus('BrandMeister DMR disconnect sent.');
-      } else if (mode === 'DSTAR') {
-        const res = await fetch('index.php?action=dstar_unlink', { method: 'POST' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        setStatus('Local D-STAR unlink sent.');
-      } else {
-        setStatus(`${mode} disconnect is not supported on this build.`, true);
-      }
-    } catch (err) {
-      setStatus(`${mode} disconnect ERR: ${err && err.message ? err.message : 'request failed'}`, true);
-    } finally {
-      syncDisconnectButtonState();
-    }
-  }
+      const html = await (await fetch('/mmdvmhost/lh.php?_=' + Date.now(), { cache: 'no-store' })).text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const rows = Array.from(doc.querySelectorAll('table tr')).slice(1).filter(tr => tr.querySelectorAll('td').length >= 5);
+      if (!rows.length) return;
 
-  function pushTalker(entry) {
-    const normalized = {
-      time: entry.time || new Date().toLocaleTimeString([], { hour12: false }),
-      mode: String(entry.mode || cfg.mode || 'DMR').toUpperCase(),
-      callsign: String(entry.callsign || 'N0CALL').toUpperCase(),
-      target: String(entry.target || 'TG 91'),
-      ber: Number.isFinite(Number(entry.ber)) ? Number(entry.ber) : 0,
-      loss: Number.isFinite(Number(entry.loss)) ? Number(entry.loss) : 0
-    };
+      const topCells = Array.from(rows[0].querySelectorAll('td'));
+      const top = topCells.map(x => x.textContent.trim());
+      const mode = top[1] || 'DMR';
+      state.mode = mode;
+      state.modeKey = mode.toLowerCase().includes('d-star') ? 'dstar'
+                    : mode.toLowerCase().includes('ysf') ? 'ysf'
+                    : mode.toLowerCase().includes('nxdn') ? 'nxdn'
+                    : mode.toLowerCase().includes('p25') ? 'p25' : 'dmr';
 
-    lastHeard = [normalized, ...lastHeard].slice(0, MAX_LAST_HEARD);
-    saveHeard();
-    renderAll(normalized);
-  }
+      const call = ((topCells[2]?.querySelector('a')?.textContent) || top[2] || '—').trim().split(/\s+/)[0].toUpperCase();
+      const dur = top[5] || '';
+      const isMergedTx = topCells[5] && parseInt(topCells[5].getAttribute('colspan') || '1', 10) >= 3;
+      state.isTx = isMergedTx || /tx|listening/i.test(dur);
 
-  function renderQuality(ber, loss) {
-    const q = formatQuality(ber, loss);
-    els.qualityLine.textContent = q.text;
-    els.qualityLine.classList.toggle('is-bad', q.isBad);
-    els.disconnectBtn.classList.toggle('is-alert', q.isBad);
-  }
-
-  function renderLastHeard() {
-    const query = (els.heardFilter.value || '').trim().toLowerCase();
-    const filtered = query
-      ? lastHeard.filter(r =>
-          r.callsign.toLowerCase().includes(query) ||
-          r.mode.toLowerCase().includes(query) ||
-          r.target.toLowerCase().includes(query)
-        )
-      : lastHeard;
-
-    els.heardCount.textContent = `${lastHeard.length} / ${MAX_LAST_HEARD}`;
-
-    const frag = document.createDocumentFragment();
-    filtered.slice(0, MAX_LAST_HEARD).forEach((row, idx) => {
-      const tr = document.createElement('tr');
-      const q = formatQuality(row.ber, row.loss);
-
-      const cells = [
-        String(idx + 1),
-        row.time,
-        row.mode,
-        row.callsign,
-        row.target
-      ];
-      cells.forEach(text => {
-        const td = document.createElement('td');
-        td.textContent = text;
-        tr.appendChild(td);
+      state.history = rows.slice(0, 10).map((tr, i) => {
+        const tdCells = Array.from(tr.querySelectorAll('td'));
+        const td = tdCells.map(x => x.textContent.trim());
+        const rCall = (td[2] || '').split(/\s+/)[0].toUpperCase();
+        const rClean = rCall.split('/')[0];
+        const rCached = opCache[rClean] || {};
+        const merged = tdCells[5] && parseInt(tdCells[5].getAttribute('colspan') || '1', 10) >= 3;
+        const rawLoss = (!merged && td[6]) ? td[6].replace(/\s+/g, '') : '';
+        const rawBer  = (!merged && td[7]) ? td[7].replace(/\s+/g, '') : '';
+        const lossVal = rawLoss ? (rawLoss.endsWith('%') ? rawLoss : rawLoss + '%') : '';
+        const berVal  = rawBer  ? (rawBer.endsWith('%')  ? rawBer  : rawBer + '%')  : '';
+        const metrics = (berVal || lossVal)
+          ? `B${berVal || '0.0%'} L${lossVal || '0.0%'}`
+          : (merged || (i === 0 && state.isTx) ? 'LIVE' : '');
+        return {
+          isLive: i === 0 && state.isTx,
+          call: rCall,
+          iso: callToIso(rCall, rCached.country),
+          name: rCached.name || '',
+          tg: formatTg(td[3] || ''),
+          metrics,
+          dur: td[5] && !/tx|listening/i.test(td[5]) ? td[5] : 'TX',
+          ago: fmtCompactAgo(td[0] || '')
+        };
       });
 
-      const qTd = document.createElement('td');
-      qTd.textContent = q.text;
-      if (q.isBad) qTd.className = 'bad-val';
-      tr.appendChild(qTd);
+      if (call !== activeCall && call !== '—') {
+        activeCall = call;
+        state.call = call;
+        state.tg = formatTg(top[3] || '');
+        state.iso = callToIso(call);
 
-      frag.appendChild(tr);
-    });
+        const coords = appData.COUNTRY_COORDS || {};
+        const fallbackCoord = coords[state.iso];
+        if (fallbackCoord) {
+          state.coord = fallbackCoord;
+          state.label = call;
+        }
+        emit();
 
-    els.heardTbody.replaceChildren(frag);
+        const info = await lookupOp(call);
+        if (info && call === activeCall) {
+          state.name = info.name || '';
+          state.location = info.location || '';
+          state.dmrId = info.id || '';
+          if (info.iso && info.iso !== 'un') state.iso = info.iso;
+
+          const coord = gridToLatLon(info.grid) || coords[state.iso] || fallbackCoord;
+          if (coord) {
+            state.coord = coord;
+            state.label = info.grid ? `${info.grid} • ${info.location || call}` : (info.location || call);
+            const { km, brg } = haversine(state.homeCoord, coord);
+            state.distKm = km;
+            state.bearing = brg;
+
+            const tKey = `${call}|${coord.lat.toFixed(1)},${coord.lon.toFixed(1)}`;
+            if (tKey !== lastTalkerKey) {
+              lastTalkerKey = tKey;
+              const w = await fetchWeather(coord.lat, coord.lon);
+              if (w && w.temp !== null) {
+                state.talkerWeather = w;
+                state.talkerTz = w.tz;
+                tickClocks();
+              }
+            }
+          }
+          emit();
+          return;
+        }
+      }
+      emit();
+    } catch {}
   }
 
-  function renderAll(latest = null) {
-    const top = latest || lastHeard[0] || {
-      callsign: 'A65IV',
-      mode: cfg.mode,
-      target: 'TG 424',
-      ber: 0,
-      loss: 0
-    };
-    els.txCall.textContent = top.callsign;
-    els.txMeta.textContent = `${top.mode} · ${top.target}`;
-    renderQuality(top.ber, top.loss);
-    renderLastHeard();
-  }
+  // Shared API exposed to layouts
+  window.__webtion = {
+    getState: () => state,
+    onUpdate: (fn) => {
+      updateListener = fn;
+      fn(state);
+    },
+    disconnect: disconnectActive,
+    gridToLatLon,
+    haversine
+  };
 
-  els.modeSelect.addEventListener('change', () => {
-    cfg.mode = els.modeSelect.value;
-    saveCfg();
-    syncDisconnectButtonState();
-    setStatus(`Switched active mode to ${cfg.mode}.`);
-  });
-
-  els.disconnectBtn.addEventListener('click', disconnectActiveMode);
-
-  els.simTxBtn.addEventListener('click', () => {
-    const sampleCalls = ['A65IV', 'YD1BCL', 'JH1AAA', 'K2XYZ', 'G4ABC', 'VK3DEF'];
-    const call = sampleCalls[Math.floor(Math.random() * sampleCalls.length)];
-    const ber = Number((Math.random() * 2.4).toFixed(1));
-    const loss = Number((Math.random() * 2.2).toFixed(1));
-    const target = cfg.mode === 'DSTAR' ? 'REF001C' : cfg.mode === 'YSF' ? 'FCS002' : 'TG 424';
-    pushTalker({ callsign: call, mode: cfg.mode, target, ber, loss });
-  });
-
-  els.heardFilter.addEventListener('input', renderLastHeard);
-
-  els.clearHeardBtn.addEventListener('click', () => {
-    lastHeard = [];
-    saveHeard();
-    renderLastHeard();
-    setStatus('Cleared Last Heard buffer.');
-  });
-
-  els.openSettingsBtn.addEventListener('click', () => {
-    els.cfgBerMax.value = cfg.berMax;
-    els.cfgLossMax.value = cfg.lossMax;
-    els.cfgGrid.value = cfg.grid;
-    els.settingsModal.classList.add('open');
-    els.settingsModal.setAttribute('aria-hidden', 'false');
-  });
-
-  function closeSettings() {
-    els.settingsModal.classList.remove('open');
-    els.settingsModal.setAttribute('aria-hidden', 'true');
-  }
-
-  els.closeSettingsBtn.addEventListener('click', closeSettings);
-  els.saveSettingsBtn.addEventListener('click', () => {
-    cfg.berMax = Math.max(0, Number(els.cfgBerMax.value) || 0);
-    cfg.lossMax = Math.max(0, Number(els.cfgLossMax.value) || 0);
-    cfg.grid = (els.cfgGrid.value || 'LL75NB').trim().toUpperCase();
-    saveCfg();
-    closeSettings();
-    renderAll();
-    setStatus(`Saved thresholds (BER <= ${cfg.berMax.toFixed(1)}%, LOSS <= ${cfg.lossMax.toFixed(1)}%).`);
-  });
-
-  // Expose a clean hook for your polling/WebSocket bridge in core.js or index.php
-  window.WebtionDisplay = Object.freeze({
-    version: VERSION,
-    pushTalker,
-    setMode(mode) {
-      cfg.mode = String(mode || 'DMR').toUpperCase();
-      saveCfg();
-      syncDisconnectButtonState();
+  async function fetchDataJson(forceRefresh = false) {
+    if (!forceRefresh && localStorage.getItem(LS_DATA)) {
+      appData = JSON.parse(localStorage.getItem(LS_DATA));
     }
-  });
+    try {
+      const r = await fetch(baseUrl() + 'data.json?_=' + Date.now(), { cache: 'no-store' });
+      if (r.ok) {
+        const fresh = await r.json();
+        appData = fresh;
+        localStorage.setItem(LS_DATA, JSON.stringify(fresh));
+      }
+    } catch {}
+    state.homeGrid = (cfg.homeGrid || (appData.defaults && appData.defaults.homeGrid) || DEFAULT_HOME_GRID).toUpperCase();
+    state.homeCoord = gridToLatLon(state.homeGrid) || (appData.defaults && appData.defaults.homeCoords) || { lat: 25.075, lon: 55.145 };
+    state.coord = { ...state.homeCoord };
+    state.label = `${state.homeGrid} • Home`;
+  }
 
-  syncDisconnectButtonState();
-  renderAll();
+  function applyLayout(html) {
+    if (typeof window.__webtionCleanup === 'function') {
+      try { window.__webtionCleanup(); } catch {}
+      window.__webtionCleanup = null;
+    }
+    updateListener = null;
+
+    const host = document.getElementById('app');
+    const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
+    window.__webtionRoot = root;
+    window.__webtionHomeGrid = state.homeGrid;
+
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const styles = Array.from(doc.querySelectorAll('style')).map(s => s.outerHTML).join('\n');
+    const scripts = Array.from(doc.querySelectorAll('script')).map(s => s.textContent);
+    doc.querySelectorAll('script, style').forEach(el => el.remove());
+
+    root.innerHTML = styles + (doc.body ? doc.body.innerHTML : html);
+    currentRoot = root;
+
+    scripts.forEach(code => {
+      try {
+        const s = document.createElement('script');
+        s.textContent = code;
+        document.body.appendChild(s);
+        s.remove();
+      } catch (err) {
+        console.error('Layout script error:', err);
+      }
+    });
+  }
+
+  async function loadLayout(file, forceRefresh = false) {
+    if (!forceRefresh && cachedLayouts[file]) {
+      applyLayout(cachedLayouts[file]);
+      return;
+    }
+    try {
+      const r = await fetch(baseUrl() + 'layouts/' + file + '?_=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const html = await r.text();
+      cachedLayouts[file] = html;
+      localStorage.setItem(LS_LAYOUTS, JSON.stringify(cachedLayouts));
+      applyLayout(html);
+    } catch {
+      applyLayout(`<div style="display:flex;height:100vh;align-items:center;justify-content:center;color:#e2e8f0;font-family:sans-serif;">Could not load layouts/${file}. Click ⚙ → Refresh from GitHub.</div>`);
+    }
+  }
+
+  // Convert "blue-globe.htm" -> "Blue Globe"
+  function fileToLabel(file) {
+    return file
+      .replace(/\.html?$/i, '')
+      .replace(/[-_]+/g, ' ')
+      .replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  // Extract owner/repo from "https://judhi.github.io/webtion/"
+  function getRepoFromPagesUrl(url) {
+    const m = url.match(/^https?:\/\/([^.]+)\.github\.io\/([^/]+)/i);
+    return m ? `${m[1]}/${m[2]}` : null;
+  }
+
+  async function fetchRepoLayouts() {
+    const repo = getRepoFromPagesUrl(baseUrl());
+    if (!repo) return null;
+    try {
+      const r = await fetch(`https://api.github.com/repos/${repo}/contents/layouts?_=${Date.now()}`, {
+        cache: 'no-store'
+      });
+      if (!r.ok) return null;
+      const items = await r.json();
+      if (!Array.isArray(items)) return null;
+      const layouts = items
+        .filter(it => it.type === 'file' && /\.html?$/i.test(it.name))
+        .map(it => ({ file: it.name, name: fileToLabel(it.name) }));
+      return layouts.length ? layouts : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function refreshDropdown() {
+    const sel = document.getElementById('layout-select');
+    if (!sel) return;
+    const list = Array.isArray(appData.layouts) && appData.layouts.length
+      ? appData.layouts
+      : [{ file: DEFAULT_LAYOUT, name: 'World Map' }];
+    sel.innerHTML = '';
+    list.forEach(item => {
+      const file = typeof item === 'string' ? item : item.file;
+      const label = typeof item === 'string' ? item : (item.name || item.file);
+      const opt = document.createElement('option');
+      opt.value = file;
+      opt.textContent = cachedLayouts[file] ? `${label} (cached)` : `${label} (remote)`;
+      if (file === cfg.layout) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  async function refreshFromGitHub() {
+    const st = document.getElementById('settings-status');
+    const btn = document.getElementById('refresh-btn');
+    btn.disabled = true;
+    st.textContent = 'Syncing core.js, data.json & layouts…';
+
+    // Preserve user's baseUrl, homeGrid, and selected layout
+    cfg.baseUrl = document.getElementById('base-url').value.trim().replace(/\/+$/, '/') || DEFAULT_BASE_URL;
+    cfg.homeGrid = (document.getElementById('home-grid').value.trim().toUpperCase()) || cfg.homeGrid || DEFAULT_HOME_GRID;
+    localStorage.setItem(LS_CFG, JSON.stringify(cfg));
+
+    // 1. Refresh data.json
+    await fetchDataJson(true);
+
+    // 2. Discover & refresh all layouts from GitHub /layouts/
+    const autoLayouts = await fetchRepoLayouts();
+    if (autoLayouts) {
+      appData.layouts = autoLayouts;
+      localStorage.setItem(LS_DATA, JSON.stringify(appData));
+    }
+
+    const list = (appData.layouts || []).map(l => typeof l === 'string' ? l : l.file).filter(Boolean);
+    let ok = 0;
+    const fresh = {};
+    for (const file of list) {
+      try {
+        const r = await fetch(baseUrl() + 'layouts/' + file + '?_=' + Date.now(), { cache: 'no-store' });
+        if (r.ok) { fresh[file] = await r.text(); ok++; }
+      } catch {}
+    }
+
+    if (ok > 0) {
+      cachedLayouts = fresh;
+      localStorage.setItem(LS_LAYOUTS, JSON.stringify(cachedLayouts));
+      if (fresh[cfg.layout]) applyLayout(fresh[cfg.layout]);
+    }
+    refreshDropdown();
+
+    // 3. Refresh cached core.js ONLY if it actually changed
+    let coreChanged = false;
+    try {
+      const r = await fetch(baseUrl() + 'core.js?_=' + Date.now(), { cache: 'no-store' });
+      if (r.ok) {
+        const freshCore = await r.text();
+        const prevCore = localStorage.getItem('webtion_core_v2');
+        if (freshCore !== prevCore) {
+          localStorage.setItem('webtion_core_v2', freshCore);
+          coreChanged = true;
+        }
+      }
+    } catch {}
+
+    st.textContent = coreChanged
+      ? `Updated data.json, ${ok} layout(s), and core.js — reloading…`
+      : `Updated data.json & ${ok} layout(s). Ready to select a theme!`;
+    btn.disabled = false;
+
+    if (coreChanged) {
+      sessionStorage.setItem('webtion_reopen_settings', '1');
+      setTimeout(() => location.reload(), 600);
+    }
+  }
+
+  // Wire Settings UI
+  const overlay = document.getElementById('settings-overlay');
+  document.getElementById('gear-btn').onclick = () => {
+    document.getElementById('base-url').value = cfg.baseUrl;
+    document.getElementById('home-grid').value = cfg.homeGrid;
+    document.getElementById('bm-api-key').value = '';
+    document.getElementById('settings-status').textContent = '';
+    refreshDropdown();
+    overlay.classList.add('open');
+  };
+  document.getElementById('close-btn').onclick = () => overlay.classList.remove('open');
+  document.getElementById('refresh-btn').onclick = refreshFromGitHub;
+  document.getElementById('save-btn').onclick = async () => {
+    const st = document.getElementById('settings-status');
+    const keyInput = document.getElementById('bm-api-key');
+    const newKey = keyInput.value.trim();
+
+    cfg.baseUrl = document.getElementById('base-url').value.trim().replace(/\/+$/, '/') || DEFAULT_BASE_URL;
+    cfg.homeGrid = (document.getElementById('home-grid').value.trim().toUpperCase()) || DEFAULT_HOME_GRID;
+    cfg.layout = document.getElementById('layout-select').value || DEFAULT_LAYOUT;
+    localStorage.setItem(LS_CFG, JSON.stringify(cfg));
+
+    state.homeGrid = cfg.homeGrid;
+    state.homeCoord = gridToLatLon(state.homeGrid) || state.homeCoord;
+
+    if (newKey) {
+      st.textContent = 'Saving API key…';
+      try {
+        const r = await fetch('index.php?save_key=1', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ api_key: newKey })
+        });
+        const res = await r.json();
+        if (!res.ok) { st.textContent = 'API key error: ' + (res.error || 'failed'); return; }
+      } catch { st.textContent = 'API key error: request failed'; return; }
+      finally { keyInput.value = ''; }
+    }
+
+    overlay.classList.remove('open');
+    await loadLayout(cfg.layout);
+    updateHomeWeather();
+  };
+
+  // Boot sequence
+  (async () => {
+    await fetchDataJson(false);
+    refreshDropdown();
+    await loadLayout(cfg.layout, false);
+    tickClocks();
+    updateHomeWeather();
+    pollFreq();
+    pollPiStar();
+    setInterval(tickClocks, 1000);
+    setInterval(updateHomeWeather, 20 * 60 * 1000);
+    setInterval(pollPiStar, 1500);
+    setInterval(pollFreq, 30000);
+  })();
 })();
-</script>
-</body>
-</html>
