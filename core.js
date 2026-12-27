@@ -520,6 +520,18 @@
       updateListener = fn;
       fn(state);
     },
+    formatMetricsHtml: (row) => {
+      if (!row) return '';
+      if (row.isLive || row.metrics === 'LIVE') {
+        return '<span class="live-badge">LIVE</span>';
+      }
+      if (row.ber === null && row.loss === null) {
+        return row.metrics || '';
+      }
+      const bVal = (row.ber !== null ? row.ber : 0).toFixed(1) + '%';
+      const lVal = Math.round(row.loss !== null ? row.loss : 0) + '%';
+      return `<span class="metrics-cell"><span class="m-${row.berLevel || 'ok'}">∿ ${bVal}</span>&nbsp;&nbsp;<span class="m-${row.lossLevel || 'ok'}">⇣ ${lVal}</span></span>`;
+    },
     disconnect: disconnectActive,
     clearHistory: () => {
       historyCache = [];
