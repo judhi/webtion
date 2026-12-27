@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Webtion v3.0 — Installer</title>
+<title>Webtion v3.0 — Installer by A65IV</title>
 <style>
   :root {
-    --bg: #eef2f6;
+    --bg-grad: linear-gradient(135deg, #091e3a 0%, #123b6d 52%, #1c5ba3 100%);
     --card: #ffffff;
     --panel: #f8fafc;
     --border: #cbd5e1;
@@ -19,63 +19,87 @@
     --warn: #b45309;
     --warn-soft: #fffbeb;
     --danger: #b91c1c;
-    --danger-soft: #fef2f2;
     --text: #0f172a;
     --muted: #475569;
   }
   *, *::before, *::after { box-sizing: border-box; }
-  body {
+  html, body {
     margin: 0;
-    min-height: 100vh;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg-grad);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: clamp(16px, 1.15vw, 22px);
+    line-height: 1.45;
+  }
+  .shell {
+    width: 100vw;
+    height: 100vh;
+    padding: clamp(12px, 2.2vh, 32px) clamp(14px, 2.8vw, 44px);
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 17px;
-    line-height: 1.5;
-    padding: 24px 16px;
   }
   .card {
     width: 100%;
-    max-width: 640px;
+    height: 100%;
+    max-width: 1040px;
+    max-height: 920px;
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 32px;
-    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 16px;
+    padding: clamp(20px, 3vh, 42px) clamp(22px, 3.6vw, 52px);
+    box-shadow: 0 24px 64px rgba(2, 12, 27, 0.42);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
   .topbar {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .title-group {
+    display: flex;
+    align-items: baseline;
     gap: 12px;
-    margin-bottom: 18px;
+    flex-wrap: wrap;
   }
   h1 {
     margin: 0;
-    font-size: 1.5rem;
+    font-size: clamp(1.75rem, 2.8vw, 2.75rem);
+    font-weight: 800;
+    color: #0b2545;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .byline {
+    font-size: clamp(0.95rem, 1.2vw, 1.25rem);
     font-weight: 700;
-    color: var(--text);
-    letter-spacing: -0.01em;
+    color: var(--primary);
   }
   .lang-toggle {
     display: inline-flex;
     background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
     padding: 3px;
     gap: 3px;
     flex-shrink: 0;
   }
   .lang-btn {
-    padding: 6px 14px;
+    padding: 8px 16px;
     border: none;
-    border-radius: 6px;
+    border-radius: 7px;
     background: transparent;
     color: var(--muted);
-    font-size: 0.9rem;
+    font-size: clamp(0.9rem, 1vw, 1.1rem);
     font-weight: 700;
     cursor: pointer;
   }
@@ -87,38 +111,51 @@
   /* Unsupported OS blocker */
   .os-block {
     display: none;
-    padding: 24px 20px;
-    border-radius: 10px;
+    margin: auto;
+    max-width: 680px;
+    padding: clamp(24px, 4vh, 44px);
+    border-radius: 12px;
     background: var(--warn-soft);
-    border: 1px solid #f59e0b;
+    border: 1.5px solid #f59e0b;
     text-align: center;
   }
   .os-block.active { display: block; }
   .os-block h2 {
-    margin: 0 0 10px;
-    font-size: 1.3rem;
+    margin: 0 0 12px;
+    font-size: clamp(1.45rem, 2.2vw, 2rem);
     color: var(--warn);
   }
   .os-block p {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: clamp(1.05rem, 1.4vw, 1.35rem);
     color: var(--text);
   }
 
   /* Wizard */
+  .wizard-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-top: 16px;
+  }
   .wizard-wrap.hidden { display: none; }
-  .progress-wrap { margin-bottom: 24px; }
+
+  .progress-wrap {
+    margin-bottom: 18px;
+    flex-shrink: 0;
+  }
   .progress-meta {
     display: flex;
     justify-content: space-between;
-    font-size: 0.92rem;
-    font-weight: 600;
+    font-size: clamp(0.92rem, 1.1vw, 1.15rem);
+    font-weight: 700;
     color: var(--muted);
     margin-bottom: 8px;
   }
   .progress-track {
     width: 100%;
-    height: 8px;
+    height: 10px;
     background: #e2e8f0;
     border-radius: 999px;
     overflow: hidden;
@@ -130,65 +167,73 @@
     border-radius: 999px;
     transition: width 0.25s ease;
   }
+
+  .step-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
   .step-page { display: none; }
   .step-page.active { display: block; }
+
   .step-title {
-    margin: 0 0 8px;
-    font-size: 1.35rem;
+    margin: 0 0 6px;
+    font-size: clamp(1.4rem, 2.1vw, 2.05rem);
     font-weight: 700;
     color: var(--text);
   }
   p.sub {
-    margin: 0 0 20px;
-    font-size: 1rem;
+    margin: 0 0 18px;
+    font-size: clamp(1rem, 1.25vw, 1.25rem);
     color: var(--muted);
   }
   label.field-label {
     display: block;
-    font-size: 0.9rem;
+    font-size: clamp(0.92rem, 1.08vw, 1.12rem);
     font-weight: 700;
     color: var(--text);
     margin: 16px 0 6px;
   }
   .input-row {
     display: flex;
-    gap: 10px;
+    gap: 12px;
     align-items: stretch;
   }
   .input-row input { flex: 1; min-width: 0; }
   input[type="text"], input[type="password"] {
     width: 100%;
-    padding: 13px 14px;
-    border-radius: 8px;
+    padding: clamp(12px, 1.5vh, 18px) 16px;
+    border-radius: 10px;
     border: 1.5px solid var(--border-strong);
     background: #ffffff;
     color: var(--text);
-    font-size: 1.05rem;
+    font-size: clamp(1.05rem, 1.3vw, 1.3rem);
     outline: none;
   }
   input:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.16);
   }
   .hint {
-    font-size: 0.9rem;
+    font-size: clamp(0.9rem, 1.05vw, 1.1rem);
     color: var(--muted);
     margin-top: 6px;
   }
-  .hint.ok { color: var(--success); font-weight: 600; }
-  .hint.warn { color: var(--warn); font-weight: 600; }
+  .hint.ok { color: var(--success); font-weight: 700; }
+  .hint.warn { color: var(--warn); font-weight: 700; }
   .hint a, .guide-box a {
     color: var(--primary);
     text-decoration: underline;
-    font-weight: 600;
+    font-weight: 700;
   }
   .action-inline {
-    padding: 0 18px;
-    border-radius: 8px;
+    padding: 0 22px;
+    border-radius: 10px;
     border: 1.5px solid var(--primary);
     background: var(--primary-soft);
     color: var(--primary);
-    font-size: 0.95rem;
+    font-size: clamp(0.98rem, 1.15vw, 1.18rem);
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
@@ -197,22 +242,22 @@
 
   .verify-box {
     margin-top: 20px;
-    padding: 18px;
-    border-radius: 10px;
+    padding: clamp(16px, 2.2vh, 24px);
+    border-radius: 12px;
     background: var(--panel);
-    border: 1px solid var(--border);
+    border: 1.5px solid var(--border);
   }
   .open-dash-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 13px 20px;
+    padding: clamp(12px, 1.5vh, 16px) 24px;
     margin-top: 10px;
-    border-radius: 8px;
+    border-radius: 10px;
     background: var(--primary-soft);
     border: 1.5px solid var(--primary);
     color: var(--primary);
-    font-size: 1rem;
+    font-size: clamp(1rem, 1.2vw, 1.22rem);
     font-weight: 700;
     text-decoration: none;
     cursor: pointer;
@@ -220,61 +265,53 @@
   .open-dash-btn:hover { background: #dbeafe; }
   .check {
     display: flex;
-    align-items: flex-start;
-    gap: 12px;
+    align-items: center;
+    gap: 14px;
     margin-top: 16px;
-    font-size: 1rem;
+    font-size: clamp(1rem, 1.2vw, 1.22rem);
     color: var(--text);
     cursor: pointer;
   }
   .check input[type="checkbox"] {
-    width: 22px;
-    height: 22px;
-    margin-top: 1px;
+    width: 24px;
+    height: 24px;
     accent-color: var(--primary);
     flex-shrink: 0;
   }
-  .check.disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+  .check.disabled { opacity: 0.5; cursor: not-allowed; }
 
   .guide-box {
     margin-top: 16px;
-    padding: 14px 18px;
-    border-radius: 10px;
+    padding: 16px 20px;
+    border-radius: 12px;
     background: var(--panel);
-    border: 1px solid var(--border);
-    font-size: 0.95rem;
-    color: var(--text);
+    border: 1.5px solid var(--border);
+    font-size: clamp(0.95rem, 1.12vw, 1.15rem);
   }
-  .guide-box ol {
-    margin: 8px 0 0;
-    padding-left: 22px;
-  }
+  .guide-box ol { margin: 8px 0 0; padding-left: 24px; }
   .guide-box li { margin-bottom: 4px; }
 
   .summary-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(4, 1fr);
     gap: 10px;
-    margin: 12px 0 16px;
+    margin: 10px 0 14px;
   }
   .summary-item {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 10px;
     padding: 10px 14px;
   }
   .summary-k {
-    font-size: 0.78rem;
+    font-size: clamp(0.75rem, 0.88vw, 0.92rem);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--muted);
     font-weight: 700;
   }
   .summary-v {
-    font-size: 1rem;
+    font-size: clamp(0.98rem, 1.15vw, 1.2rem);
     font-weight: 700;
     color: var(--text);
     word-break: break-word;
@@ -284,21 +321,18 @@
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
     gap: 12px;
-    margin-top: 18px;
+    margin-top: 14px;
   }
   button {
-    padding: 14px 18px;
-    border-radius: 8px;
+    padding: clamp(12px, 1.5vh, 18px) 20px;
+    border-radius: 10px;
     border: none;
-    font-size: 1rem;
+    font-size: clamp(1rem, 1.2vw, 1.25rem);
     font-weight: 700;
     cursor: pointer;
   }
-  button:disabled { opacity: 0.4; cursor: not-allowed; }
-  .btn-primary {
-    background: var(--primary);
-    color: #ffffff;
-  }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: #ffffff; }
   .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
   .btn-secondary {
     background: #ffffff;
@@ -316,7 +350,7 @@
     background: #ffffff;
     color: var(--text);
     border: 1.5px solid var(--border-strong);
-    padding: 14px 10px;
+    padding: clamp(12px, 1.5vh, 18px) 12px;
   }
   .btn-dl.recommended {
     background: var(--primary);
@@ -324,59 +358,59 @@
     border-color: var(--primary);
   }
   .btn-dl small {
-    font-size: 0.72rem;
+    font-size: clamp(0.72rem, 0.85vw, 0.9rem);
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    opacity: 0.9;
+    opacity: 0.92;
   }
 
   .status {
-    margin-top: 12px;
-    font-size: 0.95rem;
-    font-weight: 600;
+    margin-top: 10px;
+    font-size: clamp(0.95rem, 1.1vw, 1.15rem);
+    font-weight: 700;
     color: var(--success);
-    min-height: 1.3em;
+    min-height: 1.2em;
   }
   .status.err { color: var(--danger); }
 
-  .preview-wrap { margin-top: 14px; }
+  .preview-wrap { margin-top: 10px; }
   .preview-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 6px;
-    font-size: 0.88rem;
+    font-size: clamp(0.88rem, 1vw, 1.05rem);
     color: var(--muted);
-    font-weight: 600;
+    font-weight: 700;
   }
   .copy-btn {
     padding: 6px 14px;
-    font-size: 0.85rem;
-    border-radius: 6px;
+    font-size: clamp(0.85rem, 0.95vw, 1rem);
+    border-radius: 7px;
     background: var(--primary-soft);
     color: var(--primary);
     border: 1px solid var(--primary);
   }
   textarea {
     width: 100%;
-    height: 130px;
+    height: clamp(92px, 14vh, 150px);
     padding: 10px 12px;
-    border-radius: 8px;
+    border-radius: 9px;
     border: 1px solid var(--border-strong);
     background: var(--panel);
     color: var(--text);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.82rem;
-    resize: vertical;
+    font-size: clamp(0.82rem, 0.95vw, 1rem);
+    resize: none;
   }
 
   .note {
-    margin-top: 14px;
-    padding: 12px 16px;
-    border-radius: 8px;
+    margin-top: 10px;
+    padding: 10px 16px;
+    border-radius: 9px;
     background: var(--success-soft);
     border: 1px solid #86efac;
-    font-size: 0.92rem;
+    font-size: clamp(0.9rem, 1.05vw, 1.1rem);
     color: #14532d;
   }
 
@@ -385,176 +419,178 @@
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    margin-top: 26px;
-    padding-top: 18px;
+    margin-top: 16px;
+    padding-top: 14px;
     border-top: 1px solid var(--border);
+    flex-shrink: 0;
   }
-  .nav-right {
-    display: flex;
-    gap: 10px;
-  }
+  .nav-right { display: flex; gap: 12px; }
 
-  @media (max-width: 600px) {
-    body { padding: 14px 10px; font-size: 16px; }
-    .card { padding: 22px 18px; }
+  @media (max-width: 760px) {
+    .summary-grid { grid-template-columns: 1fr 1fr; }
+    .btns { grid-template-columns: 1fr; }
     .input-row { flex-direction: column; }
-    .action-inline { padding: 12px; }
-    .summary-grid, .btns { grid-template-columns: 1fr; }
-    .nav-row { flex-wrap: wrap; }
   }
 </style>
 </head>
 <body>
-  <div class="card">
-    <div class="topbar">
-      <h1>Webtion Installer</h1>
-      <div class="lang-toggle" role="group" aria-label="Language">
-        <button type="button" class="lang-btn" id="langEn" data-lang="en">EN</button>
-        <button type="button" class="lang-btn" id="langId" data-lang="id">ID</button>
-      </div>
-    </div>
-
-    <!-- Unsupported OS stop screen -->
-    <div class="os-block" id="osBlock">
-      <h2 data-i18n="unsupported_title"></h2>
-      <p data-i18n="unsupported_msg"></p>
-    </div>
-
-    <!-- Main 4-step wizard -->
-    <div class="wizard-wrap" id="wizardWrap">
-      <div class="progress-wrap">
-        <div class="progress-meta">
-          <span id="stepLabel"></span>
-          <span id="stepName"></span>
+  <div class="shell">
+    <div class="card">
+      <div class="topbar">
+        <div class="title-group">
+          <h1>Webtion Installer</h1>
+          <span class="byline">by A65IV</span>
         </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="progressFill"></div>
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" id="langEn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" id="langId" data-lang="id">ID</button>
         </div>
       </div>
 
-      <!-- STEP 1 -->
-      <section class="step-page active" id="page1">
-        <h2 class="step-title" data-i18n="p1_title"></h2>
-        <p class="sub" data-i18n="p1_sub"></p>
+      <!-- Unsupported OS stop screen -->
+      <div class="os-block" id="osBlock">
+        <h2 data-i18n="unsupported_title"></h2>
+        <p data-i18n="unsupported_msg"></p>
+      </div>
 
-        <label class="field-label" for="host" data-i18n="host_label"></label>
-        <input type="text" id="host" placeholder="pi-star.local or 192.168.1.50" autocomplete="off">
-
-        <label class="field-label" for="user" data-i18n="user_label"></label>
-        <input type="text" id="user" placeholder="pi-star" autocomplete="off">
-        <div class="hint" data-i18n="user_hint"></div>
-
-        <div class="verify-box">
-          <div data-i18n="verify_prompt"></div>
-          <a class="open-dash-btn" id="openDashBtn" href="http://pi-star.local/" target="_blank" rel="noopener noreferrer" data-i18n="open_dash"></a>
-          <label class="check disabled" id="confirmLabel">
-            <input type="checkbox" id="dashboardConfirmed" disabled>
-            <span data-i18n="confirm_dash"></span>
-          </label>
-        </div>
-      </section>
-
-      <!-- STEP 2 -->
-      <section class="step-page" id="page2">
-        <h2 class="step-title" data-i18n="p2_title"></h2>
-        <p class="sub" data-i18n="p2_sub"></p>
-
-        <label class="field-label" for="grid" data-i18n="grid_label"></label>
-        <div class="input-row">
-          <input type="text" id="grid" placeholder="LL75NB" maxlength="8" autocomplete="off">
-          <button type="button" class="action-inline" id="geoBtn" data-i18n="use_loc"></button>
-        </div>
-        <div class="hint" id="gridStatus"></div>
-        <div class="hint">
-          <a href="https://www.levinecentral.com/ham/grid_square.php" target="_blank" rel="noopener noreferrer" data-i18n="grid_lookup_link"></a>
-        </div>
-      </section>
-
-      <!-- STEP 3 -->
-      <section class="step-page" id="page3">
-        <h2 class="step-title" data-i18n="p3_title"></h2>
-        <p class="sub" data-i18n="p3_sub"></p>
-
-        <label class="field-label" for="bmKey" data-i18n="bm_label"></label>
-        <div class="input-row">
-          <input type="password" id="bmKey" autocomplete="off">
-          <button type="button" class="action-inline" id="toggleBmKey" data-i18n="show"></button>
-        </div>
-        <div class="hint" data-i18n="bm_hint"></div>
-
-        <div class="guide-box">
-          <strong data-i18n="bm_guide_title"></strong>
-          <ol>
-            <li><a href="https://brandmeister.network/#/profile/edit" target="_blank" rel="noopener noreferrer">BrandMeister SelfCare</a> — <span data-i18n="bm_step1"></span></li>
-            <li data-i18n="bm_step2"></li>
-            <li data-i18n="bm_step3"></li>
-          </ol>
-        </div>
-      </section>
-
-      <!-- STEP 4 -->
-      <section class="step-page" id="page4">
-        <h2 class="step-title" data-i18n="p4_title"></h2>
-        <p class="sub" data-i18n="p4_sub"></p>
-
-        <div class="summary-grid">
-          <div class="summary-item">
-            <div class="summary-k" data-i18n="sum_host"></div>
-            <div class="summary-v" id="sumHost">—</div>
+      <!-- Main 4-step wizard -->
+      <div class="wizard-wrap" id="wizardWrap">
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span id="stepLabel"></span>
+            <span id="stepName"></span>
           </div>
-          <div class="summary-item">
-            <div class="summary-k" data-i18n="sum_user"></div>
-            <div class="summary-v" id="sumUser">—</div>
-          </div>
-          <div class="summary-item">
-            <div class="summary-k" data-i18n="sum_grid"></div>
-            <div class="summary-v" id="sumGrid">—</div>
-          </div>
-          <div class="summary-item">
-            <div class="summary-k" data-i18n="sum_bm"></div>
-            <div class="summary-v" id="sumBm">—</div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
           </div>
         </div>
 
-        <label class="check" style="margin-top:8px">
-          <input type="checkbox" id="openBrowser" checked>
-          <span data-i18n="open_browser"></span>
-        </label>
+        <div class="step-body">
+          <!-- STEP 1 -->
+          <section class="step-page active" id="page1">
+            <h2 class="step-title" data-i18n="p1_title"></h2>
+            <p class="sub" data-i18n="p1_sub"></p>
 
-        <div class="btns">
-          <button type="button" class="btn-dl" id="dlBat">
-            <span>Windows .BAT</span>
-            <small id="tagBat"></small>
-          </button>
-          <button type="button" class="btn-dl" id="dlPs1">
-            <span>Windows .PS1</span>
-            <small id="tagPs1"></small>
-          </button>
-          <button type="button" class="btn-dl" id="dlSh">
-            <span>Mac / Linux .SH</span>
-            <small id="tagSh"></small>
-          </button>
+            <label class="field-label" for="host" data-i18n="host_label"></label>
+            <input type="text" id="host" placeholder="pi-star.local or 192.168.1.50" autocomplete="off">
+
+            <label class="field-label" for="user" data-i18n="user_label"></label>
+            <input type="text" id="user" placeholder="pi-star" autocomplete="off">
+            <div class="hint" data-i18n="user_hint"></div>
+
+            <div class="verify-box">
+              <div data-i18n="verify_prompt"></div>
+              <a class="open-dash-btn" id="openDashBtn" href="http://pi-star.local/" target="_blank" rel="noopener noreferrer" data-i18n="open_dash"></a>
+              <label class="check disabled" id="confirmLabel">
+                <input type="checkbox" id="dashboardConfirmed" disabled>
+                <span data-i18n="confirm_dash"></span>
+              </label>
+            </div>
+          </section>
+
+          <!-- STEP 2 -->
+          <section class="step-page" id="page2">
+            <h2 class="step-title" data-i18n="p2_title"></h2>
+            <p class="sub" data-i18n="p2_sub"></p>
+
+            <label class="field-label" for="grid" data-i18n="grid_label"></label>
+            <div class="input-row">
+              <input type="text" id="grid" placeholder="LL75NB" maxlength="8" autocomplete="off">
+              <button type="button" class="action-inline" id="geoBtn" data-i18n="use_loc"></button>
+            </div>
+            <div class="hint" id="gridStatus"></div>
+            <div class="hint">
+              <a href="https://www.levinecentral.com/ham/grid_square.php" target="_blank" rel="noopener noreferrer" data-i18n="grid_lookup_link"></a>
+            </div>
+          </section>
+
+          <!-- STEP 3 -->
+          <section class="step-page" id="page3">
+            <h2 class="step-title" data-i18n="p3_title"></h2>
+            <p class="sub" data-i18n="p3_sub"></p>
+
+            <label class="field-label" for="bmKey" data-i18n="bm_label"></label>
+            <div class="input-row">
+              <input type="password" id="bmKey" autocomplete="off">
+              <button type="button" class="action-inline" id="toggleBmKey" data-i18n="show"></button>
+            </div>
+            <div class="hint" data-i18n="bm_hint"></div>
+
+            <div class="guide-box">
+              <strong data-i18n="bm_guide_title"></strong>
+              <ol>
+                <li><a href="https://brandmeister.network/#/profile/edit" target="_blank" rel="noopener noreferrer">BrandMeister SelfCare</a> — <span data-i18n="bm_step1"></span></li>
+                <li data-i18n="bm_step2"></li>
+                <li data-i18n="bm_step3"></li>
+              </ol>
+            </div>
+          </section>
+
+          <!-- STEP 4 -->
+          <section class="step-page" id="page4">
+            <h2 class="step-title" data-i18n="p4_title"></h2>
+            <p class="sub" data-i18n="p4_sub"></p>
+
+            <div class="summary-grid">
+              <div class="summary-item">
+                <div class="summary-k" data-i18n="sum_host"></div>
+                <div class="summary-v" id="sumHost">—</div>
+              </div>
+              <div class="summary-item">
+                <div class="summary-k" data-i18n="sum_user"></div>
+                <div class="summary-v" id="sumUser">—</div>
+              </div>
+              <div class="summary-item">
+                <div class="summary-k" data-i18n="sum_grid"></div>
+                <div class="summary-v" id="sumGrid">—</div>
+              </div>
+              <div class="summary-item">
+                <div class="summary-k" data-i18n="sum_bm"></div>
+                <div class="summary-v" id="sumBm">—</div>
+              </div>
+            </div>
+
+            <label class="check" style="margin-top:4px">
+              <input type="checkbox" id="openBrowser" checked>
+              <span data-i18n="open_browser"></span>
+            </label>
+
+            <div class="btns">
+              <button type="button" class="btn-dl" id="dlBat">
+                <span>Windows .BAT</span>
+                <small id="tagBat"></small>
+              </button>
+              <button type="button" class="btn-dl" id="dlPs1">
+                <span>Windows .PS1</span>
+                <small id="tagPs1"></small>
+              </button>
+              <button type="button" class="btn-dl" id="dlSh">
+                <span>Mac / Linux .SH</span>
+                <small id="tagSh"></small>
+              </button>
+            </div>
+
+            <div class="status" id="status"></div>
+
+            <div class="preview-wrap">
+              <div class="preview-bar">
+                <span id="previewLabel" data-i18n="preview_label"></span>
+                <button type="button" class="copy-btn" id="copyBtn" data-i18n="copy_btn"></button>
+              </div>
+              <textarea id="preview" readonly></textarea>
+            </div>
+
+            <div class="note" id="runNote"></div>
+          </section>
         </div>
 
-        <div class="status" id="status"></div>
-
-        <div class="preview-wrap">
-          <div class="preview-bar">
-            <span id="previewLabel" data-i18n="preview_label"></span>
-            <button type="button" class="copy-btn" id="copyBtn" data-i18n="copy_btn"></button>
+        <div class="nav-row">
+          <button type="button" class="btn-secondary" id="backBtn" data-i18n="back"></button>
+          <div class="nav-right">
+            <button type="button" class="btn-secondary" id="skipBtn" data-i18n="skip"></button>
+            <button type="button" class="btn-primary" id="nextBtn" data-i18n="next"></button>
+            <button type="button" class="btn-secondary" id="restartBtn" data-i18n="start_over"></button>
           </div>
-          <textarea id="preview" readonly></textarea>
-        </div>
-
-        <div class="note" id="runNote"></div>
-      </section>
-
-      <div class="nav-row">
-        <button type="button" class="btn-secondary" id="backBtn" data-i18n="back"></button>
-        <div class="nav-right">
-          <button type="button" class="btn-secondary" id="skipBtn" data-i18n="skip"></button>
-          <button type="button" class="btn-primary" id="nextBtn" data-i18n="next"></button>
-          <button type="button" class="btn-secondary" id="restartBtn" data-i18n="start_over"></button>
         </div>
       </div>
     </div>
@@ -698,14 +734,11 @@
   function detectSupportedOS() {
     const uaData = navigator.userAgentData && navigator.userAgentData.platform ? navigator.userAgentData.platform.toLowerCase() : '';
     const ua = (navigator.userAgent || '').toLowerCase();
-
-    // Block mobile / tablet / ChromeOS explicitly
     if (/android|iphone|ipad|ipod|windows phone|cros/.test(ua) || uaData.includes('android') || uaData.includes('ios') || uaData.includes('chrome os')) {
       return 'unsupported';
     }
-    // Windows 10/11 (NT 10.0)
     if (uaData.includes('win') || ua.includes('windows')) {
-      if (ua.includes('windows nt 10.0') || uaData.includes('win')) return 'windows';
+      if (ua.includes('windows nt 10.0') || ua.includes('win')) return 'windows';
       return 'unsupported';
     }
     if (uaData.includes('mac') || ua.includes('macintosh') || ua.includes('mac os x')) return 'macos';
@@ -856,7 +889,6 @@
     applyI18n();
   }
 
-  // Gate unsupported OS immediately
   if (os === 'unsupported') {
     $('osBlock').classList.add('active');
     $('wizardWrap').classList.add('hidden');
@@ -868,7 +900,6 @@
     updateDashLink();
     renderStep();
   }
-
   applyI18n();
 
   document.querySelectorAll('.lang-btn').forEach(btn => {
@@ -1062,7 +1093,7 @@ ${cfg.openBrowser ? 'Start-Process $Url' : ''}
   function buildBat(ps1) {
     return [
       '@echo off',
-      'title Webtion Installer',
+      'title Webtion Installer by A65IV',
       `powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${utf16LeBase64(ps1)}`,
       'pause',
       ''
