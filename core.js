@@ -7,6 +7,9 @@
   const LS_DATA = 'webtion_data_v2';
   const LS_LAYOUTS = 'webtion_layouts_v2';
   const LS_OPS = 'webtion_ops_v3';
+  const LS_HISTORY = 'webtion_history_v1';
+
+  const MAX_HISTORY = 100;
 
   let cfg = Object.assign({
     baseUrl: DEFAULT_BASE_URL,
@@ -25,6 +28,7 @@
 
   let cachedLayouts = JSON.parse(localStorage.getItem(LS_LAYOUTS) || '{}');
   let opCache = JSON.parse(localStorage.getItem(LS_OPS) || '{}');
+  let historyCache = JSON.parse(localStorage.getItem(LS_HISTORY) || '[]');
   const weatherCache = new Map();
 
   let currentRoot = null;
@@ -118,6 +122,81 @@
     if (sec < 60) return `${sec}s`;
     const min = Math.floor(sec / 60);
     return min < 60 ? `${min}m` : `${Math.floor(min / 60)}h`;
+  }
+
+  function normalizeHistoryItem(item) {
+    if (!item || typeof item !== 'object') return null;
+    const mode = String(item.mode || 'DMR').trim().toUpperCase();
+    const call = String(item.call || '').trim().toUpperCase();
+    const tg = String(item.tg || '—').trim();
+    const rawTime = String(item.rawTime || '').trim();
+    const key = item.key || `${mode}|${rawTime}|${call}|${tg}`;
+    return {
+      key,
+      rawTime,
+      ts: Number(item.ts) || 0,
+      isLive: Boolean(item.isLive),
+      mode,
+      call,
+      iso: item.iso || 'un',
+      name: item.name || '',
+      tg,
+      metrics: item.metrics || '',
+      dur: item.dur || 'TX',
+      ago: fmtCompactAgo(rawTime)
+    };
+  }
+
+  function mergeHistory(freshRows) {
+    const map = new Map();
+    const activeKeys = new Set(
+      freshRows.filter(r => r && r.isLive).map(r => r.key)
+    );
+
+    // Seed from existing cache, clearing any stale isLive flag from prior sessions
+    for (const raw of historyCache) {
+      const item = normalizeHistoryItem(raw);
+      if (!item || !item.key) continue;
+      map.set(item.key, { ...item, isLive: false });
+    }
+
+    // Upsert fresh rows; remove matching LIVE placeholder when a QSO finishes
+    for (const raw of freshRows) {
+      const item = normalizeHistoryItem(raw);
+      if (!item || !item.key) continue;
+
+      if (!item.isLive) {
+        for (const [k, existing] of map.entries()) {
+          if (
+            existing.isLive &&
+            existing.mode === item.mode &&
+            existing.call === item.call &&
+            existing.tg === item.tg &&
+            Math.abs((item.ts || 0) - (existing.ts || 0)) < 120000
+          ) {
+            map.delete(k);
+          }
+        }
+      }
+
+      map.set(item.key, item);
+    }
+
+    const sorted = Array.from(map.values())
+      .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+      .slice(0, MAX_HISTORY);
+
+    // Persist without sticky isLive flags so reloads never show phantom LIVE rows
+    historyCache = sorted.map(item => ({ ...item, isLive: false }));
+    try {
+      localStorage.setItem(LS_HISTORY, JSON.stringify(historyCache));
+    } catch {}
+
+    return sorted.map(item => ({
+      ...item,
+      isLive: activeKeys.has(item.key) && item.isLive,
+      ago: fmtCompactAgo(item.rawTime || '')
+    }));
   }
 
   function wmoToIcon(code, isDay) {
@@ -259,9 +338,12 @@
       const isMergedTx = topCells[5] && parseInt(topCells[5].getAttribute('colspan') || '1', 10) >= 3;
       state.isTx = isMergedTx || /tx|listening/i.test(dur);
 
-      state.history = rows.slice(0, 100).map((tr, i) => {
+      const now = new Date();
+      const freshRows = rows.slice(0, MAX_HISTORY).map((tr, i) => {
         const tdCells = Array.from(tr.querySelectorAll('td'));
         const td = tdCells.map(x => x.textContent.trim());
+        const rawTime = td[0] || '';
+        const rowMode = (td[1] || mode || 'DMR').trim().toUpperCase();
         const rCall = (td[2] || '').split(/\s+/)[0].toUpperCase();
         const rClean = rCall.split('/')[0];
         const rCached = opCache[rClean] || {};
@@ -273,17 +355,35 @@
         const metrics = (berVal || lossVal)
           ? `B${berVal || '0.0%'} L${lossVal || '0.0%'}`
           : (merged || (i === 0 && state.isTx) ? 'LIVE' : '');
+        const tgFormatted = formatTg(td[3] || '');
+        const isLive = i === 0 && state.isTx;
+
+        const tm = rawTime.match(/(\d{2}):(\d{2}):(\d{2})/);
+        let ts = Date.now() - i * 1000;
+        if (tm) {
+          const d = new Date(now);
+          d.setHours(parseInt(tm[1], 10), parseInt(tm[2], 10), parseInt(tm[3], 10), 0);
+          if (d.getTime() > now.getTime() + 60000) d.setDate(d.getDate() - 1);
+          ts = d.getTime() - i; // preserve table order within the same second
+        }
+
         return {
-          isLive: i === 0 && state.isTx,
+          key: `${rowMode}|${rawTime}|${rCall}|${tgFormatted}`,
+          rawTime,
+          ts,
+          isLive,
+          mode: rowMode,
           call: rCall,
           iso: callToIso(rCall, rCached.country),
           name: rCached.name || '',
-          tg: formatTg(td[3] || ''),
+          tg: tgFormatted,
           metrics,
           dur: td[5] && !/tx|listening/i.test(td[5]) ? td[5] : 'TX',
-          ago: fmtCompactAgo(td[0] || '')
+          ago: fmtCompactAgo(rawTime)
         };
       });
+
+      state.history = mergeHistory(freshRows);
 
       if (call !== activeCall && call !== '—') {
         activeCall = call;
@@ -333,7 +433,6 @@
     } catch {}
   }
 
-  // Shared API exposed to layouts
   window.__webtion = {
     getState: () => state,
     onUpdate: (fn) => {
@@ -341,6 +440,12 @@
       fn(state);
     },
     disconnect: disconnectActive,
+    clearHistory: () => {
+      historyCache = [];
+      state.history = [];
+      localStorage.removeItem(LS_HISTORY);
+      emit();
+    },
     gridToLatLon,
     haversine
   };
@@ -412,7 +517,6 @@
     }
   }
 
-  // Convert "blue-globe.htm" -> "Blue Globe"
   function fileToLabel(file) {
     return file
       .replace(/\.html?$/i, '')
@@ -420,7 +524,6 @@
       .replace(/\b\w/g, c => c.toUpperCase());
   }
 
-  // Extract owner/repo from "https://judhi.github.io/webtion/"
   function getRepoFromPagesUrl(url) {
     const m = url.match(/^https?:\/\/([^.]+)\.github\.io\/([^/]+)/i);
     return m ? `${m[1]}/${m[2]}` : null;
@@ -466,18 +569,17 @@
   async function refreshFromGitHub() {
     const st = document.getElementById('settings-status');
     const btn = document.getElementById('refresh-btn');
-    btn.disabled = true;
-    st.textContent = 'Syncing core.js, data.json & layouts…';
+    if (btn) btn.disabled = true;
+    if (st) st.textContent = 'Syncing core.js, data.json & layouts…';
 
-    // Preserve user's baseUrl, homeGrid, and selected layout
-    cfg.baseUrl = document.getElementById('base-url').value.trim().replace(/\/+$/, '/') || DEFAULT_BASE_URL;
-    cfg.homeGrid = (document.getElementById('home-grid').value.trim().toUpperCase()) || cfg.homeGrid || DEFAULT_HOME_GRID;
+    const baseEl = document.getElementById('base-url');
+    const gridEl = document.getElementById('home-grid');
+    cfg.baseUrl = (baseEl ? baseEl.value : cfg.baseUrl).trim().replace(/\/+$/, '/') || DEFAULT_BASE_URL;
+    cfg.homeGrid = ((gridEl ? gridEl.value : cfg.homeGrid) || DEFAULT_HOME_GRID).trim().toUpperCase();
     localStorage.setItem(LS_CFG, JSON.stringify(cfg));
 
-    // 1. Refresh data.json
     await fetchDataJson(true);
 
-    // 2. Discover & refresh all layouts from GitHub /layouts/
     const autoLayouts = await fetchRepoLayouts();
     if (autoLayouts) {
       appData.layouts = autoLayouts;
@@ -501,8 +603,7 @@
     }
     refreshDropdown();
 
-    // 3. Refresh cached core.js ONLY if it actually changed
-    let coreChanged = false;
+    let coreUpdated = false;
     try {
       const r = await fetch(baseUrl() + 'core.js?_=' + Date.now(), { cache: 'no-store' });
       if (r.ok) {
@@ -510,23 +611,19 @@
         const prevCore = localStorage.getItem('webtion_core_v2');
         if (freshCore !== prevCore) {
           localStorage.setItem('webtion_core_v2', freshCore);
-          coreChanged = true;
+          coreUpdated = true;
         }
       }
     } catch {}
 
-    st.textContent = coreChanged
-      ? `Updated data.json, ${ok} layout(s), and core.js — reloading…`
-      : `Updated data.json & ${ok} layout(s). Ready to select a theme!`;
-    btn.disabled = false;
+    if (st) st.textContent = `Updated data.json, ${ok} layout(s)${coreUpdated ? ', and core.js — reloading…' : '.'}`;
+    if (btn) btn.disabled = false;
 
-    if (coreChanged) {
-      sessionStorage.setItem('webtion_reopen_settings', '1');
+    if (coreUpdated) {
       setTimeout(() => location.reload(), 600);
     }
   }
 
-  // Wire Settings UI
   const overlay = document.getElementById('settings-overlay');
   document.getElementById('gear-btn').onclick = () => {
     document.getElementById('base-url').value = cfg.baseUrl;
@@ -569,8 +666,14 @@
     updateHomeWeather();
   };
 
-  // Boot sequence
   (async () => {
+    if (historyCache.length) {
+      state.history = historyCache
+        .map(normalizeHistoryItem)
+        .filter(Boolean)
+        .slice(0, MAX_HISTORY)
+        .map(item => ({ ...item, isLive: false }));
+    }
     await fetchDataJson(false);
     refreshDropdown();
     await loadLayout(cfg.layout, false);
