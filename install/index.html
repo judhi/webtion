@@ -1,1 +1,1170 @@
  
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webtion v3.0 — Installer by A65IV</title>
+<style>
+  :root {
+    --page-bg: #ffffff;
+    --surface: #f7f9fb;
+    --hairline: #d9dfe6;
+    --hairline-strong: #9aa5b1;
+    --teal: #55b3a6;
+    --sky: #0094e8;
+    --sky-hover: #007cc4;
+    --sky-soft: #eef7fd;
+    --ink: #33373b;
+    --muted: #6e7781;
+    --ok: #1b7a43;
+    --warn: #a65c00;
+    --err: #b42318;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--page-bg);
+    color: var(--ink);
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    font-size: clamp(16px, 1.15vw, 22px);
+    line-height: 1.45;
+  }
+  .installer-frame {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--page-bg);
+    overflow: hidden;
+  }
+
+  /* Flat edge-to-edge header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: clamp(14px, 2.2vh, 26px) clamp(20px, 4vw, 64px);
+    border-bottom: 1px solid var(--hairline);
+    background: var(--page-bg);
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+  .pkg-icon {
+    width: clamp(34px, 3.2vw, 48px);
+    height: clamp(34px, 3.2vw, 48px);
+    flex-shrink: 0;
+    color: var(--teal);
+  }
+  .title-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(1.6rem, 2.7vw, 2.65rem);
+    font-weight: 300;
+    color: #4a4f55;
+    letter-spacing: -0.015em;
+    line-height: 1.1;
+  }
+  .byline {
+    font-size: clamp(0.95rem, 1.15vw, 1.25rem);
+    font-weight: 600;
+    color: var(--sky);
+  }
+  .lang-toggle {
+    display: inline-flex;
+    border: 1px solid var(--hairline-strong);
+    background: var(--page-bg);
+    flex-shrink: 0;
+  }
+  .lang-btn {
+    padding: 8px 16px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: clamp(0.9rem, 1vw, 1.1rem);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .lang-btn + .lang-btn { border-left: 1px solid var(--hairline-strong); }
+  .lang-btn.active {
+    background: var(--sky);
+    color: #ffffff;
+  }
+
+  /* Step bar */
+  .step-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px clamp(20px, 4vw, 64px);
+    background: var(--surface);
+    border-bottom: 1px solid var(--hairline);
+    font-size: clamp(0.9rem, 1.05vw, 1.12rem);
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .step-strip strong { color: var(--ink); font-weight: 600; }
+  .progress-line {
+    position: relative;
+    width: 100%;
+    height: 3px;
+    background: var(--hairline);
+    flex-shrink: 0;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 25%;
+    background: var(--sky);
+    transition: width 0.2s ease;
+  }
+
+  /* Unsupported OS blocker */
+  .os-block {
+    display: none;
+    flex: 1;
+    padding: clamp(28px, 6vh, 72px) clamp(20px, 4vw, 64px);
+    max-width: 820px;
+  }
+  .os-block.active { display: block; }
+  .os-block h2 {
+    margin: 0 0 10px;
+    font-size: clamp(1.5rem, 2.3vw, 2.2rem);
+    font-weight: 400;
+    color: var(--sky);
+  }
+  .os-block p {
+    margin: 0;
+    font-size: clamp(1.05rem, 1.35vw, 1.35rem);
+    color: var(--muted);
+  }
+
+  /* Wizard body */
+  .wizard-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .wizard-wrap.hidden { display: none; }
+
+  .step-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: clamp(20px, 3.4vh, 42px) clamp(20px, 4vw, 64px);
+  }
+  .step-inner { max-width: 920px; }
+  .step-page { display: none; }
+  .step-page.active { display: block; }
+
+  .step-heading-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .step-title {
+    margin: 0;
+    font-size: clamp(1.45rem, 2.2vw, 2.15rem);
+    font-weight: 300;
+    color: var(--sky);
+    line-height: 1.2;
+  }
+  .help-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1.5px solid var(--hairline-strong);
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  p.sub {
+    margin: 0 0 22px;
+    font-size: clamp(1rem, 1.25vw, 1.25rem);
+    color: var(--muted);
+  }
+
+  label.field-label {
+    display: block;
+    font-size: clamp(0.95rem, 1.1vw, 1.15rem);
+    font-weight: 600;
+    color: var(--ink);
+    margin: 18px 0 6px;
+  }
+  .input-row {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .input-row input { flex: 1; min-width: 0; }
+  input[type="text"], input[type="password"] {
+    width: 100%;
+    padding: clamp(12px, 1.5vh, 17px) 16px;
+    border: 1px solid var(--hairline-strong);
+    border-radius: 0;
+    background: var(--page-bg);
+    color: var(--ink);
+    font-size: clamp(1.05rem, 1.3vw, 1.3rem);
+    outline: none;
+  }
+  input:focus {
+    border-color: var(--sky);
+    box-shadow: inset 0 0 0 1px var(--sky);
+  }
+  .hint {
+    font-size: clamp(0.92rem, 1.05vw, 1.12rem);
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .hint.ok { color: var(--ok); font-weight: 600; }
+  .hint.warn { color: var(--warn); font-weight: 600; }
+  .hint a, .guide-box a {
+    color: var(--sky);
+    text-decoration: none;
+    border-bottom: 1px solid var(--sky);
+  }
+
+  /* Flat tile buttons (reference style) */
+  .tile-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: clamp(13px, 1.7vh, 20px) clamp(20px, 2.4vw, 32px);
+    background: var(--sky);
+    color: #ffffff;
+    border: none;
+    border-radius: 0;
+    font-size: clamp(1rem, 1.2vw, 1.25rem);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .tile-btn:hover:not(:disabled) { background: var(--sky-hover); }
+  .tile-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .tile-btn.secondary {
+    background: var(--sky-soft);
+    color: var(--sky);
+    border: 1px solid var(--sky);
+  }
+  .tile-btn.secondary:hover:not(:disabled) { background: #d9effb; }
+
+  .verify-strip {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--hairline);
+  }
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 16px;
+    font-size: clamp(1rem, 1.2vw, 1.22rem);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .check input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    accent-color: var(--sky);
+    flex-shrink: 0;
+  }
+  .check.disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .guide-box {
+    margin-top: 18px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border-left: 3px solid var(--teal);
+    font-size: clamp(0.95rem, 1.12vw, 1.16rem);
+  }
+  .guide-box ol { margin: 6px 0 0; padding-left: 24px; }
+  .guide-box li { margin-bottom: 4px; }
+
+  .summary-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+    margin: 12px 0 18px;
+  }
+  .summary-cell {
+    padding: 12px 14px;
+    background: var(--surface);
+  }
+  .summary-cell + .summary-cell { border-left: 1px solid var(--hairline); }
+  .summary-k {
+    font-size: clamp(0.75rem, 0.88vw, 0.94rem);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .summary-v {
+    font-size: clamp(1rem, 1.18vw, 1.24rem);
+    font-weight: 600;
+    color: var(--ink);
+    word-break: break-word;
+  }
+
+  .dl-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .dl-tile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(16px, 2.2vh, 26px) clamp(18px, 2.4vw, 30px);
+    background: var(--sky-soft);
+    color: var(--sky);
+    border: 1.5px solid var(--sky);
+    border-radius: 0;
+    font-size: clamp(1.05rem, 1.3vw, 1.35rem);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .dl-tile.recommended {
+    background: var(--sky);
+    color: #ffffff;
+  }
+  .dl-tile small {
+    font-size: clamp(0.75rem, 0.9vw, 0.95rem);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.92;
+  }
+
+  .status {
+    margin-top: 12px;
+    font-size: clamp(0.95rem, 1.12vw, 1.18rem);
+    font-weight: 600;
+    color: var(--ok);
+    min-height: 1.3em;
+  }
+  .status.err { color: var(--err); }
+
+  .preview-wrap { margin-top: 10px; }
+  .preview-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: clamp(0.88rem, 1vw, 1.06rem);
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .copy-btn {
+    padding: 6px 14px;
+    border: 1px solid var(--sky);
+    background: var(--sky-soft);
+    color: var(--sky);
+    font-size: clamp(0.85rem, 0.96vw, 1rem);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  textarea {
+    width: 100%;
+    height: clamp(92px, 14vh, 150px);
+    padding: 10px 12px;
+    border: 1px solid var(--hairline-strong);
+    border-radius: 0;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: clamp(0.82rem, 0.95vw, 1rem);
+    resize: none;
+  }
+
+  .note {
+    margin-top: 12px;
+    padding: 10px 16px;
+    background: var(--surface);
+    border-left: 3px solid var(--sky);
+    font-size: clamp(0.92rem, 1.06vw, 1.12rem);
+    color: var(--ink);
+  }
+
+  /* Flat bottom bar with circular action icons (reference nod) */
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: clamp(12px, 1.8vh, 20px) clamp(20px, 4vw, 64px);
+    border-top: 1px solid var(--hairline);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .footer-right { display: flex; align-items: center; gap: 12px; }
+  .nav-btn {
+    padding: clamp(11px, 1.4vh, 16px) clamp(18px, 2.2vw, 28px);
+    font-size: clamp(0.98rem, 1.15vw, 1.2rem);
+    font-weight: 600;
+    border-radius: 0;
+    cursor: pointer;
+  }
+  .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .nav-primary { background: var(--sky); color: #ffffff; border: 1px solid var(--sky); }
+  .nav-primary:hover:not(:disabled) { background: var(--sky-hover); }
+  .nav-ghost { background: var(--page-bg); color: var(--ink); border: 1px solid var(--hairline-strong); }
+  .nav-ghost:hover:not(:disabled) { background: #eef2f6; }
+
+  @media (max-width: 760px) {
+    .summary-row { grid-template-columns: 1fr 1fr; }
+    .summary-cell:nth-child(3) { border-left: none; border-top: 1px solid var(--hairline); }
+    .summary-cell:nth-child(4) { border-top: 1px solid var(--hairline); }
+    .dl-tiles { grid-template-columns: 1fr; }
+    .input-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+  <div class="installer-frame">
+    <header class="header">
+      <div class="brand">
+        <svg class="pkg-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+          <path d="M24 5L42 14V34L24 43L6 34V14L24 5Z"/>
+          <path d="M6 14L24 23L42 14"/>
+          <path d="M24 23V43"/>
+          <path d="M15 9.5L33 18.5"/>
+        </svg>
+        <div class="title-wrap">
+          <h1>Webtion Installer</h1>
+          <span class="byline">by A65IV</span>
+        </div>
+      </div>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" id="langEn" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" id="langId" data-lang="id">ID</button>
+      </div>
+    </header>
+
+    <div class="step-strip" id="stepStrip">
+      <span><strong id="stepLabel"></strong> — <span id="stepName"></span></span>
+      <span>Webtion v3.0</span>
+    </div>
+    <div class="progress-line"><div class="progress-fill" id="progressFill"></div></div>
+
+    <!-- Unsupported OS stop screen -->
+    <div class="os-block" id="osBlock">
+      <h2 data-i18n="unsupported_title"></h2>
+      <p data-i18n="unsupported_msg"></p>
+    </div>
+
+    <!-- Main 4-step wizard -->
+    <div class="wizard-wrap" id="wizardWrap">
+      <div class="step-body">
+        <div class="step-inner">
+          <!-- STEP 1 -->
+          <section class="step-page active" id="page1">
+            <div class="step-heading-row">
+              <h2 class="step-title" data-i18n="p1_title"></h2>
+              <span class="help-badge" aria-hidden="true">?</span>
+            </div>
+            <p class="sub" data-i18n="p1_sub"></p>
+
+            <label class="field-label" for="host" data-i18n="host_label"></label>
+            <input type="text" id="host" placeholder="pi-star.local or 192.168.1.50" autocomplete="off">
+
+            <label class="field-label" for="user" data-i18n="user_label"></label>
+            <input type="text" id="user" placeholder="pi-star" autocomplete="off">
+            <div class="hint" data-i18n="user_hint"></div>
+
+            <div class="verify-strip">
+              <div data-i18n="verify_prompt"></div>
+              <div style="margin-top:10px">
+                <a class="tile-btn" id="openDashBtn" href="http://pi-star.local/" target="_blank" rel="noopener noreferrer" data-i18n="open_dash"></a>
+              </div>
+              <label class="check disabled" id="confirmLabel">
+                <input type="checkbox" id="dashboardConfirmed" disabled>
+                <span data-i18n="confirm_dash"></span>
+              </label>
+            </div>
+          </section>
+
+          <!-- STEP 2 -->
+          <section class="step-page" id="page2">
+            <div class="step-heading-row">
+              <h2 class="step-title" data-i18n="p2_title"></h2>
+              <span class="help-badge" aria-hidden="true">?</span>
+            </div>
+            <p class="sub" data-i18n="p2_sub"></p>
+
+            <label class="field-label" for="grid" data-i18n="grid_label"></label>
+            <div class="input-row">
+              <input type="text" id="grid" placeholder="LL75NB" maxlength="8" autocomplete="off">
+              <button type="button" class="tile-btn secondary" id="geoBtn" data-i18n="use_loc"></button>
+            </div>
+            <div class="hint" id="gridStatus"></div>
+            <div class="hint">
+              <a href="https://www.levinecentral.com/ham/grid_square.php" target="_blank" rel="noopener noreferrer" data-i18n="grid_lookup_link"></a>
+            </div>
+          </section>
+
+          <!-- STEP 3 -->
+          <section class="step-page" id="page3">
+            <div class="step-heading-row">
+              <h2 class="step-title" data-i18n="p3_title"></h2>
+              <span class="help-badge" aria-hidden="true">?</span>
+            </div>
+            <p class="sub" data-i18n="p3_sub"></p>
+
+            <label class="field-label" for="bmKey" data-i18n="bm_label"></label>
+            <div class="input-row">
+              <input type="password" id="bmKey" autocomplete="off">
+              <button type="button" class="tile-btn secondary" id="toggleBmKey" data-i18n="show"></button>
+            </div>
+            <div class="hint" data-i18n="bm_hint"></div>
+
+            <div class="guide-box">
+              <strong data-i18n="bm_guide_title"></strong>
+              <ol>
+                <li><a href="https://brandmeister.network/#/profile/edit" target="_blank" rel="noopener noreferrer">BrandMeister SelfCare</a> — <span data-i18n="bm_step1"></span></li>
+                <li data-i18n="bm_step2"></li>
+                <li data-i18n="bm_step3"></li>
+              </ol>
+            </div>
+          </section>
+
+          <!-- STEP 4 -->
+          <section class="step-page" id="page4">
+            <div class="step-heading-row">
+              <h2 class="step-title" data-i18n="p4_title"></h2>
+              <span class="help-badge" aria-hidden="true">?</span>
+            </div>
+            <p class="sub" data-i18n="p4_sub"></p>
+
+            <div class="summary-row">
+              <div class="summary-cell">
+                <div class="summary-k" data-i18n="sum_host"></div>
+                <div class="summary-v" id="sumHost">—</div>
+              </div>
+              <div class="summary-cell">
+                <div class="summary-k" data-i18n="sum_user"></div>
+                <div class="summary-v" id="sumUser">—</div>
+              </div>
+              <div class="summary-cell">
+                <div class="summary-k" data-i18n="sum_grid"></div>
+                <div class="summary-v" id="sumGrid">—</div>
+              </div>
+              <div class="summary-cell">
+                <div class="summary-k" data-i18n="sum_bm"></div>
+                <div class="summary-v" id="sumBm">—</div>
+              </div>
+            </div>
+
+            <label class="check" style="margin-top:4px">
+              <input type="checkbox" id="openBrowser" checked>
+              <span data-i18n="open_browser"></span>
+            </label>
+
+            <div class="dl-tiles">
+              <button type="button" class="dl-tile" id="dlBat">
+                <span>Windows (.BAT)</span>
+                <small id="tagBat"></small>
+              </button>
+              <button type="button" class="dl-tile" id="dlSh">
+                <span>Mac / Linux (.SH)</span>
+                <small id="tagSh"></small>
+              </button>
+            </div>
+
+            <div class="status" id="status"></div>
+
+            <div class="preview-wrap">
+              <div class="preview-bar">
+                <span id="previewLabel" data-i18n="preview_label"></span>
+                <button type="button" class="copy-btn" id="copyBtn" data-i18n="copy_btn"></button>
+              </div>
+              <textarea id="preview" readonly></textarea>
+            </div>
+
+            <div class="note" id="runNote"></div>
+          </section>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <button type="button" class="nav-btn nav-ghost" id="backBtn" data-i18n="back"></button>
+        <div class="footer-right">
+          <button type="button" class="nav-btn nav-ghost" id="skipBtn" data-i18n="skip"></button>
+          <button type="button" class="nav-btn nav-primary" id="nextBtn" data-i18n="next"></button>
+          <button type="button" class="nav-btn nav-ghost" id="restartBtn" data-i18n="start_over"></button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+<script>
+(function () {
+  const LS_KEY = 'webtion_installer_v3';
+  const RAW_INDEX_URL = 'https://raw.githubusercontent.com/judhi/webtion/refs/heads/main/index.php';
+
+  const I18N = {
+    en: {
+      unsupported_title: 'Unsupported Device',
+      unsupported_msg: 'Please open this page on a Windows 10/11 PC, Mac, or Linux computer on the same Wi-Fi network as your Pi-Star.',
+      step_names: ['Connect', 'Locator', 'BrandMeister', 'Download'],
+      step_of: (cur, total) => `Step ${cur} of ${total}`,
+
+      p1_title: 'Connect to Pi-Star',
+      p1_sub: 'Make sure this computer is on the same network as your Pi-Star.',
+      host_label: 'Pi-Star Host / IP',
+      user_label: 'SSH Username',
+      user_hint: 'Usually pi-star (some forks use root). Password is not stored.',
+      verify_prompt: 'Open your Pi-Star dashboard to verify the connection:',
+      open_dash: 'Open Pi-Star Dashboard',
+      confirm_dash: 'I can see my Pi-Star dashboard.',
+
+      p2_title: 'QTH Locator (Optional)',
+      p2_sub: 'Used to calculate distance and bearing.',
+      grid_label: 'Grid Square',
+      use_loc: 'Use My Location',
+      grid_valid: (g) => `Valid: ${g}`,
+      grid_invalid: 'Use a 4- or 6-character grid (e.g. LL75NB).',
+      grid_geo_denied: 'Location unavailable. Enter manually.',
+      grid_lookup_link: 'Look up grid square',
+
+      p3_title: 'BrandMeister API Key (Optional)',
+      p3_sub: 'Only needed for DMR DISCONNECT button.',
+      bm_label: 'API Key',
+      bm_placeholder: 'Paste API key (optional)',
+      show: 'Show',
+      hide: 'Hide',
+      bm_hint: 'Not saved in your browser.',
+      bm_guide_title: 'How to get a key:',
+      bm_step1: 'Sign in with your DMR account.',
+      bm_step2: 'Open API Keys and generate a token.',
+      bm_step3: 'Copy and paste it above.',
+
+      p4_title: 'Get Installable Package',
+      p4_sub: 'Download the installer script and run it once on this computer.',
+      sum_host: 'Host',
+      sum_user: 'SSH User',
+      sum_grid: 'Locator',
+      sum_bm: 'BM Key',
+      sum_skipped: 'Skipped',
+      sum_set: 'Provided',
+      open_browser: 'Open Webtion after install',
+      rec_tag: 'Recommended',
+      alt_tag: 'Other',
+      preview_label: 'Script Preview',
+      copy_btn: 'Copy',
+      status_dl: (f) => `Downloaded ${f}.`,
+      status_err: (m) => `Error: ${m}`,
+      status_copy_empty: 'Download a script first.',
+      status_copy_ok: 'Copied.',
+      note_win: '<strong>Windows:</strong> Double-click <code>install-webtion.bat</code>. Delete afterward if it contains an API key.',
+      note_unix: '<strong>Mac / Linux:</strong> Run <code>chmod +x install-webtion.sh && ./install-webtion.sh</code>. Delete afterward if it contains an API key.',
+
+      back: 'Back',
+      next: 'Next',
+      skip: 'Skip',
+      start_over: 'Start Over'
+    },
+    id: {
+      unsupported_title: 'Perangkat Tidak Didukung',
+      unsupported_msg: 'Silakan buka halaman ini di PC Windows 10/11, Mac, atau Linux pada jaringan Wi-Fi yang sama dengan Pi-Star Anda.',
+      step_names: ['Koneksi', 'Locator', 'BrandMeister', 'Unduh'],
+      step_of: (cur, total) => `Langkah ${cur} dari ${total}`,
+
+      p1_title: 'Hubungkan ke Pi-Star',
+      p1_sub: 'Pastikan komputer ini berada di jaringan yang sama dengan Pi-Star.',
+      host_label: 'Host / IP Pi-Star',
+      user_label: 'Username SSH',
+      user_hint: 'Biasanya pi-star (beberapa fork memakai root). Password tidak disimpan.',
+      verify_prompt: 'Buka dashboard Pi-Star untuk memastikan koneksi:',
+      open_dash: 'Buka Dashboard Pi-Star',
+      confirm_dash: 'Dashboard Pi-Star sudah tampil.',
+
+      p2_title: 'QTH Locator (Opsional)',
+      p2_sub: 'Digunakan untuk menghitung jarak dan arah.',
+      grid_label: 'Grid Square',
+      use_loc: 'Lokasi Saya',
+      grid_valid: (g) => `Valid: ${g}`,
+      grid_invalid: 'Gunakan grid 4 atau 6 karakter (contoh: LL75NB).',
+      grid_geo_denied: 'Lokasi tidak tersedia. Isi manual.',
+      grid_lookup_link: 'Cari grid square',
+
+      p3_title: 'API Key BrandMeister (Opsional)',
+      p3_sub: 'Hanya diperlukan untuk tombol DISCONNECT mode DMR.',
+      bm_label: 'API Key',
+      bm_placeholder: 'Tempel API key (opsional)',
+      show: 'Lihat',
+      hide: 'Tutup',
+      bm_hint: 'Tidak disimpan di browser.',
+      bm_guide_title: 'Cara mendapatkan key:',
+      bm_step1: 'Login dengan akun DMR Anda.',
+      bm_step2: 'Buka API Keys lalu buat token baru.',
+      bm_step3: 'Salin dan tempel di atas.',
+
+      p4_title: 'Paket Instalasi',
+      p4_sub: 'Unduh script installer lalu jalankan sekali di komputer ini.',
+      sum_host: 'Host',
+      sum_user: 'User SSH',
+      sum_grid: 'Locator',
+      sum_bm: 'Key BM',
+      sum_skipped: 'Dilewati',
+      sum_set: 'Diisi',
+      open_browser: 'Buka Webtion setelah instalasi',
+      rec_tag: 'Rekomendasi',
+      alt_tag: 'Lainnya',
+      preview_label: 'Pratinjau Script',
+      copy_btn: 'Salin',
+      status_dl: (f) => `Berhasil mengunduh ${f}.`,
+      status_err: (m) => `Error: ${m}`,
+      status_copy_empty: 'Unduh script terlebih dahulu.',
+      status_copy_ok: 'Disalin.',
+      note_win: '<strong>Windows:</strong> Klik dua kali <code>install-webtion.bat</code>. Hapus setelah selesai jika berisi API key.',
+      note_unix: '<strong>Mac / Linux:</strong> Jalankan <code>chmod +x install-webtion.sh && ./install-webtion.sh</code>. Hapus setelah selesai jika berisi API key.',
+
+      back: 'Kembali',
+      next: 'Lanjut',
+      skip: 'Lewati',
+      start_over: 'Ulangi'
+    }
+  };
+
+  function detectLang() {
+    const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+    return list.some(l => String(l).toLowerCase().startsWith('id')) ? 'id' : 'en';
+  }
+
+  function detectSupportedOS() {
+    const uaData = navigator.userAgentData && navigator.userAgentData.platform ? navigator.userAgentData.platform.toLowerCase() : '';
+    const ua = (navigator.userAgent || '').toLowerCase();
+    if (/android|iphone|ipad|ipod|windows phone|cros/.test(ua) || uaData.includes('android') || uaData.includes('ios') || uaData.includes('chrome os')) {
+      return 'unsupported';
+    }
+    if (uaData.includes('win') || ua.includes('windows')) {
+      if (ua.includes('windows nt 10.0') || ua.includes('win')) return 'windows';
+      return 'unsupported';
+    }
+    if (uaData.includes('mac') || ua.includes('macintosh') || ua.includes('mac os x')) return 'macos';
+    if (uaData.includes('linux') || ua.includes('linux')) return 'linux';
+    return 'unsupported';
+  }
+
+  const os = detectSupportedOS();
+
+  const defaults = {
+    lang: detectLang(),
+    step: 1,
+    host: 'pi-star.local',
+    user: 'pi-star',
+    grid: '',
+    openBrowser: true,
+    dashboardOpened: false,
+    dashboardConfirmed: false
+  };
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+      return Object.assign({}, defaults, saved, {
+        step: Math.min(4, Math.max(1, parseInt(saved.step, 10) || 1)),
+        lang: saved.lang === 'id' || saved.lang === 'en' ? saved.lang : defaults.lang
+      });
+    } catch {
+      return Object.assign({}, defaults);
+    }
+  }
+
+  const state = loadState();
+  function saveState() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        lang: state.lang,
+        step: state.step,
+        host: state.host,
+        user: state.user,
+        grid: state.grid,
+        openBrowser: state.openBrowser,
+        dashboardOpened: state.dashboardOpened,
+        dashboardConfirmed: state.dashboardConfirmed
+      }));
+    } catch {}
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const t = () => I18N[state.lang] || I18N.en;
+
+  function normalizeHost(raw) {
+    return String(raw || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').trim() || 'pi-star.local';
+  }
+
+  function latLonToGrid(lat, lon) {
+    const L = lon + 180, A = lat + 90;
+    return (
+      String.fromCharCode(65 + Math.floor(L / 20)) +
+      String.fromCharCode(65 + Math.floor(A / 10)) +
+      Math.floor((L % 20) / 2) +
+      Math.floor(A % 10) +
+      String.fromCharCode(97 + Math.floor(((L % 2) / 2) * 24)) +
+      String.fromCharCode(97 + Math.floor((A % 1) * 24))
+    ).toUpperCase();
+  }
+
+  function updateGridFeedback() {
+    const tr = t();
+    const g = ($('grid').value || '').trim().toUpperCase();
+    const el = $('gridStatus');
+    if (!g) { el.textContent = ''; el.className = 'hint'; return; }
+    if (/^[A-R]{2}[0-9]{2}([A-X]{2})?$/.test(g)) {
+      el.textContent = tr.grid_valid(g);
+      el.className = 'hint ok';
+    } else {
+      el.textContent = tr.grid_invalid;
+      el.className = 'hint warn';
+    }
+  }
+
+  function updateDashLink() {
+    $('openDashBtn').href = `http://${normalizeHost($('host').value)}/`;
+  }
+
+  function updateStep1Gate() {
+    const cb = $('dashboardConfirmed');
+    cb.disabled = !state.dashboardOpened;
+    $('confirmLabel').classList.toggle('disabled', !state.dashboardOpened);
+    cb.checked = state.dashboardOpened && state.dashboardConfirmed;
+    $('nextBtn').disabled = state.step === 1 && !(state.dashboardOpened && state.dashboardConfirmed);
+  }
+
+  function updateOsUi() {
+    const tr = t();
+    const recKind = os === 'windows' ? 'bat' : 'sh';
+    $('dlBat').classList.toggle('recommended', recKind === 'bat');
+    $('dlSh').classList.toggle('recommended', recKind === 'sh');
+    $('tagBat').textContent = recKind === 'bat' ? tr.rec_tag : tr.alt_tag;
+    $('tagSh').textContent = recKind === 'sh' ? tr.rec_tag : tr.alt_tag;
+    $('runNote').innerHTML = os === 'windows' ? tr.note_win : tr.note_unix;
+  }
+
+  function updateSummary() {
+    const tr = t();
+    const bmKey = ($('bmKey').value || '').replace(/\s+/g, '');
+    $('sumHost').textContent = normalizeHost(state.host);
+    $('sumUser').textContent = (state.user || '').trim() || 'pi-star';
+    $('sumGrid').textContent = (state.grid || '').trim().toUpperCase() || tr.sum_skipped;
+    $('sumBm').textContent = bmKey ? tr.sum_set : tr.sum_skipped;
+  }
+
+  function applyI18n() {
+    const tr = t();
+    document.documentElement.lang = state.lang;
+    $('langEn').classList.toggle('active', state.lang === 'en');
+    $('langId').classList.toggle('active', state.lang === 'id');
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (typeof tr[key] === 'string') el.textContent = tr[key];
+    });
+    $('bmKey').placeholder = tr.bm_placeholder;
+    $('toggleBmKey').textContent = $('bmKey').type === 'password' ? tr.show : tr.hide;
+    $('stepLabel').textContent = tr.step_of(state.step, 4);
+    $('stepName').textContent = tr.step_names[state.step - 1] || '';
+    $('progressFill').style.width = `${(state.step / 4) * 100}%`;
+    updateGridFeedback();
+    updateStep1Gate();
+    updateOsUi();
+    updateSummary();
+  }
+
+  function renderStep() {
+    if (state.step > 1 && !(state.dashboardOpened && state.dashboardConfirmed)) {
+      state.step = 1;
+      saveState();
+    }
+    for (let i = 1; i <= 4; i++) {
+      $(`page${i}`).classList.toggle('active', i === state.step);
+    }
+    $('backBtn').style.visibility = state.step === 1 ? 'hidden' : 'visible';
+    $('skipBtn').style.display = (state.step === 2 || state.step === 3) ? 'inline-block' : 'none';
+    $('nextBtn').style.display = state.step < 4 ? 'inline-block' : 'none';
+    $('restartBtn').style.display = state.step === 4 ? 'inline-block' : 'none';
+    applyI18n();
+  }
+
+  if (os === 'unsupported') {
+    $('osBlock').classList.add('active');
+    $('wizardWrap').classList.add('hidden');
+    $('stepStrip').style.display = 'none';
+  } else {
+    $('host').value = state.host;
+    $('user').value = state.user;
+    $('grid').value = state.grid;
+    $('openBrowser').checked = !!state.openBrowser;
+    updateDashLink();
+    renderStep();
+  }
+  applyI18n();
+
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.lang = btn.getAttribute('data-lang');
+      saveState();
+      applyI18n();
+    });
+  });
+
+  if (os === 'unsupported') return;
+
+  $('host').addEventListener('input', () => {
+    const newHost = normalizeHost($('host').value);
+    if (newHost !== state.host) {
+      state.host = newHost;
+      state.dashboardOpened = false;
+      state.dashboardConfirmed = false;
+      saveState();
+      updateDashLink();
+      updateStep1Gate();
+    }
+  });
+  $('user').addEventListener('input', () => { state.user = $('user').value; saveState(); });
+  $('openDashBtn').addEventListener('click', () => {
+    state.host = normalizeHost($('host').value);
+    state.dashboardOpened = true;
+    saveState();
+    updateDashLink();
+    updateStep1Gate();
+  });
+  $('dashboardConfirmed').addEventListener('change', () => {
+    state.dashboardConfirmed = $('dashboardConfirmed').checked;
+    saveState();
+    updateStep1Gate();
+  });
+
+  $('grid').addEventListener('input', () => {
+    state.grid = $('grid').value.toUpperCase();
+    $('grid').value = state.grid;
+    saveState();
+    updateGridFeedback();
+  });
+  $('geoBtn').addEventListener('click', () => {
+    const tr = t();
+    if (!navigator.geolocation) {
+      $('gridStatus').textContent = tr.grid_geo_denied;
+      $('gridStatus').className = 'hint warn';
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        state.grid = latLonToGrid(pos.coords.latitude, pos.coords.longitude);
+        $('grid').value = state.grid;
+        saveState();
+        updateGridFeedback();
+      },
+      () => {
+        $('gridStatus').textContent = tr.grid_geo_denied;
+        $('gridStatus').className = 'hint warn';
+      },
+      { timeout: 8000 }
+    );
+  });
+
+  $('toggleBmKey').addEventListener('click', () => {
+    const inp = $('bmKey');
+    const isPw = inp.type === 'password';
+    inp.type = isPw ? 'text' : 'password';
+    $('toggleBmKey').textContent = isPw ? t().hide : t().show;
+  });
+
+  $('openBrowser').addEventListener('change', () => { state.openBrowser = $('openBrowser').checked; saveState(); });
+
+  $('backBtn').addEventListener('click', () => { if (state.step > 1) { state.step--; saveState(); renderStep(); } });
+  $('nextBtn').addEventListener('click', () => {
+    if (state.step === 1 && !(state.dashboardOpened && state.dashboardConfirmed)) return;
+    if (state.step < 4) { state.step++; saveState(); renderStep(); }
+  });
+  $('skipBtn').addEventListener('click', () => {
+    if (state.step === 2) { state.grid = ''; $('grid').value = ''; saveState(); }
+    if (state.step === 3) { $('bmKey').value = ''; }
+    if (state.step < 4) { state.step++; saveState(); renderStep(); }
+  });
+  $('restartBtn').addEventListener('click', () => { state.step = 1; saveState(); renderStep(); });
+
+  function shEscape(str) { return String(str || '').replace(/'/g, "'\\''"); }
+  function psEscape(str) { return String(str || '').replace(/'/g, "''"); }
+  function bytesToBase64(bytes) {
+    const chunkSize = 0x8000;
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(binary);
+  }
+  function utf8ToBase64(str) { return bytesToBase64(new TextEncoder().encode(String(str || ''))); }
+  function utf16LeBase64(str) {
+    const bytes = new Uint8Array(str.length * 2);
+    for (let i = 0; i < str.length; i++) {
+      const code = str.charCodeAt(i) & 0xffff;
+      bytes[i * 2] = code & 0xff;
+      bytes[i * 2 + 1] = code >>> 8;
+    }
+    return bytesToBase64(bytes);
+  }
+
+  function getConfig() {
+    return {
+      host: normalizeHost(state.host),
+      user: (state.user || '').trim() || 'pi-star',
+      grid: (state.grid || '').trim().toUpperCase(),
+      bmKey: ($('bmKey').value || '').replace(/\s+/g, ''),
+      openBrowser: !!state.openBrowser,
+      rawIndexUrl: RAW_INDEX_URL
+    };
+  }
+
+  function buildRemoteScript(cfg) {
+    const url = `http://${cfg.host}/webtion/`;
+    const lines = [
+      'set -e',
+      'sudo mount -o remount,rw /',
+      'sudo mount -o remount,rw /boot 2>/dev/null || true',
+      'sudo mkdir -p /var/www/dashboard/webtion/',
+      'cd /var/www/dashboard/webtion/',
+      `sudo wget -q '${shEscape(cfg.rawIndexUrl)}' -O index.php`,
+      'if [ -s index.php ]; then',
+      '  sudo chmod 644 index.php'
+    ];
+    if (cfg.bmKey) {
+      lines.push(`  printf '%s' '${shEscape(utf8ToBase64(cfg.bmKey))}' | base64 -d | sudo tee api.key >/dev/null`);
+      lines.push('  sudo chown www-data:www-data api.key');
+      lines.push('  sudo chmod 600 api.key');
+    }
+    lines.push(
+      '  ls -lh index.php',
+      `  echo "WEBTION_URL=${shEscape(url)}"`,
+      'else',
+      '  echo "ERROR: index.php was not downloaded or is empty." >&2',
+      '  exit 1',
+      'fi',
+      'sudo mount -o remount,ro / 2>/dev/null || true',
+      'sudo mount -o remount,ro /boot 2>/dev/null || true'
+    );
+    return lines.join('\n');
+  }
+
+  function buildSh(cfg) {
+    const url = `http://${cfg.host}/webtion/`;
+    return `#!/usr/bin/env bash
+set -euo pipefail
+if ! command -v ssh >/dev/null 2>&1; then
+  echo "ERROR: OpenSSH (ssh) is not installed." >&2
+  exit 1
+fi
+HOST='${shEscape(cfg.host)}'
+USER='${shEscape(cfg.user)}'
+GRID='${shEscape(cfg.grid)}'
+URL='${shEscape(url)}'
+echo "==> Installing Webtion on $USER@$HOST..."
+ssh "$USER@$HOST" 'bash -s' <<'EOF'
+${buildRemoteScript(cfg)}
+EOF
+echo "==> Done: $URL"
+${cfg.openBrowser ? `if command -v open >/dev/null 2>&1; then open "$URL"; elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$URL" >/dev/null 2>&1 || true; fi` : ''}
+`;
+  }
+
+  function buildPs1(cfg) {
+    const url = `http://${cfg.host}/webtion/`;
+    return `$ErrorActionPreference = "Stop"
+if (-not (Get-Command ssh -ErrorAction SilentlyContinue)) {
+  Write-Host "ERROR: OpenSSH Client (ssh) not found." -ForegroundColor Red
+  exit 1
+}
+$HostName = '${psEscape(cfg.host)}'
+$User     = '${psEscape(cfg.user)}'
+$Url      = '${psEscape(url)}'
+$RemoteScript = @'
+${buildRemoteScript(cfg).replace(/\r?\n/g, '\n')}
+'@
+Write-Host "==> Installing Webtion on $User@$HostName..."
+$RemoteScript | ssh "$User@$HostName" "bash -s"
+if ($LASTEXITCODE -ne 0) { throw "SSH failed ($LASTEXITCODE)" }
+Write-Host "==> Done: $Url"
+${cfg.openBrowser ? 'Start-Process $Url' : ''}
+`;
+  }
+
+  function buildBat(ps1) {
+    return [
+      '@echo off',
+      'title Webtion Installer by A65IV',
+      `powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${utf16LeBase64(ps1)}`,
+      'pause',
+      ''
+    ].join('\r\n');
+  }
+
+  function setStatus(msg, isErr = false) {
+    const el = $('status');
+    el.textContent = msg;
+    el.className = isErr ? 'status err' : 'status';
+  }
+
+  function download(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+  }
+
+  function generate(kind) {
+    const tr = t();
+    try {
+      const cfg = getConfig();
+      let filename = '', content = '', mime = 'text/plain;charset=utf-8';
+      if (kind === 'bat') { filename = 'install-webtion.bat'; content = buildBat(buildPs1(cfg)); }
+      else { filename = 'install-webtion.sh'; content = buildSh(cfg); mime = 'text/x-shellscript;charset=utf-8'; }
+      $('previewLabel').textContent = `${tr.preview_label} (${filename})`;
+      $('preview').value = content;
+      download(filename, content, mime);
+      setStatus(tr.status_dl(filename));
+    } catch (err) {
+      setStatus(tr.status_err(err && err.message ? err.message : String(err)), true);
+    }
+  }
+
+  $('dlBat').addEventListener('click', () => generate('bat'));
+  $('dlSh').addEventListener('click', () => generate('sh'));
+
+  $('copyBtn').addEventListener('click', async () => {
+    const tr = t();
+    const ta = $('preview');
+    if (!ta.value) { setStatus(tr.status_copy_empty, true); return; }
+    try { await navigator.clipboard.writeText(ta.value); setStatus(tr.status_copy_ok); }
+    catch { ta.select(); document.execCommand('copy'); setStatus(tr.status_copy_ok); }
+  });
+})();
+</script>
+</body>
+</html>
