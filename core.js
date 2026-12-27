@@ -124,25 +124,41 @@
     return min < 60 ? `${min}m` : `${Math.floor(min / 60)}h`;
   }
 
-  function normalizeHistoryItem(item) {
+  function sanitizeHistoricalEntry(item, allowLive = false) {
     if (!item || typeof item !== 'object') return null;
     const mode = String(item.mode || 'DMR').trim().toUpperCase();
     const call = String(item.call || '').trim().toUpperCase();
     const tg = String(item.tg || '—').trim();
     const rawTime = String(item.rawTime || '').trim();
+    if (!call || call === '—') return null;
+
+    const isLive = Boolean(allowLive && item.isLive);
+    const rawMetrics = String(item.metrics || '').trim();
+    const rawDur = String(item.dur || '').trim();
+
+    const metrics = isLive
+      ? (rawMetrics || 'LIVE')
+      : (rawMetrics === 'LIVE' || /^tx$/i.test(rawMetrics) ? '' : rawMetrics);
+
+    const dur = isLive
+      ? (rawDur || 'TX')
+      : (!rawDur || /^tx$/i.test(rawDur) ? '—' : rawDur);
+
+    const ts = Number(item.ts) || 0;
     const key = item.key || `${mode}|${rawTime}|${call}|${tg}`;
+
     return {
       key,
       rawTime,
-      ts: Number(item.ts) || 0,
-      isLive: Boolean(item.isLive),
+      ts,
+      isLive,
       mode,
       call,
       iso: item.iso || 'un',
       name: item.name || '',
       tg,
-      metrics: item.metrics || '',
-      dur: item.dur || 'TX',
+      metrics,
+      dur,
       ago: fmtCompactAgo(rawTime)
     };
   }
@@ -153,27 +169,28 @@
       freshRows.filter(r => r && r.isLive).map(r => r.key)
     );
 
-    // Seed from existing cache, clearing any stale isLive flag from prior sessions
+    // Seed from cache with LIVE / TX stripped so past QSOs never look active
     for (const raw of historyCache) {
-      const item = normalizeHistoryItem(raw);
-      if (!item || !item.key) continue;
-      map.set(item.key, { ...item, isLive: false });
+      const item = sanitizeHistoricalEntry(raw, false);
+      if (!item) continue;
+      map.set(item.key, item);
     }
 
-    // Upsert fresh rows; remove matching LIVE placeholder when a QSO finishes
+    // Upsert current poll rows; drop matching prior LIVE placeholders when finished
     for (const raw of freshRows) {
-      const item = normalizeHistoryItem(raw);
-      if (!item || !item.key) continue;
+      const isCurrentlyLive = Boolean(raw && raw.isLive);
+      const item = sanitizeHistoricalEntry(raw, isCurrentlyLive);
+      if (!item) continue;
 
       if (!item.isLive) {
         for (const [k, existing] of map.entries()) {
-          if (
-            existing.isLive &&
+          const sameQso =
             existing.mode === item.mode &&
             existing.call === item.call &&
             existing.tg === item.tg &&
-            Math.abs((item.ts || 0) - (existing.ts || 0)) < 120000
-          ) {
+            Math.abs((item.ts || 0) - (existing.ts || 0)) < 180000;
+
+          if (sameQso && (existing.isLive || existing.metrics === 'LIVE' || existing.dur === 'TX')) {
             map.delete(k);
           }
         }
@@ -186,17 +203,16 @@
       .sort((a, b) => (b.ts || 0) - (a.ts || 0))
       .slice(0, MAX_HISTORY);
 
-    // Persist without sticky isLive flags so reloads never show phantom LIVE rows
-    historyCache = sorted.map(item => ({ ...item, isLive: false }));
+    // Persist strictly completed/sanitized rows (no LIVE status or TX placeholder)
+    historyCache = sorted.map(item => sanitizeHistoricalEntry(item, false)).filter(Boolean);
     try {
       localStorage.setItem(LS_HISTORY, JSON.stringify(historyCache));
     } catch {}
 
-    return sorted.map(item => ({
-      ...item,
-      isLive: activeKeys.has(item.key) && item.isLive,
-      ago: fmtCompactAgo(item.rawTime || '')
-    }));
+    return sorted.map(item => {
+      const stillLive = activeKeys.has(item.key) && item.isLive;
+      return sanitizeHistoricalEntry(item, stillLive);
+    }).filter(Boolean);
   }
 
   function wmoToIcon(code, isDay) {
@@ -352,11 +368,12 @@
         const rawBer  = (!merged && td[7]) ? td[7].replace(/\s+/g, '') : '';
         const lossVal = rawLoss ? (rawLoss.endsWith('%') ? rawLoss : rawLoss + '%') : '';
         const berVal  = rawBer  ? (rawBer.endsWith('%')  ? rawBer  : rawBer + '%')  : '';
+        const isLive = i === 0 && state.isTx;
         const metrics = (berVal || lossVal)
           ? `B${berVal || '0.0%'} L${lossVal || '0.0%'}`
-          : (merged || (i === 0 && state.isTx) ? 'LIVE' : '');
+          : (isLive || merged ? 'LIVE' : '');
         const tgFormatted = formatTg(td[3] || '');
-        const isLive = i === 0 && state.isTx;
+        const parsedDur = td[5] && !/tx|listening/i.test(td[5]) ? td[5] : (isLive ? 'TX' : '—');
 
         const tm = rawTime.match(/(\d{2}):(\d{2}):(\d{2})/);
         let ts = Date.now() - i * 1000;
@@ -364,7 +381,7 @@
           const d = new Date(now);
           d.setHours(parseInt(tm[1], 10), parseInt(tm[2], 10), parseInt(tm[3], 10), 0);
           if (d.getTime() > now.getTime() + 60000) d.setDate(d.getDate() - 1);
-          ts = d.getTime() - i; // preserve table order within the same second
+          ts = d.getTime() - i;
         }
 
         return {
@@ -378,7 +395,7 @@
           name: rCached.name || '',
           tg: tgFormatted,
           metrics,
-          dur: td[5] && !/tx|listening/i.test(td[5]) ? td[5] : 'TX',
+          dur: parsedDur,
           ago: fmtCompactAgo(rawTime)
         };
       });
@@ -669,10 +686,9 @@
   (async () => {
     if (historyCache.length) {
       state.history = historyCache
-        .map(normalizeHistoryItem)
+        .map(item => sanitizeHistoricalEntry(item, false))
         .filter(Boolean)
-        .slice(0, MAX_HISTORY)
-        .map(item => ({ ...item, isLive: false }));
+        .slice(0, MAX_HISTORY);
     }
     await fetchDataJson(false);
     refreshDropdown();
