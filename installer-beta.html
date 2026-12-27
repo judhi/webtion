@@ -143,7 +143,7 @@
   }
   textarea {
     width: 100%;
-    height: 150px;
+    height: 170px;
     padding: 10px;
     border-radius: 8px;
     border: 1px solid rgba(148, 163, 184, 0.24);
@@ -172,7 +172,7 @@
   <div class="card">
     <h1>((<span>•</span>)) Webtion Installer</h1>
     <p class="sub">
-      Runs 100% locally in your browser. Generates a script that SSHs into Pi-Star and installs <code>index.php</code> directly with <code>rpi-rw</code> and <code>wget</code>.
+      Runs 100% locally in your browser. Generates a script that SSHs into Pi-Star and installs <code>index.php</code> directly using <code>mount -o remount,rw</code> and <code>wget</code>.
     </p>
 
     <label for="host">Pi-Star Host / IP</label>
@@ -248,26 +248,34 @@ function buildRemoteScript() {
   const { host, bmKey, rawIndexUrl } = getConfig();
   const url = `http://${host}/webtion/`;
 
-  const keyBlock = bmKey
-    ? `printf '%s\\n' '${shEscape(bmKey)}' | sudo tee api.key >/dev/null\nsudo chmod 600 api.key\n`
-    : '';
-
-  return [
+  const lines = [
     'set -e',
-    'rpi-rw',
+    'sudo mount -o remount,rw /',
+    'sudo mount -o remount,rw /boot 2>/dev/null || true',
     'sudo mkdir -p /var/www/dashboard/webtion/',
     'cd /var/www/dashboard/webtion/',
     `sudo wget -q '${shEscape(rawIndexUrl)}' -O index.php`,
     'if [ -s index.php ]; then',
-    '  sudo chmod 644 index.php',
-    keyBlock.trimEnd(),
+    '  sudo chmod 644 index.php'
+  ];
+
+  if (bmKey) {
+    lines.push(`  printf '%s\\n' '${shEscape(bmKey)}' | sudo tee api.key >/dev/null`);
+    lines.push('  sudo chmod 600 api.key');
+  }
+
+  lines.push(
     '  ls -lh index.php',
     `  echo "WEBTION_URL=${shEscape(url)}"`,
     'else',
     '  echo "ERROR: index.php was not downloaded or is empty." >&2',
     '  exit 1',
-    'fi'
-  ].filter(Boolean).join('\n');
+    'fi',
+    'sudo mount -o remount,ro / 2>/dev/null || true',
+    'sudo mount -o remount,ro /boot 2>/dev/null || true'
+  );
+
+  return lines.join('\n');
 }
 
 function buildSh() {
