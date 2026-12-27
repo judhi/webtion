@@ -163,57 +163,78 @@
     };
   }
 
-  function mergeHistory(freshRows) {
-    const map = new Map();
-    const activeKeys = new Set(
-      freshRows.filter(r => r && r.isLive).map(r => r.key)
-    );
+  function isPlaceholderEntry(item) {
+  if (!item) return true;
+  const noMetrics = !String(item.metrics || '').trim();
+  const dur = String(item.dur || '').trim();
+  const noDur = !dur || dur === '—' || /^tx$/i.test(dur);
+  return Boolean(item.isLive || (noMetrics && noDur));
+}
 
-    // Seed from cache with LIVE / TX stripped so past QSOs never look active
-    for (const raw of historyCache) {
-      const item = sanitizeHistoricalEntry(raw, false);
-      if (!item) continue;
-      map.set(item.key, item);
-    }
+function mergeHistory(freshRows) {
+  const map = new Map();
+  const activeKeys = new Set(
+    freshRows.filter(r => r && r.isLive).map(r => r.key)
+  );
 
-    // Upsert current poll rows; drop matching prior LIVE placeholders when finished
-    for (const raw of freshRows) {
-      const isCurrentlyLive = Boolean(raw && raw.isLive);
-      const item = sanitizeHistoricalEntry(raw, isCurrentlyLive);
-      if (!item) continue;
-
-      if (!item.isLive) {
-        for (const [k, existing] of map.entries()) {
-          const sameQso =
-            existing.mode === item.mode &&
-            existing.call === item.call &&
-            existing.tg === item.tg &&
-            Math.abs((item.ts || 0) - (existing.ts || 0)) < 180000;
-
-          if (sameQso && (existing.isLive || existing.metrics === 'LIVE' || existing.dur === 'TX')) {
-            map.delete(k);
-          }
-        }
-      }
-
-      map.set(item.key, item);
-    }
-
-    const sorted = Array.from(map.values())
-      .sort((a, b) => (b.ts || 0) - (a.ts || 0))
-      .slice(0, MAX_HISTORY);
-
-    // Persist strictly completed/sanitized rows (no LIVE status or TX placeholder)
-    historyCache = sorted.map(item => sanitizeHistoricalEntry(item, false)).filter(Boolean);
-    try {
-      localStorage.setItem(LS_HISTORY, JSON.stringify(historyCache));
-    } catch {}
-
-    return sorted.map(item => {
-      const stillLive = activeKeys.has(item.key) && item.isLive;
-      return sanitizeHistoricalEntry(item, stillLive);
-    }).filter(Boolean);
+  for (const raw of historyCache) {
+    const item = sanitizeHistoricalEntry(raw, false);
+    if (!item) continue;
+    map.set(item.key, item);
   }
+
+  for (const raw of freshRows) {
+    const isCurrentlyLive = Boolean(raw && raw.isLive);
+    const item = sanitizeHistoricalEntry(raw, isCurrentlyLive);
+    if (!item) continue;
+
+    // Remove duplicate/placeholder rows for the same call+mode+TG within ~3 minutes
+    for (const [k, existing] of Array.from(map.entries())) {
+      if (k === item.key) continue;
+      const sameTalk =
+        existing.mode === item.mode &&
+        existing.call === item.call &&
+        existing.tg === item.tg &&
+        Math.abs((item.ts || 0) - (existing.ts || 0)) < 180000;
+
+      if (!sameTalk) continue;
+
+      const existingIsPlaceholder = isPlaceholderEntry(existing);
+      const itemIsPlaceholder = isPlaceholderEntry(item);
+
+      // Prefer the completed/metric-bearing row over a blank or LIVE placeholder
+      if (!itemIsPlaceholder && existingIsPlaceholder) {
+        map.delete(k);
+      } else if (!item.isLive && existing.isLive) {
+        map.delete(k);
+      } else if (existing.rawTime === item.rawTime) {
+        map.delete(k);
+      }
+    }
+
+    // If an identical key already exists and the new one is a blank placeholder, keep the richer one
+    const prevSameKey = map.get(item.key);
+    if (prevSameKey && !isPlaceholderEntry(prevSameKey) && isPlaceholderEntry(item) && !item.isLive) {
+      continue;
+    }
+
+    map.set(item.key, item);
+  }
+
+  const sorted = Array.from(map.values())
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+    .slice(0, MAX_HISTORY);
+
+  historyCache = sorted.map(item => sanitizeHistoricalEntry(item, false)).filter(Boolean);
+  try {
+    localStorage.setItem(LS_HISTORY, JSON.stringify(historyCache));
+  } catch {}
+
+  return sorted.map(item => {
+    const stillLive = activeKeys.has(item.key) && item.isLive;
+    return sanitizeHistoricalEntry(item, stillLive);
+  }).filter(Boolean);
+}
 
   function wmoToIcon(code, isDay) {
     if (code === 0) return isDay ? '☀️' : '🌙';
