@@ -50,15 +50,71 @@
     color: var(--muted);
     line-height: 1.45;
   }
+  .field-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 14px 0 6px;
+    position: relative;
+  }
   label {
-    display: block;
+    display: inline-block;
     font-size: 0.74rem;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: #cbd5e1;
-    margin: 14px 0 6px;
+    margin: 0;
   }
+  .info-btn {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--cyan);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .info-btn:hover, .info-btn[aria-expanded="true"] {
+    background: var(--cyan);
+    color: #04101f;
+  }
+  .popover {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: calc(100% + 6px);
+    z-index: 20;
+    width: min(360px, 86vw);
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #061020;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+    color: #e2e8f0;
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+  .popover.open { display: block; }
+  .popover a {
+    color: var(--cyan);
+    text-decoration: underline;
+    word-break: break-word;
+  }
+  .popover ol {
+    margin: 6px 0 0;
+    padding-left: 18px;
+  }
+  .popover li { margin-bottom: 4px; }
+  .popover li:last-child { margin-bottom: 0; }
   input[type="text"], input[type="password"] {
     width: 100%;
     padding: 10px 12px;
@@ -175,19 +231,51 @@
       Runs 100% locally in your browser. Generates a script that SSHs into Pi-Star and installs <code>index.php</code> directly using <code>mount -o remount,rw</code> and <code>wget</code>.
     </p>
 
-    <label for="host">Pi-Star Host / IP</label>
+    <div class="field-head">
+      <label for="host">Pi-Star Host / IP</label>
+    </div>
     <input type="text" id="host" value="pi-star.local" placeholder="pi-star.local or 192.168.1.50">
 
-    <label for="user">SSH Username</label>
+    <div class="field-head">
+      <label for="user">SSH Username</label>
+      <button type="button" class="info-btn" data-pop="pop-user" aria-expanded="false" aria-label="SSH Username info">?</button>
+      <div class="popover" id="pop-user">
+        Our installer never asks for your MMDVM password or stores it. You will enter it locally later when your Pi-Star prompts for it.
+      </div>
+    </div>
     <input type="text" id="user" value="pi-star" placeholder="pi-star">
 
-    <label for="grid">Home Maidenhead Grid (Optional)</label>
+    <div class="field-head">
+      <label for="grid">QTH Locator (Optional)</label>
+      <button type="button" class="info-btn" data-pop="pop-grid" aria-expanded="false" aria-label="QTH Locator info">?</button>
+      <div class="popover" id="pop-grid">
+        Maidenhead grid square for distance and bearing calculations. Need to look yours up? Check
+        <a href="https://www.levinecentral.com/ham/grid_square.php" target="_blank" rel="noopener noreferrer">Grid Square Locator</a>.
+      </div>
+    </div>
     <input type="text" id="grid" value="LL75NB" placeholder="LL75NB">
 
-    <label for="baseUrl">GitHub Pages Base URL</label>
+    <div class="field-head">
+      <label for="baseUrl">GitHub Pages Base URL</label>
+      <button type="button" class="info-btn" data-pop="pop-url" aria-expanded="false" aria-label="GitHub Pages Base URL info">?</button>
+      <div class="popover" id="pop-url">
+        Don't change this unless you know what you are doing (for example, pointing to your own fork of Webtion).
+      </div>
+    </div>
     <input type="text" id="baseUrl" value="https://judhi.github.io/webtion/">
 
-    <label for="bmKey">BrandMeister API Key (Optional)</label>
+    <div class="field-head">
+      <label for="bmKey">BrandMeister API Key (Optional)</label>
+      <button type="button" class="info-btn" data-pop="pop-bm" aria-expanded="false" aria-label="BrandMeister API Key info">?</button>
+      <div class="popover" id="pop-bm">
+        How to obtain a BrandMeister API key:
+        <ol>
+          <li>Sign in to your <a href="https://hose.brandmeister.network/" target="_blank" rel="noopener noreferrer">BrandMeister SelfCare / API</a> account.</li>
+          <li>Open <strong>API Keys</strong> (or profile security settings) and generate a new token.</li>
+          <li>Copy and paste it here so the <strong>DISCONNECT</strong> button can drop active calls.</li>
+        </ol>
+      </div>
+    </div>
     <input type="password" id="bmKey" placeholder="Paste key to write api.key on Pi-Star">
     <div class="hint">Written to <code>/var/www/dashboard/webtion/api.key</code> if provided.</div>
 
@@ -220,6 +308,33 @@
   </div>
 
 <script>
+function closePopovers() {
+  document.querySelectorAll('.popover.open').forEach(p => p.classList.remove('open'));
+  document.querySelectorAll('.info-btn[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+}
+
+document.querySelectorAll('.info-btn').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const id = btn.getAttribute('data-pop');
+    const pop = document.getElementById(id);
+    const isOpen = pop && pop.classList.contains('open');
+    closePopovers();
+    if (pop && !isOpen) {
+      pop.classList.add('open');
+      btn.setAttribute('aria-expanded', 'true');
+    }
+  });
+});
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.field-head')) closePopovers();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closePopovers();
+});
+
 function getConfig() {
   const host = (document.getElementById('host').value || '').trim() || 'pi-star.local';
   const user = (document.getElementById('user').value || '').trim() || 'pi-star';
@@ -300,7 +415,7 @@ EOF
 echo ""
 echo "==> Verified! Webtion is ready at: $URL"
 if [[ -n "$GRID" ]]; then
-  echo "    Tip: Open Webtion Settings (gear icon) and set Home Grid to $GRID."
+  echo "    Tip: Open Webtion Settings (gear icon) and set QTH Locator to $GRID."
 fi
 ${openBrowser ? `if command -v open >/dev/null 2>&1; then
   open "$URL"
@@ -336,7 +451,7 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host ""
 Write-Host "==> Verified! Webtion is ready at: $Url" -ForegroundColor Green
 if ($Grid) {
-  Write-Host "    Tip: Open Webtion Settings (gear icon) and set Home Grid to $Grid." -ForegroundColor Gray
+  Write-Host "    Tip: Open Webtion Settings (gear icon) and set QTH Locator to $Grid." -ForegroundColor Gray
 }
 ${openBrowser ? 'Start-Process $Url' : ''}
 `;
