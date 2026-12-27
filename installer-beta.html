@@ -138,7 +138,7 @@
   <div class="card">
     <h1>((<span>•</span>)) Webtion Installer</h1>
     <p class="sub">
-      Runs 100% locally in your browser. Nothing is uploaded — it generates a ready-to-run Windows or Mac/Linux installer script with your settings baked in.
+      Runs 100% locally in your browser. Generates a script that SSHs into Pi-Star and installs <code>index.php</code> directly with <code>rpi-rw</code> and <code>wget</code>.
     </p>
 
     <label for="host">Pi-Star Host / IP</label>
@@ -154,8 +154,8 @@
     <input type="text" id="baseUrl" value="https://judhi.github.io/webtion/">
 
     <label for="bmKey">BrandMeister API Key (Optional)</label>
-    <input type="password" id="bmKey" placeholder="Paste key to enable DISCONNECT button">
-    <div class="hint">Stored only in the downloaded script and written to <code>api.key</code> on your Pi-Star.</div>
+    <input type="password" id="bmKey" placeholder="Paste key to write api.key on Pi-Star">
+    <div class="hint">Written to <code>/var/www/dashboard/webtion/api.key</code> if provided.</div>
 
     <label class="check">
       <input type="checkbox" id="openBrowser" checked>
@@ -171,8 +171,8 @@
     <div class="ok" id="status"></div>
 
     <div class="note">
-      <strong>Windows:</strong> Double-click <code>install-webtion.bat</code> (single SSH login).<br>
-      <strong>Mac / Linux:</strong> Run <code>chmod +x install-webtion.sh && ./install-webtion.sh</code> in Terminal.<br>
+      <strong>Windows:</strong> Double-click <code>install-webtion.bat</code>.<br>
+      <strong>Mac / Linux:</strong> Run <code>chmod +x install-webtion.sh && ./install-webtion.sh</code>.<br>
       <em>Delete the script afterward if it contains your API key.</em>
     </div>
   </div>
@@ -194,59 +194,96 @@ function getConfig() {
   return { host, user, grid, baseUrl, bmKey, openBrowser, rawIndexUrl };
 }
 
-function psEscape(str) {
-  return String(str || '').replace(/'/g, "''");
-}
-
 function shEscape(str) {
   return String(str || '').replace(/'/g, "'\\''");
 }
 
-function buildPs1() {
-  const { host, user, grid, bmKey, openBrowser, rawIndexUrl } = getConfig();
+function psEscape(str) {
+  return String(str || '').replace(/'/g, "''");
+}
 
-  return `# Webtion v3.0 — Windows PC Installer (single SSH session)
+function buildRemoteScript() {
+  const { host, grid, bmKey, rawIndexUrl } = getConfig();
+  const url = `http://${host}/webtion/`;
+
+  const keyBlock = bmKey
+    ? `printf '%s\\n' '${shEscape(bmKey)}' | sudo tee api.key >/dev/null\nsudo chmod 600 api.key\n`
+    : '';
+
+  return `set -e
+rpi-rw
+sudo mkdir -p /var/www/dashboard/webtion/
+cd /var/www/dashboard/webtion/
+sudo wget -q '${shEscape(rawIndexUrl)}' -O index.php
+if [ -s index.php ]; then
+  sudo chmod 644 index.php
+  ${keyBlock}  ls -lh index.php
+  echo "WEBTION_URL=${shEscape(url)}"
+else
+  echo "ERROR: index.php was not downloaded or is empty." >&2
+  exit 1
+fi
+`;
+}
+
+function buildSh() {
+  const { host, user, grid, openBrowser } = getConfig();
+  const url = `http://${host}/webtion/`;
+  const remoteScript = buildRemoteScript();
+
+  return `#!/usr/bin/env bash
+# Webtion v3.0 — Mac / Linux Installer
+set -euo pipefail
+
+HOST='${shEscape(host)}'
+USER='${shEscape(user)}'
+GRID='${shEscape(grid)}'
+URL='${shEscape(url)}'
+
+echo "==> Installing Webtion on $USER@$HOST..."
+ssh "$USER@$HOST" 'bash -s' <<'EOF'
+${remoteScript}
+EOF
+
+echo ""
+echo "==> Verified! Webtion is ready at: $URL"
+if [[ -n "$GRID" ]]; then
+  echo "    Tip: Open Webtion Settings (gear icon) and set Home Grid to $GRID."
+fi
+${openBrowser ? `
+if command -v open >/dev/null 2>&1; then
+  open "$URL"
+elif command -v xdg-open >/dev/null 2>&1; then
+  xdg-open "$URL" >/dev/null 2>&1 || true
+fi` : ''}
+`;
+}
+
+function buildPs1() {
+  const { host, user, grid, openBrowser } = getConfig();
+  const url = `http://${host}/webtion/`;
+  const remoteScript = buildRemoteScript().replace(/\r?\n/g, '\n');
+
+  return `# Webtion v3.0 — Windows PC Installer
 $ErrorActionPreference = "Stop"
 
 $HostName = '${psEscape(host)}'
 $User     = '${psEscape(user)}'
 $Grid     = '${psEscape(grid)}'
-$BmKey    = '${psEscape(bmKey)}'
-$RawUrl   = '${psEscape(rawIndexUrl)}'
-$Target   = '/var/www/dashboard/webtion'
-$TmpFile  = Join-Path $env:TEMP 'webtion_index.php'
+$Url      = '${psEscape(url)}'
 
-Write-Host "==> Downloading latest index.php..." -ForegroundColor Cyan
-Invoke-WebRequest -Uri $RawUrl -OutFile $TmpFile -UseBasicParsing
+$RemoteScript = @'
+${remoteScript}
+'@
 
-$IndexB64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($TmpFile))
-$KeyB64   = if ([string]::IsNullOrWhiteSpace($BmKey)) { '' } else { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($BmKey)) }
+Write-Host "==> Installing Webtion on $User@$HostName..." -ForegroundColor Cyan
+$RemoteScript | ssh "$User@$HostName" "bash -s"
+if ($LASTEXITCODE -ne 0) {
+  throw "SSH installation failed with exit code $LASTEXITCODE"
+}
 
-$RemoteCmd = @"
-set -e
-if command -v rpi-rw >/dev/null 2>&1; then sudo rpi-rw; else sudo mount -o remount,rw /; fi
-sudo mkdir -p $Target
-printf '%s' '$IndexB64' | base64 -d > /tmp/webtion_index.php
-sudo install -m 644 /tmp/webtion_index.php $Target/index.php
-rm -f /tmp/webtion_index.php
-if [ -n '$KeyB64' ]; then
-  printf '%s' '$KeyB64' | base64 -d > /tmp/webtion_api.key
-  sudo install -m 600 /tmp/webtion_api.key $Target/api.key
-  rm -f /tmp/webtion_api.key
-fi
-sudo chown www-data:www-data $Target/index.php || true
-if [ -f $Target/api.key ]; then sudo chown www-data:www-data $Target/api.key || true; fi
-if command -v rpi-ro >/dev/null 2>&1; then sudo rpi-ro; else sudo mount -o remount,ro / || true; fi
-"@
-
-Write-Host "==> Installing on Pi-Star ($User@$HostName) — enter SSH password once..." -ForegroundColor Cyan
-ssh "$User@$HostName" $RemoteCmd
-
-Remove-Item $TmpFile -Force
-
-$Url = "http://$HostName/webtion/"
 Write-Host ""
-Write-Host "==> Done! Webtion is ready at: $Url" -ForegroundColor Green
+Write-Host "==> Verified! Webtion is ready at: $Url" -ForegroundColor Green
 if ($Grid) {
   Write-Host "    Tip: Open Webtion Settings (gear icon) and set Home Grid to $Grid." -ForegroundColor Gray
 }
@@ -272,92 +309,6 @@ echo.
 powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${b64}
 echo.
 pause
-`;
-}
-
-function buildSh() {
-  const { host, user, grid, bmKey, openBrowser, rawIndexUrl } = getConfig();
-
-  return `#!/usr/bin/env bash
-# Webtion v3.0 — Mac / Linux Installer (single SSH session via ControlMaster)
-set -euo pipefail
-
-HOST='${shEscape(host)}'
-USER='${shEscape(user)}'
-GRID='${shEscape(grid)}'
-BM_KEY='${shEscape(bmKey)}'
-RAW_URL='${shEscape(rawIndexUrl)}'
-TARGET='/var/www/dashboard/webtion'
-TMP_FILE="$(mktemp -t webtion_index.XXXXXX.php)"
-TMP_KEY=""
-SOCK="/tmp/webtion_ssh_$$"
-
-cleanup() {
-  ssh -o ControlPath="$SOCK" -O exit "$USER@$HOST" 2>/dev/null || true
-  rm -f "$SOCK" "$TMP_FILE"
-  if [[ -n "$TMP_KEY" ]]; then rm -f "$TMP_KEY"; fi
-}
-trap cleanup EXIT
-
-echo "==> Downloading latest index.php..."
-if command -v curl >/dev/null 2>&1; then
-  curl -fsSL "$RAW_URL" -o "$TMP_FILE"
-elif command -v wget >/dev/null 2>&1; then
-  wget -qO "$TMP_FILE" "$RAW_URL"
-else
-  echo "Error: neither curl nor wget is installed." >&2
-  exit 1
-fi
-
-echo "==> Opening SSH session to $USER@$HOST (enter password once)..."
-ssh -o ControlMaster=yes -o ControlPersist=60 -o ControlPath="$SOCK" -N -f "$USER@$HOST"
-
-SSH_CMD=(ssh -o ControlPath="$SOCK")
-SCP_CMD=(scp -o ControlPath="$SOCK")
-
-echo "==> Preparing Pi-Star filesystem..."
-"${SSH_CMD[@]}" "$USER@$HOST" "
-  set -e
-  if command -v rpi-rw >/dev/null 2>&1; then sudo rpi-rw; else sudo mount -o remount,rw /; fi
-  sudo mkdir -p $TARGET
-"
-
-echo "==> Uploading index.php..."
-"${SCP_CMD[@]}" "$TMP_FILE" "$USER@$HOST:/tmp/webtion_index.php"
-
-if [[ -n "$BM_KEY" ]]; then
-  echo "==> Uploading BrandMeister api.key..."
-  TMP_KEY="$(mktemp -t webtion_api.XXXXXX.key)"
-  printf '%s' "$BM_KEY" > "$TMP_KEY"
-  "${SCP_CMD[@]}" "$TMP_KEY" "$USER@$HOST:/tmp/webtion_api.key"
-fi
-
-echo "==> Installing files and restoring read-only mode..."
-"${SSH_CMD[@]}" "$USER@$HOST" "
-  set -e
-  sudo install -m 644 /tmp/webtion_index.php $TARGET/index.php
-  rm -f /tmp/webtion_index.php
-  if [ -f /tmp/webtion_api.key ]; then
-    sudo install -m 600 /tmp/webtion_api.key $TARGET/api.key
-    rm -f /tmp/webtion_api.key
-  fi
-  sudo chown www-data:www-data $TARGET/index.php || true
-  if [ -f $TARGET/api.key ]; then sudo chown www-data:www-data $TARGET/api.key || true; fi
-  if command -v rpi-ro >/dev/null 2>&1; then sudo rpi-ro; else sudo mount -o remount,ro / || true; fi
-"
-
-URL="http://$HOST/webtion/"
-echo ""
-echo "==> Done! Webtion is ready at: $URL"
-if [[ -n "$GRID" ]]; then
-  echo "    Tip: Open Webtion Settings (gear icon) and set Home Grid to $GRID."
-fi
-${openBrowser ? `
-if command -v open >/dev/null 2>&1; then
-  open "$URL"
-elif command -v xdg-open >/dev/null 2>&1; then
-  xdg-open "$URL" >/dev/null 2>&1 || true
-fi` : ''}
 `;
 }
 
