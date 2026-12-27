@@ -6,21 +6,19 @@
 <title>Webtion v3.0 — Installer by A65IV</title>
 <style>
   :root {
-    --bg-grad: linear-gradient(135deg, #091e3a 0%, #123b6d 52%, #1c5ba3 100%);
-    --card: #ffffff;
-    --panel: #f8fafc;
-    --border: #cbd5e1;
-    --border-strong: #94a3b8;
-    --primary: #1d4ed8;
-    --primary-hover: #1e40af;
-    --primary-soft: #eff6ff;
-    --success: #15803d;
-    --success-soft: #f0fdf4;
-    --warn: #b45309;
-    --warn-soft: #fffbeb;
-    --danger: #b91c1c;
-    --text: #0f172a;
-    --muted: #475569;
+    --page-bg: #ffffff;
+    --surface: #f7f9fb;
+    --hairline: #d9dfe6;
+    --hairline-strong: #9aa5b1;
+    --teal: #55b3a6;
+    --sky: #0094e8;
+    --sky-hover: #007cc4;
+    --sky-soft: #eef7fd;
+    --ink: #33373b;
+    --muted: #6e7781;
+    --ok: #1b7a43;
+    --warn: #a65c00;
+    --err: #b42318;
   }
   *, *::before, *::after { box-sizing: border-box; }
   html, body {
@@ -28,44 +26,45 @@
     width: 100vw;
     height: 100vh;
     overflow: hidden;
-    background: var(--bg-grad);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--page-bg);
+    color: var(--ink);
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
     font-size: clamp(16px, 1.15vw, 22px);
     line-height: 1.45;
   }
-  .shell {
+  .installer-frame {
     width: 100vw;
     height: 100vh;
-    padding: clamp(12px, 2.2vh, 32px) clamp(14px, 2.8vw, 44px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .card {
-    width: 100%;
-    height: 100%;
-    max-width: 1040px;
-    max-height: 920px;
-    background: var(--card);
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 16px;
-    padding: clamp(20px, 3vh, 42px) clamp(22px, 3.6vw, 52px);
-    box-shadow: 0 24px 64px rgba(2, 12, 27, 0.42);
     display: flex;
     flex-direction: column;
+    background: var(--page-bg);
     overflow: hidden;
   }
-  .topbar {
+
+  /* Flat edge-to-edge header */
+  .header {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--border);
+    padding: clamp(14px, 2.2vh, 26px) clamp(20px, 4vw, 64px);
+    border-bottom: 1px solid var(--hairline);
+    background: var(--page-bg);
     flex-shrink: 0;
   }
-  .title-group {
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+  .pkg-icon {
+    width: clamp(34px, 3.2vw, 48px);
+    height: clamp(34px, 3.2vw, 48px);
+    flex-shrink: 0;
+    color: var(--teal);
+  }
+  .title-wrap {
     display: flex;
     align-items: baseline;
     gap: 12px;
@@ -73,127 +72,143 @@
   }
   h1 {
     margin: 0;
-    font-size: clamp(1.75rem, 2.8vw, 2.75rem);
-    font-weight: 800;
-    color: #0b2545;
-    letter-spacing: -0.02em;
+    font-size: clamp(1.6rem, 2.7vw, 2.65rem);
+    font-weight: 300;
+    color: #4a4f55;
+    letter-spacing: -0.015em;
     line-height: 1.1;
   }
   .byline {
-    font-size: clamp(0.95rem, 1.2vw, 1.25rem);
-    font-weight: 700;
-    color: var(--primary);
+    font-size: clamp(0.95rem, 1.15vw, 1.25rem);
+    font-weight: 600;
+    color: var(--sky);
   }
   .lang-toggle {
     display: inline-flex;
-    background: var(--panel);
-    border: 1.5px solid var(--border);
-    border-radius: 9px;
-    padding: 3px;
-    gap: 3px;
+    border: 1px solid var(--hairline-strong);
+    background: var(--page-bg);
     flex-shrink: 0;
   }
   .lang-btn {
     padding: 8px 16px;
     border: none;
-    border-radius: 7px;
     background: transparent;
     color: var(--muted);
     font-size: clamp(0.9rem, 1vw, 1.1rem);
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
   }
+  .lang-btn + .lang-btn { border-left: 1px solid var(--hairline-strong); }
   .lang-btn.active {
-    background: var(--primary);
+    background: var(--sky);
     color: #ffffff;
+  }
+
+  /* Step bar */
+  .step-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px clamp(20px, 4vw, 64px);
+    background: var(--surface);
+    border-bottom: 1px solid var(--hairline);
+    font-size: clamp(0.9rem, 1.05vw, 1.12rem);
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .step-strip strong { color: var(--ink); font-weight: 600; }
+  .progress-line {
+    position: relative;
+    width: 100%;
+    height: 3px;
+    background: var(--hairline);
+    flex-shrink: 0;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 25%;
+    background: var(--sky);
+    transition: width 0.2s ease;
   }
 
   /* Unsupported OS blocker */
   .os-block {
     display: none;
-    margin: auto;
-    max-width: 680px;
-    padding: clamp(24px, 4vh, 44px);
-    border-radius: 12px;
-    background: var(--warn-soft);
-    border: 1.5px solid #f59e0b;
-    text-align: center;
+    flex: 1;
+    padding: clamp(28px, 6vh, 72px) clamp(20px, 4vw, 64px);
+    max-width: 820px;
   }
   .os-block.active { display: block; }
   .os-block h2 {
-    margin: 0 0 12px;
-    font-size: clamp(1.45rem, 2.2vw, 2rem);
-    color: var(--warn);
+    margin: 0 0 10px;
+    font-size: clamp(1.5rem, 2.3vw, 2.2rem);
+    font-weight: 400;
+    color: var(--sky);
   }
   .os-block p {
     margin: 0;
-    font-size: clamp(1.05rem, 1.4vw, 1.35rem);
-    color: var(--text);
+    font-size: clamp(1.05rem, 1.35vw, 1.35rem);
+    color: var(--muted);
   }
 
-  /* Wizard */
+  /* Wizard body */
   .wizard-wrap {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    padding-top: 16px;
   }
   .wizard-wrap.hidden { display: none; }
-
-  .progress-wrap {
-    margin-bottom: 18px;
-    flex-shrink: 0;
-  }
-  .progress-meta {
-    display: flex;
-    justify-content: space-between;
-    font-size: clamp(0.92rem, 1.1vw, 1.15rem);
-    font-weight: 700;
-    color: var(--muted);
-    margin-bottom: 8px;
-  }
-  .progress-track {
-    width: 100%;
-    height: 10px;
-    background: #e2e8f0;
-    border-radius: 999px;
-    overflow: hidden;
-  }
-  .progress-fill {
-    height: 100%;
-    width: 25%;
-    background: var(--primary);
-    border-radius: 999px;
-    transition: width 0.25s ease;
-  }
 
   .step-body {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding-right: 4px;
+    padding: clamp(20px, 3.4vh, 42px) clamp(20px, 4vw, 64px);
   }
+  .step-inner { max-width: 920px; }
   .step-page { display: none; }
   .step-page.active { display: block; }
 
+  .step-heading-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
   .step-title {
-    margin: 0 0 6px;
-    font-size: clamp(1.4rem, 2.1vw, 2.05rem);
-    font-weight: 700;
-    color: var(--text);
+    margin: 0;
+    font-size: clamp(1.45rem, 2.2vw, 2.15rem);
+    font-weight: 300;
+    color: var(--sky);
+    line-height: 1.2;
+  }
+  .help-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1.5px solid var(--hairline-strong);
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    font-weight: 600;
+    flex-shrink: 0;
   }
   p.sub {
-    margin: 0 0 18px;
+    margin: 0 0 22px;
     font-size: clamp(1rem, 1.25vw, 1.25rem);
     color: var(--muted);
   }
+
   label.field-label {
     display: block;
-    font-size: clamp(0.92rem, 1.08vw, 1.12rem);
-    font-weight: 700;
-    color: var(--text);
-    margin: 16px 0 6px;
+    font-size: clamp(0.95rem, 1.1vw, 1.15rem);
+    font-weight: 600;
+    color: var(--ink);
+    margin: 18px 0 6px;
   }
   .input-row {
     display: flex;
@@ -203,175 +218,152 @@
   .input-row input { flex: 1; min-width: 0; }
   input[type="text"], input[type="password"] {
     width: 100%;
-    padding: clamp(12px, 1.5vh, 18px) 16px;
-    border-radius: 10px;
-    border: 1.5px solid var(--border-strong);
-    background: #ffffff;
-    color: var(--text);
+    padding: clamp(12px, 1.5vh, 17px) 16px;
+    border: 1px solid var(--hairline-strong);
+    border-radius: 0;
+    background: var(--page-bg);
+    color: var(--ink);
     font-size: clamp(1.05rem, 1.3vw, 1.3rem);
     outline: none;
   }
   input:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.16);
+    border-color: var(--sky);
+    box-shadow: inset 0 0 0 1px var(--sky);
   }
   .hint {
-    font-size: clamp(0.9rem, 1.05vw, 1.1rem);
+    font-size: clamp(0.92rem, 1.05vw, 1.12rem);
     color: var(--muted);
     margin-top: 6px;
   }
-  .hint.ok { color: var(--success); font-weight: 700; }
-  .hint.warn { color: var(--warn); font-weight: 700; }
+  .hint.ok { color: var(--ok); font-weight: 600; }
+  .hint.warn { color: var(--warn); font-weight: 600; }
   .hint a, .guide-box a {
-    color: var(--primary);
-    text-decoration: underline;
-    font-weight: 700;
+    color: var(--sky);
+    text-decoration: none;
+    border-bottom: 1px solid var(--sky);
   }
-  .action-inline {
-    padding: 0 22px;
-    border-radius: 10px;
-    border: 1.5px solid var(--primary);
-    background: var(--primary-soft);
-    color: var(--primary);
-    font-size: clamp(0.98rem, 1.15vw, 1.18rem);
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .action-inline:hover { background: #dbeafe; }
 
-  .verify-box {
-    margin-top: 20px;
-    padding: clamp(16px, 2.2vh, 24px);
-    border-radius: 12px;
-    background: var(--panel);
-    border: 1.5px solid var(--border);
-  }
-  .open-dash-btn {
+  /* Flat tile buttons (reference style) */
+  .tile-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: clamp(12px, 1.5vh, 16px) 24px;
-    margin-top: 10px;
-    border-radius: 10px;
-    background: var(--primary-soft);
-    border: 1.5px solid var(--primary);
-    color: var(--primary);
-    font-size: clamp(1rem, 1.2vw, 1.22rem);
-    font-weight: 700;
+    gap: 10px;
+    padding: clamp(13px, 1.7vh, 20px) clamp(20px, 2.4vw, 32px);
+    background: var(--sky);
+    color: #ffffff;
+    border: none;
+    border-radius: 0;
+    font-size: clamp(1rem, 1.2vw, 1.25rem);
+    font-weight: 600;
     text-decoration: none;
     cursor: pointer;
   }
-  .open-dash-btn:hover { background: #dbeafe; }
+  .tile-btn:hover:not(:disabled) { background: var(--sky-hover); }
+  .tile-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .tile-btn.secondary {
+    background: var(--sky-soft);
+    color: var(--sky);
+    border: 1px solid var(--sky);
+  }
+  .tile-btn.secondary:hover:not(:disabled) { background: #d9effb; }
+
+  .verify-strip {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--hairline);
+  }
   .check {
     display: flex;
     align-items: center;
     gap: 14px;
     margin-top: 16px;
     font-size: clamp(1rem, 1.2vw, 1.22rem);
-    color: var(--text);
+    color: var(--ink);
     cursor: pointer;
   }
   .check input[type="checkbox"] {
     width: 24px;
     height: 24px;
-    accent-color: var(--primary);
+    accent-color: var(--sky);
     flex-shrink: 0;
   }
-  .check.disabled { opacity: 0.5; cursor: not-allowed; }
+  .check.disabled { opacity: 0.45; cursor: not-allowed; }
 
   .guide-box {
-    margin-top: 16px;
+    margin-top: 18px;
     padding: 16px 20px;
-    border-radius: 12px;
-    background: var(--panel);
-    border: 1.5px solid var(--border);
-    font-size: clamp(0.95rem, 1.12vw, 1.15rem);
+    background: var(--surface);
+    border-left: 3px solid var(--teal);
+    font-size: clamp(0.95rem, 1.12vw, 1.16rem);
   }
-  .guide-box ol { margin: 8px 0 0; padding-left: 24px; }
+  .guide-box ol { margin: 6px 0 0; padding-left: 24px; }
   .guide-box li { margin-bottom: 4px; }
 
-  .summary-grid {
+  .summary-row {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-    margin: 10px 0 14px;
+    border-top: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+    margin: 12px 0 18px;
   }
-  .summary-item {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 14px;
+  .summary-cell {
+    padding: 12px 14px;
+    background: var(--surface);
   }
+  .summary-cell + .summary-cell { border-left: 1px solid var(--hairline); }
   .summary-k {
-    font-size: clamp(0.75rem, 0.88vw, 0.92rem);
+    font-size: clamp(0.75rem, 0.88vw, 0.94rem);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--muted);
-    font-weight: 700;
+    font-weight: 600;
   }
   .summary-v {
-    font-size: clamp(0.98rem, 1.15vw, 1.2rem);
-    font-weight: 700;
-    color: var(--text);
+    font-size: clamp(1rem, 1.18vw, 1.24rem);
+    font-weight: 600;
+    color: var(--ink);
     word-break: break-word;
   }
 
-  .btns {
+  .dl-tiles {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 12px;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
     margin-top: 14px;
   }
-  button {
-    padding: clamp(12px, 1.5vh, 18px) 20px;
-    border-radius: 10px;
-    border: none;
-    font-size: clamp(1rem, 1.2vw, 1.25rem);
-    font-weight: 700;
+  .dl-tile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(16px, 2.2vh, 26px) clamp(18px, 2.4vw, 30px);
+    background: var(--sky-soft);
+    color: var(--sky);
+    border: 1.5px solid var(--sky);
+    border-radius: 0;
+    font-size: clamp(1.05rem, 1.3vw, 1.35rem);
+    font-weight: 600;
     cursor: pointer;
   }
-  button:disabled { opacity: 0.42; cursor: not-allowed; }
-  .btn-primary { background: var(--primary); color: #ffffff; }
-  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-  .btn-secondary {
-    background: #ffffff;
-    color: var(--text);
-    border: 1.5px solid var(--border-strong);
-  }
-  .btn-secondary:hover:not(:disabled) { background: var(--panel); }
-
-  .btn-dl {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    background: #ffffff;
-    color: var(--text);
-    border: 1.5px solid var(--border-strong);
-    padding: clamp(12px, 1.5vh, 18px) 12px;
-  }
-  .btn-dl.recommended {
-    background: var(--primary);
+  .dl-tile.recommended {
+    background: var(--sky);
     color: #ffffff;
-    border-color: var(--primary);
   }
-  .btn-dl small {
-    font-size: clamp(0.72rem, 0.85vw, 0.9rem);
+  .dl-tile small {
+    font-size: clamp(0.75rem, 0.9vw, 0.95rem);
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
     opacity: 0.92;
   }
 
   .status {
-    margin-top: 10px;
-    font-size: clamp(0.95rem, 1.1vw, 1.15rem);
-    font-weight: 700;
-    color: var(--success);
-    min-height: 1.2em;
+    margin-top: 12px;
+    font-size: clamp(0.95rem, 1.12vw, 1.18rem);
+    font-weight: 600;
+    color: var(--ok);
+    min-height: 1.3em;
   }
-  .status.err { color: var(--danger); }
+  .status.err { color: var(--err); }
 
   .preview-wrap { margin-top: 10px; }
   .preview-bar {
@@ -379,96 +371,118 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 6px;
-    font-size: clamp(0.88rem, 1vw, 1.05rem);
+    font-size: clamp(0.88rem, 1vw, 1.06rem);
     color: var(--muted);
-    font-weight: 700;
+    font-weight: 600;
   }
   .copy-btn {
     padding: 6px 14px;
-    font-size: clamp(0.85rem, 0.95vw, 1rem);
-    border-radius: 7px;
-    background: var(--primary-soft);
-    color: var(--primary);
-    border: 1px solid var(--primary);
+    border: 1px solid var(--sky);
+    background: var(--sky-soft);
+    color: var(--sky);
+    font-size: clamp(0.85rem, 0.96vw, 1rem);
+    font-weight: 600;
+    cursor: pointer;
   }
   textarea {
     width: 100%;
     height: clamp(92px, 14vh, 150px);
     padding: 10px 12px;
-    border-radius: 9px;
-    border: 1px solid var(--border-strong);
-    background: var(--panel);
-    color: var(--text);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 0;
+    background: var(--surface);
+    color: var(--ink);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: clamp(0.82rem, 0.95vw, 1rem);
     resize: none;
   }
 
   .note {
-    margin-top: 10px;
+    margin-top: 12px;
     padding: 10px 16px;
-    border-radius: 9px;
-    background: var(--success-soft);
-    border: 1px solid #86efac;
-    font-size: clamp(0.9rem, 1.05vw, 1.1rem);
-    color: #14532d;
+    background: var(--surface);
+    border-left: 3px solid var(--sky);
+    font-size: clamp(0.92rem, 1.06vw, 1.12rem);
+    color: var(--ink);
   }
 
-  .nav-row {
+  /* Flat bottom bar with circular action icons (reference nod) */
+  .footer {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     gap: 12px;
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid var(--border);
+    padding: clamp(12px, 1.8vh, 20px) clamp(20px, 4vw, 64px);
+    border-top: 1px solid var(--hairline);
+    background: var(--surface);
     flex-shrink: 0;
   }
-  .nav-right { display: flex; gap: 12px; }
+  .footer-right { display: flex; align-items: center; gap: 12px; }
+  .nav-btn {
+    padding: clamp(11px, 1.4vh, 16px) clamp(18px, 2.2vw, 28px);
+    font-size: clamp(0.98rem, 1.15vw, 1.2rem);
+    font-weight: 600;
+    border-radius: 0;
+    cursor: pointer;
+  }
+  .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .nav-primary { background: var(--sky); color: #ffffff; border: 1px solid var(--sky); }
+  .nav-primary:hover:not(:disabled) { background: var(--sky-hover); }
+  .nav-ghost { background: var(--page-bg); color: var(--ink); border: 1px solid var(--hairline-strong); }
+  .nav-ghost:hover:not(:disabled) { background: #eef2f6; }
 
   @media (max-width: 760px) {
-    .summary-grid { grid-template-columns: 1fr 1fr; }
-    .btns { grid-template-columns: 1fr; }
+    .summary-row { grid-template-columns: 1fr 1fr; }
+    .summary-cell:nth-child(3) { border-left: none; border-top: 1px solid var(--hairline); }
+    .summary-cell:nth-child(4) { border-top: 1px solid var(--hairline); }
+    .dl-tiles { grid-template-columns: 1fr; }
     .input-row { flex-direction: column; }
   }
 </style>
 </head>
 <body>
-  <div class="shell">
-    <div class="card">
-      <div class="topbar">
-        <div class="title-group">
+  <div class="installer-frame">
+    <header class="header">
+      <div class="brand">
+        <svg class="pkg-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+          <path d="M24 5L42 14V34L24 43L6 34V14L24 5Z"/>
+          <path d="M6 14L24 23L42 14"/>
+          <path d="M24 23V43"/>
+          <path d="M15 9.5L33 18.5"/>
+        </svg>
+        <div class="title-wrap">
           <h1>Webtion Installer</h1>
           <span class="byline">by A65IV</span>
         </div>
-        <div class="lang-toggle" role="group" aria-label="Language">
-          <button type="button" class="lang-btn" id="langEn" data-lang="en">EN</button>
-          <button type="button" class="lang-btn" id="langId" data-lang="id">ID</button>
-        </div>
       </div>
-
-      <!-- Unsupported OS stop screen -->
-      <div class="os-block" id="osBlock">
-        <h2 data-i18n="unsupported_title"></h2>
-        <p data-i18n="unsupported_msg"></p>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" id="langEn" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" id="langId" data-lang="id">ID</button>
       </div>
+    </header>
 
-      <!-- Main 4-step wizard -->
-      <div class="wizard-wrap" id="wizardWrap">
-        <div class="progress-wrap">
-          <div class="progress-meta">
-            <span id="stepLabel"></span>
-            <span id="stepName"></span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" id="progressFill"></div>
-          </div>
-        </div>
+    <div class="step-strip" id="stepStrip">
+      <span><strong id="stepLabel"></strong> — <span id="stepName"></span></span>
+      <span>Webtion v3.0</span>
+    </div>
+    <div class="progress-line"><div class="progress-fill" id="progressFill"></div></div>
 
-        <div class="step-body">
+    <!-- Unsupported OS stop screen -->
+    <div class="os-block" id="osBlock">
+      <h2 data-i18n="unsupported_title"></h2>
+      <p data-i18n="unsupported_msg"></p>
+    </div>
+
+    <!-- Main 4-step wizard -->
+    <div class="wizard-wrap" id="wizardWrap">
+      <div class="step-body">
+        <div class="step-inner">
           <!-- STEP 1 -->
           <section class="step-page active" id="page1">
-            <h2 class="step-title" data-i18n="p1_title"></h2>
+            <div class="step-heading-row">
+              <h2 class="step-title" data-i18n="p1_title"></h2>
+              <span class="help-badge" aria-hidden="true">?</span>
+            </div>
             <p class="sub" data-i18n="p1_sub"></p>
 
             <label class="field-label" for="host" data-i18n="host_label"></label>
@@ -478,9 +492,11 @@
             <input type="text" id="user" placeholder="pi-star" autocomplete="off">
             <div class="hint" data-i18n="user_hint"></div>
 
-            <div class="verify-box">
+            <div class="verify-strip">
               <div data-i18n="verify_prompt"></div>
-              <a class="open-dash-btn" id="openDashBtn" href="http://pi-star.local/" target="_blank" rel="noopener noreferrer" data-i18n="open_dash"></a>
+              <div style="margin-top:10px">
+                <a class="tile-btn" id="openDashBtn" href="http://pi-star.local/" target="_blank" rel="noopener noreferrer" data-i18n="open_dash"></a>
+              </div>
               <label class="check disabled" id="confirmLabel">
                 <input type="checkbox" id="dashboardConfirmed" disabled>
                 <span data-i18n="confirm_dash"></span>
@@ -490,13 +506,16 @@
 
           <!-- STEP 2 -->
           <section class="step-page" id="page2">
-            <h2 class="step-title" data-i18n="p2_title"></h2>
+            <div class="step-heading-row">
+              <h2 class="step-title" data-i18n="p2_title"></h2>
+              <span class="help-badge" aria-hidden="true">?</span>
+            </div>
             <p class="sub" data-i18n="p2_sub"></p>
 
             <label class="field-label" for="grid" data-i18n="grid_label"></label>
             <div class="input-row">
               <input type="text" id="grid" placeholder="LL75NB" maxlength="8" autocomplete="off">
-              <button type="button" class="action-inline" id="geoBtn" data-i18n="use_loc"></button>
+              <button type="button" class="tile-btn secondary" id="geoBtn" data-i18n="use_loc"></button>
             </div>
             <div class="hint" id="gridStatus"></div>
             <div class="hint">
@@ -506,13 +525,16 @@
 
           <!-- STEP 3 -->
           <section class="step-page" id="page3">
-            <h2 class="step-title" data-i18n="p3_title"></h2>
+            <div class="step-heading-row">
+              <h2 class="step-title" data-i18n="p3_title"></h2>
+              <span class="help-badge" aria-hidden="true">?</span>
+            </div>
             <p class="sub" data-i18n="p3_sub"></p>
 
             <label class="field-label" for="bmKey" data-i18n="bm_label"></label>
             <div class="input-row">
               <input type="password" id="bmKey" autocomplete="off">
-              <button type="button" class="action-inline" id="toggleBmKey" data-i18n="show"></button>
+              <button type="button" class="tile-btn secondary" id="toggleBmKey" data-i18n="show"></button>
             </div>
             <div class="hint" data-i18n="bm_hint"></div>
 
@@ -528,23 +550,26 @@
 
           <!-- STEP 4 -->
           <section class="step-page" id="page4">
-            <h2 class="step-title" data-i18n="p4_title"></h2>
+            <div class="step-heading-row">
+              <h2 class="step-title" data-i18n="p4_title"></h2>
+              <span class="help-badge" aria-hidden="true">?</span>
+            </div>
             <p class="sub" data-i18n="p4_sub"></p>
 
-            <div class="summary-grid">
-              <div class="summary-item">
+            <div class="summary-row">
+              <div class="summary-cell">
                 <div class="summary-k" data-i18n="sum_host"></div>
                 <div class="summary-v" id="sumHost">—</div>
               </div>
-              <div class="summary-item">
+              <div class="summary-cell">
                 <div class="summary-k" data-i18n="sum_user"></div>
                 <div class="summary-v" id="sumUser">—</div>
               </div>
-              <div class="summary-item">
+              <div class="summary-cell">
                 <div class="summary-k" data-i18n="sum_grid"></div>
                 <div class="summary-v" id="sumGrid">—</div>
               </div>
-              <div class="summary-item">
+              <div class="summary-cell">
                 <div class="summary-k" data-i18n="sum_bm"></div>
                 <div class="summary-v" id="sumBm">—</div>
               </div>
@@ -555,17 +580,13 @@
               <span data-i18n="open_browser"></span>
             </label>
 
-            <div class="btns">
-              <button type="button" class="btn-dl" id="dlBat">
-                <span>Windows .BAT</span>
+            <div class="dl-tiles">
+              <button type="button" class="dl-tile" id="dlBat">
+                <span>Windows (.BAT)</span>
                 <small id="tagBat"></small>
               </button>
-              <button type="button" class="btn-dl" id="dlPs1">
-                <span>Windows .PS1</span>
-                <small id="tagPs1"></small>
-              </button>
-              <button type="button" class="btn-dl" id="dlSh">
-                <span>Mac / Linux .SH</span>
+              <button type="button" class="dl-tile" id="dlSh">
+                <span>Mac / Linux (.SH)</span>
                 <small id="tagSh"></small>
               </button>
             </div>
@@ -583,16 +604,16 @@
             <div class="note" id="runNote"></div>
           </section>
         </div>
-
-        <div class="nav-row">
-          <button type="button" class="btn-secondary" id="backBtn" data-i18n="back"></button>
-          <div class="nav-right">
-            <button type="button" class="btn-secondary" id="skipBtn" data-i18n="skip"></button>
-            <button type="button" class="btn-primary" id="nextBtn" data-i18n="next"></button>
-            <button type="button" class="btn-secondary" id="restartBtn" data-i18n="start_over"></button>
-          </div>
-        </div>
       </div>
+
+      <footer class="footer">
+        <button type="button" class="nav-btn nav-ghost" id="backBtn" data-i18n="back"></button>
+        <div class="footer-right">
+          <button type="button" class="nav-btn nav-ghost" id="skipBtn" data-i18n="skip"></button>
+          <button type="button" class="nav-btn nav-primary" id="nextBtn" data-i18n="next"></button>
+          <button type="button" class="nav-btn nav-ghost" id="restartBtn" data-i18n="start_over"></button>
+        </div>
+      </footer>
     </div>
   </div>
 
@@ -614,7 +635,7 @@
       user_label: 'SSH Username',
       user_hint: 'Usually pi-star (some forks use root). Password is not stored.',
       verify_prompt: 'Open your Pi-Star dashboard to verify the connection:',
-      open_dash: 'Open Pi-Star Dashboard ↗',
+      open_dash: 'Open Pi-Star Dashboard',
       confirm_dash: 'I can see my Pi-Star dashboard.',
 
       p2_title: 'QTH Locator (Optional)',
@@ -624,7 +645,7 @@
       grid_valid: (g) => `Valid: ${g}`,
       grid_invalid: 'Use a 4- or 6-character grid (e.g. LL75NB).',
       grid_geo_denied: 'Location unavailable. Enter manually.',
-      grid_lookup_link: 'Look up grid square ↗',
+      grid_lookup_link: 'Look up grid square',
 
       p3_title: 'BrandMeister API Key (Optional)',
       p3_sub: 'Only needed for DMR DISCONNECT button.',
@@ -638,8 +659,8 @@
       bm_step2: 'Open API Keys and generate a token.',
       bm_step3: 'Copy and paste it above.',
 
-      p4_title: 'Download Installer',
-      p4_sub: 'Download the script and run it once on this computer.',
+      p4_title: 'Get Installable Package',
+      p4_sub: 'Download the installer script and run it once on this computer.',
       sum_host: 'Host',
       sum_user: 'SSH User',
       sum_grid: 'Locator',
@@ -658,8 +679,8 @@
       note_win: '<strong>Windows:</strong> Double-click <code>install-webtion.bat</code>. Delete afterward if it contains an API key.',
       note_unix: '<strong>Mac / Linux:</strong> Run <code>chmod +x install-webtion.sh && ./install-webtion.sh</code>. Delete afterward if it contains an API key.',
 
-      back: '← Back',
-      next: 'Next →',
+      back: 'Back',
+      next: 'Next',
       skip: 'Skip',
       start_over: 'Start Over'
     },
@@ -675,7 +696,7 @@
       user_label: 'Username SSH',
       user_hint: 'Biasanya pi-star (beberapa fork memakai root). Password tidak disimpan.',
       verify_prompt: 'Buka dashboard Pi-Star untuk memastikan koneksi:',
-      open_dash: 'Buka Dashboard Pi-Star ↗',
+      open_dash: 'Buka Dashboard Pi-Star',
       confirm_dash: 'Dashboard Pi-Star sudah tampil.',
 
       p2_title: 'QTH Locator (Opsional)',
@@ -685,7 +706,7 @@
       grid_valid: (g) => `Valid: ${g}`,
       grid_invalid: 'Gunakan grid 4 atau 6 karakter (contoh: LL75NB).',
       grid_geo_denied: 'Lokasi tidak tersedia. Isi manual.',
-      grid_lookup_link: 'Cari grid square ↗',
+      grid_lookup_link: 'Cari grid square',
 
       p3_title: 'API Key BrandMeister (Opsional)',
       p3_sub: 'Hanya diperlukan untuk tombol DISCONNECT mode DMR.',
@@ -699,8 +720,8 @@
       bm_step2: 'Buka API Keys lalu buat token baru.',
       bm_step3: 'Salin dan tempel di atas.',
 
-      p4_title: 'Unduh Installer',
-      p4_sub: 'Unduh script lalu jalankan sekali di komputer ini.',
+      p4_title: 'Paket Instalasi',
+      p4_sub: 'Unduh script installer lalu jalankan sekali di komputer ini.',
       sum_host: 'Host',
       sum_user: 'User SSH',
       sum_grid: 'Locator',
@@ -719,8 +740,8 @@
       note_win: '<strong>Windows:</strong> Klik dua kali <code>install-webtion.bat</code>. Hapus setelah selesai jika berisi API key.',
       note_unix: '<strong>Mac / Linux:</strong> Jalankan <code>chmod +x install-webtion.sh && ./install-webtion.sh</code>. Hapus setelah selesai jika berisi API key.',
 
-      back: '← Kembali',
-      next: 'Lanjut →',
+      back: 'Kembali',
+      next: 'Lanjut',
       skip: 'Lewati',
       start_over: 'Ulangi'
     }
@@ -835,13 +856,10 @@
   function updateOsUi() {
     const tr = t();
     const recKind = os === 'windows' ? 'bat' : 'sh';
-    ['bat', 'ps1', 'sh'].forEach(k => {
-      const btn = $(k === 'bat' ? 'dlBat' : k === 'ps1' ? 'dlPs1' : 'dlSh');
-      const tag = $(k === 'bat' ? 'tagBat' : k === 'ps1' ? 'tagPs1' : 'tagSh');
-      const isRec = recKind === k;
-      btn.classList.toggle('recommended', isRec);
-      tag.textContent = isRec ? tr.rec_tag : tr.alt_tag;
-    });
+    $('dlBat').classList.toggle('recommended', recKind === 'bat');
+    $('dlSh').classList.toggle('recommended', recKind === 'sh');
+    $('tagBat').textContent = recKind === 'bat' ? tr.rec_tag : tr.alt_tag;
+    $('tagSh').textContent = recKind === 'sh' ? tr.rec_tag : tr.alt_tag;
     $('runNote').innerHTML = os === 'windows' ? tr.note_win : tr.note_unix;
   }
 
@@ -892,6 +910,7 @@
   if (os === 'unsupported') {
     $('osBlock').classList.add('active');
     $('wizardWrap').classList.add('hidden');
+    $('stepStrip').style.display = 'none';
   } else {
     $('host').value = state.host;
     $('user').value = state.user;
@@ -1123,8 +1142,7 @@ ${cfg.openBrowser ? 'Start-Process $Url' : ''}
     try {
       const cfg = getConfig();
       let filename = '', content = '', mime = 'text/plain;charset=utf-8';
-      if (kind === 'ps1') { filename = 'install-webtion.ps1'; content = buildPs1(cfg); }
-      else if (kind === 'bat') { filename = 'install-webtion.bat'; content = buildBat(buildPs1(cfg)); }
+      if (kind === 'bat') { filename = 'install-webtion.bat'; content = buildBat(buildPs1(cfg)); }
       else { filename = 'install-webtion.sh'; content = buildSh(cfg); mime = 'text/x-shellscript;charset=utf-8'; }
       $('previewLabel').textContent = `${tr.preview_label} (${filename})`;
       $('preview').value = content;
@@ -1136,7 +1154,6 @@ ${cfg.openBrowser ? 'Start-Process $Url' : ''}
   }
 
   $('dlBat').addEventListener('click', () => generate('bat'));
-  $('dlPs1').addEventListener('click', () => generate('ps1'));
   $('dlSh').addEventListener('click', () => generate('sh'));
 
   $('copyBtn').addEventListener('click', async () => {
