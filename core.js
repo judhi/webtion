@@ -293,6 +293,7 @@
     if (typeof updateListener === 'function') {
       try { updateListener(state); } catch (e) { console.error('Layout render error:', e); }
     }
+    syncDisconnectButtons();
   }
 
   async function fetchWeather(lat, lon) {
@@ -375,6 +376,28 @@
       localStorage.setItem(LS_OPS, JSON.stringify(opCache));
     }
     return info;
+  }
+
+  function canDisconnect() {
+    return state.modeKey === 'dmr';
+  }
+
+  function syncDisconnectButtons() {
+    const allowed = canDisconnect();
+    const selector = '[data-action="disconnect"], #wmDisconnectBtn, [id*="disconnect" i], .disconnect-btn, button[title*="disconnect" i]';
+    const roots = [document];
+    if (currentRoot) roots.push(currentRoot);
+
+    for (const root of roots) {
+      if (!root.querySelectorAll) continue;
+      root.querySelectorAll(selector).forEach(el => {
+        if (allowed) {
+          el.style.removeProperty('display');
+        } else {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      });
+    }
   }
 
   async function disconnectActive() {
@@ -591,6 +614,7 @@
         console.error('Layout script error:', err);
       }
     });
+    syncDisconnectButtons();
   }
 
   async function loadLayout(file, forceRefresh = false) {
